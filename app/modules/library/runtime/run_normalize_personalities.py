@@ -122,6 +122,8 @@ class _WorkQueue:
         self.tail = deque()
         self.first_pass_done = False
         self.discovery_exhausted = False
+        self.estimating = False
+        self.startup_estimate = None
         self.discovering = False
         self.discovered = 0
         self.eligible_total = 0
@@ -187,13 +189,20 @@ class _WorkQueue:
         counts = Counter(self.states.values())
         final_states = ('succeeded', 'not_person', 'unusable', 'deferred', 'failed')
         processed = sum(counts[state] for state in final_states)
+        resolved = processed - counts['deferred']
+        remaining_estimate = None
+        if self.startup_estimate is not None and not self.discovery_exhausted:
+            remaining_estimate = max(self.eligible_total, self.startup_estimate - self.skipped) - resolved
         return {'current': processed, 'total': self.eligible_total if self.first_pass_done else None,
+                'remaining': self.eligible_total - resolved if self.discovery_exhausted else None,
+                'remaining_estimate': remaining_estimate,
                 'discovered': self.discovered, 'eligible_total': self.eligible_total,
                 'scanned': self.discovered, 'eligible': self.eligible_total,
                 'discovery_exhausted': self.discovery_exhausted,
                 'limit_reached': self.first_pass_done and not self.discovery_exhausted, 'processed': processed,
-                'resolved': processed - counts['deferred'], 'active': self.active,
-                'phase': 'discovering' if self.discovering else 'processing', 'outcome': self.outcome,
+                'resolved': resolved, 'active': self.active,
+                'phase': 'estimating' if self.estimating else 'discovering' if self.discovering else 'processing',
+                'outcome': self.outcome,
                 **{state: counts[state] for state in final_states}, 'skipped': self.skipped,
                 'retry_pending': counts['retry_pending'],
                 'model_attempts': dict(self.model_attempts), 'model_successes': dict(self.model_successes)}
@@ -339,6 +348,21 @@ def run_personality_normalization(
         publish()
 
     def work() -> None:
+        if should_stop():
+            queue.outcome = 'stopped'
+            return
+        queue.estimating = True
+        publish(force=True)
+        try:
+            queue.startup_estimate = db.personality_remaining_estimate(
+                prompt_version=PERSONALITY_NORMALIZATION_PROMPT_VERSION, schema_version=SCHEMA_VERSION)
+        finally:
+            queue.estimating = False
+        if queue.startup_estimate is None:
+            log_message('library personalities: startup estimate timed out; continuing discovery')
+        else:
+            log_message(f'library personalities: startup remaining estimate={queue.startup_estimate}')
+        publish(force=True)
         manager = GeminiRuntimeManager(db, task_id=TASK_ID,
             should_stop=lambda: should_stop() or queue.outcome == "failed",
             pacing_policy=pacing_policy)
@@ -379,8 +403,7 @@ def run_personality_normalization(
         publish(force=True)
     snapshot = queue.snapshot()
     return {'kind': 'library.personality_normalization_summary', **snapshot,
-            'response_timeout_seconds': response_timeout_seconds,
-            'remaining': queue.eligible_total - snapshot['resolved'] if queue.discovery_exhausted else None}
+            'response_timeout_seconds': response_timeout_seconds}
 
 
 def execute(context: RunContext) -> dict[str, Any]:

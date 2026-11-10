@@ -30,10 +30,22 @@ def status(run: dict) -> str:
 def progress_text(run: dict, width: int) -> str:
     progress = run.get("progress") or {}
     phase = str(progress.get("phase") or progress.get("stage") or "working")
+    if phase == "estimating":
+        return "estimating remaining personalities"
+    remaining = progress.get("remaining") if "remaining_estimate" in progress else None
+    estimate = progress.get("remaining_estimate")
+    pending = None
+    if type(remaining) is int and remaining >= 0:
+        pending = f"{remaining:,} remaining"
+    elif type(estimate) is int and estimate >= 0:
+        pending = f"~{estimate:,} catalog remaining"
     if phase == "discovering":
         scanned = progress.get("scanned")
         eligible = progress.get("eligible")
         if type(scanned) is int and scanned >= 0 and type(eligible) is int and eligible >= 0:
+            if pending:
+                return (f"discovering · {scanned:,} checked · {pending}" if width >= 70
+                        else f"discovering · {pending}")
             return (f"discovering · {scanned} checked · {eligible} eligible" if width >= 70
                     else f"discovering · {scanned}")
         return "discovering candidates"
@@ -42,13 +54,17 @@ def progress_text(run: dict, width: int) -> str:
     if type(current) is not int or current < 0:
         return phase
     if type(total) is not int or total < 0:
+        if pending:
+            return (f"{phase} · {current:,} processed · {pending}" if width >= 70
+                    else f"{current:,} done · {pending}")
         count = f"{current}/?"
         return f"{phase} · {count}" if width >= 70 else count
     count = f"{current}/{total}"
+    suffix = f" · {pending}" if pending else ""
     if width < 70:
-        return count
+        return count + suffix
     filled = min(12, int(12 * current / total)) if total else 0
-    return f"{'━' * filled}{'─' * (12 - filled)}  {count}"
+    return f"{'━' * filled}{'─' * (12 - filled)}  {count}{suffix}"
 
 
 def provider_wait(payload: dict) -> str | None:
@@ -86,8 +102,8 @@ def summary_text(run: dict | None, title: str, *, completion: bool = False,
         if type(timeout) is int:
             lines.append(f"Gemini response timeout: {timeout}s")
         if summary.get("limit_reached"):
-            lines.append("Candidate limit reached; the remaining catalog count is unknown.")
-    keys = (("total", "discovered", "eligible_total", "processed", "succeeded", "not_person", "unusable", "skipped", "failed", "deferred", "remaining")
+            lines.append("Candidate limit reached; the exact remaining catalog count is unknown.")
+    keys = (("total", "discovered", "eligible_total", "processed", "succeeded", "not_person", "unusable", "skipped", "failed", "deferred", "remaining", "remaining_estimate")
             if summary.get("kind") == "library.personality_normalization_summary"
             else ("cluster_count", "singleton_count", "unresolved_count", "conflicting_groups", "new_proposals")
             if summary.get("kind") == "library.publisher_merge_summary"
