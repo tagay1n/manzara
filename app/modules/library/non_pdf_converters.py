@@ -93,91 +93,63 @@ def _terminate_process_group(process: subprocess.Popen[str]) -> None:
         process.wait()
 
 
-def _convert_to_docx(
-    source: Path, *, workspace: Path, detected_format: str
+def convert_with_libreoffice(
+    source: Path, *, workspace: Path, source_format: str, output_filter: str,
+    output_suffix: str, output_label: str, require_nonempty: bool = False,
 ) -> Path:
+    """Stage a byte-detected source and discover one format-specific output."""
     converted = workspace / "converted"
     converted.mkdir(parents=True, exist_ok=True)
     # LibreOffice primarily selects its input filter from the filename. Give it
     # the byte-detected suffix instead of the unreliable catalog/cache suffix.
-    staged_source = workspace / f"source.{detected_format}"
+    staged_source = workspace / f"source.{source_format}"
     shutil.copyfile(source, staged_source)
     profile = workspace / "libreoffice-profile"
     _run(
         [
             "soffice",
             f"-env:UserInstallation={profile.resolve().as_uri()}",
-            "--headless", "--convert-to", "docx", "--outdir", str(converted),
+            "--headless", "--convert-to", output_filter, "--outdir", str(converted),
             str(staged_source),
         ],
         workspace=workspace,
         label="libreoffice",
         timeout_seconds=config_integer("non_pdf", "libreoffice_timeout_seconds"),
     )
-    matches = sorted(converted.glob("*.docx"))
-    if len(matches) != 1:
+    matches = sorted(converted.glob(f"*.{output_suffix}"))
+    if len(matches) != 1 or (require_nonempty and matches[0].stat().st_size == 0):
         raise ConverterCommandError(
-            f"LibreOffice produced {len(matches)} DOCX files"
+            f"LibreOffice produced {len(matches)} {output_label} files"
         )
     return matches[0]
+
+
+def _convert_to_docx(
+    source: Path, *, workspace: Path, detected_format: str
+) -> Path:
+    return convert_with_libreoffice(
+        source, workspace=workspace, source_format=detected_format,
+        output_filter="docx", output_suffix="docx", output_label="DOCX",
+    )
 
 
 def _convert_to_pptx(source: Path, *, workspace: Path) -> Path:
     """Let Impress open byte-detected binary PowerPoint under a reliable suffix."""
-    converted = workspace / "converted"
-    converted.mkdir(parents=True, exist_ok=True)
-    staged_source = workspace / "source.ppt"
-    shutil.copyfile(source, staged_source)
-    profile = workspace / "libreoffice-profile"
-    _run(
-        [
-            "soffice",
-            f"-env:UserInstallation={profile.resolve().as_uri()}",
-            "--headless", "--convert-to",
-            "pptx:Impress MS PowerPoint 2007 XML",
-            "--outdir", str(converted), str(staged_source),
-        ],
-        workspace=workspace,
-        label="libreoffice",
-        timeout_seconds=config_integer("non_pdf", "libreoffice_timeout_seconds"),
+    return convert_with_libreoffice(
+        source, workspace=workspace, source_format="ppt",
+        output_filter="pptx:Impress MS PowerPoint 2007 XML",
+        output_suffix="pptx", output_label="PPTX",
     )
-    matches = sorted(converted.glob("*.pptx"))
-    if len(matches) != 1:
-        raise ConverterCommandError(
-            f"LibreOffice produced {len(matches)} PPTX files"
-        )
-    return matches[0]
 
 
 def _convert_spreadsheet_to_html(source: Path, *, workspace: Path) -> Path:
     """Export a byte-detected Excel workbook directly to HTML tables."""
-    converted = workspace / "converted"
-    converted.mkdir(parents=True, exist_ok=True)
-    suffix = ".xlsx" if zipfile.is_zipfile(source) else ".xls"
-    staged_source = workspace / f"source{suffix}"
-    shutil.copyfile(source, staged_source)
-    profile = workspace / "libreoffice-profile"
-    _run(
-        [
-            "soffice",
-            f"-env:UserInstallation={profile.resolve().as_uri()}",
-            "--headless",
-            "--convert-to",
-            "html",
-            "--outdir",
-            str(converted),
-            str(staged_source),
-        ],
-        workspace=workspace,
-        label="libreoffice",
-        timeout_seconds=config_integer("non_pdf", "libreoffice_timeout_seconds"),
+    return convert_with_libreoffice(
+        source, workspace=workspace,
+        source_format="xlsx" if zipfile.is_zipfile(source) else "xls",
+        output_filter="html", output_suffix="html", output_label="nonempty HTML",
+        require_nonempty=True,
     )
-    matches = sorted(converted.glob("*.html"))
-    if len(matches) != 1 or matches[0].stat().st_size == 0:
-        raise ConverterCommandError(
-            f"LibreOffice produced {len(matches)} nonempty HTML files"
-        )
-    return matches[0]
 
 
 def _validate_converted_pptx(path: Path) -> None:

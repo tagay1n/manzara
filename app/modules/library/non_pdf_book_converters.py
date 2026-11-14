@@ -8,38 +8,17 @@ import zipfile
 import zlib
 from pathlib import Path
 
-from app.modules.library.non_pdf_converters import _run
+from app.modules.library.non_pdf_converters import _run, convert_with_libreoffice
 from app.modules.library.non_pdf_types import ConverterCommandError
 from app.runtime_config import config_integer
 
 
 def _convert_odt_to_html(source: Path, *, workspace: Path) -> Path:
-    converted = workspace / "converted"
-    converted.mkdir(parents=True, exist_ok=True)
-    staged_source = workspace / "source.odt"
-    shutil.copyfile(source, staged_source)
-    profile = workspace / "libreoffice-profile"
-    _run(
-        [
-            "soffice",
-            f"-env:UserInstallation={profile.resolve().as_uri()}",
-            "--headless",
-            "--convert-to",
-            "html",
-            "--outdir",
-            str(converted),
-            str(staged_source),
-        ],
-        workspace=workspace,
-        label="libreoffice",
-        timeout_seconds=config_integer("non_pdf", "libreoffice_timeout_seconds"),
+    return convert_with_libreoffice(
+        source, workspace=workspace, source_format="odt",
+        output_filter="html", output_suffix="html", output_label="nonempty ODT HTML",
+        require_nonempty=True,
     )
-    matches = sorted(converted.glob("*.html"))
-    if len(matches) != 1 or matches[0].stat().st_size == 0:
-        raise ConverterCommandError(
-            f"LibreOffice produced {len(matches)} nonempty ODT HTML files"
-        )
-    return matches[0]
 
 
 def _convert_mobi_to_epub(source: Path, *, workspace: Path) -> Path:
