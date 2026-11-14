@@ -44,6 +44,7 @@ from app.modules.maintenance.document_cleanup_executor import execute_yandex_cle
 from app.modules.maintenance.monocorpus_sync_repository import MonocorpusSyncRepository
 from app.postgres_engine import is_transient_postgres_error
 from app.runtime_config import config_integer, load_runtime_config
+from app.runtime_states import resolve_task_outcome
 from app.s3_cleanup import purge_s3_history
 from app.s3_transfer import create_s3_client
 from app.task_runtime.contracts import RunContext
@@ -471,7 +472,7 @@ def run_monocorpus_sync(*, repository: MonocorpusSyncRepository, yadisk: Any, pr
 def _finish(context, counters, planned, *, error=None):
     counters['catalog_pending'] = len(planned) - counters['catalog_applied']
     stopped = context.should_stop()
-    outcome = 'failed' if counters['failed'] else 'stopped' if stopped else 'completed'
+    outcome = resolve_task_outcome(failed=bool(counters['failed']), stopped=stopped)
     summary = {'kind': 'maintenance.monocorpus_sync_summary', **counters, 'stopped': stopped, 'outcome': outcome}
     if error:
         summary['error'] = error

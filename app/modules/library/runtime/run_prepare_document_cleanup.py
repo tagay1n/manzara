@@ -7,6 +7,7 @@ from typing import Any, Mapping
 from app.repositories.document_cleanup import DocumentCleanupRepository
 from app.modules.library.document_cleanup_service import prepare_document_cleanup
 from app.runtime_config import load_runtime_config
+from app.runtime_states import resolve_task_outcome
 from app.settings import load_settings
 from app.task_runtime.contracts import RunContext
 
@@ -48,7 +49,7 @@ def execute(context: RunContext) -> dict[str, Any]:
                 "reviews_created": counters.get("isbn_reviews_created", 0),
             }),
         )
-        outcome = 'failed' if summary['plans_deferred'] else 'stopped' if summary['stopped'] else 'completed'
+        outcome = resolve_task_outcome(failed=bool(summary['plans_deferred']), stopped=summary['stopped'])
         return {**summary, 'outcome': outcome}
     finally:
         repository.dispose()

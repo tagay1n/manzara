@@ -44,6 +44,7 @@ from app.runtime_config import (
     load_runtime_config,
     required_integer,
 )
+from app.runtime_states import resolve_task_outcome
 from app.s3_transfer import create_s3_client
 from app.task_runtime.logging import format_result_json, redact
 
@@ -462,11 +463,12 @@ def execute(context, *, mode):
     counters = dict(progress.counters)
     deferred = (any(counters.get(key, 0) for key in ('source_deferred', 'quota_deferred', 'service_deferred', 'review_required', 'terminal'))
                 or bool(skipped['retry_excluded']) or bool(skipped['unusable_metadata']))
-    outcome = 'failed' if fatal or counters.get('checkpoint_raced') else (
-        'stopped' if context.should_stop() else 'deferred' if deferred or processor.global_unavailable else 'completed')
+    stopped = context.should_stop()
+    outcome = resolve_task_outcome(failed=bool(fatal or counters.get('checkpoint_raced')),
+                                  stopped=stopped, deferred=deferred or processor.global_unavailable)
     error = redact(fatal) if fatal else ('Metadata snapshots changed; inspect items and resume with a fresh batch'
                                        if counters.get('checkpoint_raced') else None)
-    return {**summary, 'outcome': outcome, 'stopped': context.should_stop(), 'processed': progress.current,
+    return {**summary, 'outcome': outcome, 'stopped': stopped, 'processed': progress.current,
             'total': progress.total, 'eligible': progress.total,
             'remaining': max(0, progress.total - counters['succeeded'] - counters['review_required'] - counters['terminal']),
             'already_complete': skipped['already_complete'], 'unprocessed': progress.total - progress.current, **counters,

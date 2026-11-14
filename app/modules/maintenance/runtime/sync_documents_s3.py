@@ -35,6 +35,7 @@ from app.modules.maintenance.document_sync_repository import (
 )
 from app.document_sharing import encrypt
 from app.runtime_config import config_integer, load_runtime_config
+from app.runtime_states import resolve_task_outcome
 from app.s3_cleanup import delete_s3_versions, iter_s3_versions, purge_s3_history
 from app.s3_transfer import create_s3_client, sequential_transfer_config
 from app.task_runtime.contracts import RunContext
@@ -383,7 +384,7 @@ def run_document_upload(*, repository, yadisk, primary_s3, settings, context):
             _progress(context, counters, stage='transferring', total=total, processed=processed)
     stopped = context.should_stop()
     unresolved = counters['failed'] + counters['deferred']
-    outcome = 'failed' if unresolved else 'stopped' if stopped else 'completed'
+    outcome = resolve_task_outcome(failed=bool(unresolved), stopped=stopped)
     summary = {'kind': 'maintenance.document_s3_upload_summary', 'outcome': outcome,
                'pending_before': total, 'pending_after': repository.count_pending_documents(),
                'processed': processed, 'stopped': stopped, **counters}

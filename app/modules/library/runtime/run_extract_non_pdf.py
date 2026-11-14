@@ -16,7 +16,6 @@ import requests
 
 from app.artifacts import workspace_dir
 from app.catalog.contracts import CatalogConflict
-from app.db import Database
 from app.document_storage import (
     DocumentStorageSettings,
     download_cached_primary_document,
@@ -63,6 +62,7 @@ from app.repositories.document_cleanup import (
     DocumentCleanupRepository,
 )
 from app.runtime_config import config_integer, config_text, load_runtime_config
+from app.runtime_states import resolve_task_outcome
 from app.s3_cleanup import iter_s3_versions, purge_s3_history
 from app.s3_transfer import create_s3_client, sequential_transfer_config
 from app.task_runtime.contracts import RunContext
@@ -209,17 +209,6 @@ def _progress(current: int, total: int, counters: Mapping[str, int]) -> dict[str
 
 def _mime_key(value: str) -> str:
     return str(value or "").strip().lower() or "unknown"
-
-
-def _publish_progress(
-    db: Database, run_id: int, current: int, total: int, counters: Mapping[str, int], *, force: bool = False,
-) -> None:
-    payload = _progress(current, total, counters)
-    db.publish_run_progress(
-        run_id=run_id,
-        progress=payload,
-        force=force,
-    )
 
 
 def _upload_assets(
@@ -610,6 +599,7 @@ def _build_summary(
     formats: Counter[str], mime_outcomes: defaultdict[str, Counter[str]],
     should_stop: Callable[[], bool],
 ) -> dict[str, Any]:
+    stopped = should_stop()
     return {
         "kind": "library.non_pdf_extraction_summary",
         "workspace_path": str(workspace),
@@ -631,11 +621,10 @@ def _build_summary(
             mime: dict(sorted(outcomes.items()))
             for mime, outcomes in sorted(mime_outcomes.items())
         },
-        "stopped": bool(should_stop()),
-        "outcome": "stopped" if should_stop() else (
-            "failed" if counters["failed"] or counters["checkpoint_raced"] else (
-                "deferred" if counters["deferred"] else "completed"
-            )
+        "stopped": stopped,
+        "outcome": resolve_task_outcome(
+            failed=bool(counters["failed"] or counters["checkpoint_raced"]),
+            stopped=stopped, deferred=bool(counters["deferred"]),
         ),
     }
 
@@ -644,7 +633,7 @@ def run_extraction(
     *,
     repository: NonPdfExtractionRepository,
     cleanup_repository: Any | None = None,
-    db: Database,
+    progress: Callable[..., None],
     s3: Any,
     storage: DocumentStorageSettings,
     workspace: Path,
@@ -702,7 +691,7 @@ def run_extraction(
     )
     formats: Counter[str] = Counter()
     mime_outcomes: defaultdict[str, Counter[str]] = defaultdict(Counter)
-    _publish_progress(db, run_id, 0, total, counters)
+    progress(_progress(0, total, counters))
     log(
         f"non-pdf extraction: start run_id={run_id} version={EXTRACTOR_VERSION} "
         f"candidates={total} content_bucket={storage.content_bucket} "
@@ -721,11 +710,11 @@ def run_extraction(
             break
         processor.process(candidate)
         processed += 1
-        _publish_progress(db, run_id, processed, total, counters)
+        progress(_progress(processed, total, counters))
         if should_stop():
             log("non-pdf extraction: graceful stop boundary reached after current document")
             break
-    _publish_progress(db, run_id, processed, total, counters, force=True)
+    progress(_progress(processed, total, counters), force=True)
     summary = _build_summary(
         workspace=workspace, generation_id=generation_id, per_mime_limit=per_mime_limit,
         retry_known_failures=retry_known_failures, processed=processed, total=total,
@@ -763,7 +752,7 @@ def execute(context: RunContext) -> dict[str, Any]:
         resources.callback(cleanup_repository.dispose)
         return run_extraction(
             repository=repository, cleanup_repository=cleanup_repository,
-            db=context.db, s3=s3, storage=storage,
+            progress=context.progress, s3=s3, storage=storage,
             workspace=workspace_dir("library", "non-pdf-extraction", run_id=context.run_id),
             run_id=context.run_id, should_stop=context.should_stop, log=context.log, artifact=context.artifact,
             limit=context.options.limit, per_mime_limit=context.options.per_mime_limit,

@@ -15,6 +15,7 @@ from app.modules.library.preview_detection import PreviewModelError
 from app.modules.library.preview_generation import _is_storage_fatal, process_book
 from app.modules.library.previews import PREVIEW_RECIPE_VERSION
 from app.runtime_config import config_integer
+from app.runtime_states import resolve_task_outcome
 from app.task_runtime.logging import redact
 
 
@@ -152,6 +153,6 @@ def run_previews(store, *, context, load_resources):
             if "error" in summary:
                 break
     summary["stopped"] = context.should_stop()
-    summary["outcome"] = "failed" if summary["failed"] else "stopped" if summary["stopped"] else "completed"
+    summary["outcome"] = resolve_task_outcome(failed=bool(summary["failed"]), stopped=summary["stopped"])
     _progress(context, summary, force=True)
     return summary
