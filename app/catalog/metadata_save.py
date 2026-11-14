@@ -8,12 +8,12 @@ from pathlib import Path
 import psycopg2
 from psycopg2.extras import Json
 
-from app.catalog.metadata_projection import compose_classified_metadata
+from app.catalog.metadata_projection import compose_classified_metadata, unmanaged_subjects
 from app.catalog.metadata_records import MetadataSaveSnapshot, MetadataSource
 from app.catalog.command_batch import execute_catalog_batch
 from app.catalog.contracts import CatalogConflict, boolean, document_md5, nonblank
 from app.catalog.metadata import SCALARS, decompose_metadata, items
-from app.catalog.metadata_store import RELATIONAL_FIELDS, comparable_credits, credit_signature, unmanaged_subjects
+from app.catalog.metadata_store import RELATIONAL_FIELDS, comparable_credits, credit_signature
 from app.catalog.schema_org import is_english_facet, metadata_contract_issues
 from app.document_operation_lock import DocumentOperationBusy
 from app.runtime_config import config_integer

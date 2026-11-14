@@ -9,13 +9,6 @@ from app.catalog.metadata import SCALARS
 RELATIONAL_FIELDS = {"credits", "identifiers", "genres", "subjects", "audiences", "based_on"}
 
 
-def unmanaged_subjects(subjects):
-    def managed(term):
-        termset = term.get("inDefinedTermSet")
-        return isinstance(termset, dict) and termset.get("name", "").casefold() in {"ddc", "categorypath"}
-    return [term for term in subjects if not managed(term)]
-
-
 def comparable_credits(credits):
     return [{key: row[key] for key in ("role", "role_name", "position", "nested_position", "raw_name", "kind")}
             for row in credits]

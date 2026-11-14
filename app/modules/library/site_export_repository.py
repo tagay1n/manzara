@@ -1,7 +1,3 @@
-
-from app.runtime_config import config_integer
-from app.settings import configured_schema
-
 """Read-only normalized catalog snapshot for the static Library bundle."""
 
 import re
@@ -9,9 +5,15 @@ from collections import defaultdict
 
 from sqlalchemy import text
 
-from app.catalog.metadata import SCALARS, compose_metadata
+from app.catalog.metadata import SCALARS
+from app.catalog.metadata_projection import (
+    compose_audience, compose_classified_metadata, compose_reference,
+    compose_reference_author, compose_subject, compose_sufficient_modes,
+)
 from app.modules.library.site_export import ExportStopped
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
+from app.runtime_config import config_integer
+from app.settings import configured_schema
 
 _SCHEMA_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _COHORT = """
@@ -97,23 +99,6 @@ _ENTITIES = """
 """
 
 
-def _present(values):
-    return {key: value for key, value in values.items() if value is not None}
-
-
-def _subject(row):
-    termset = row["set_url"] if row["set_is_url"] else _present({
-        "@type": "DefinedTermSet", "name": row["set_name"], "url": row["set_url"],
-    })
-    return _present({"@type": "DefinedTerm", "name": row["name"], "termCode": row["term_code"],
-                     "inDefinedTermSet": termset})
-
-
-def _managed_subject(term):
-    termset = term.get("inDefinedTermSet")
-    return isinstance(termset, dict) and str(termset.get("name") or "").lower() in {"ddc", "categorypath"}
-
-
 class _SnapshotReader:
     def __init__(self, conn, schema, should_stop):
         self.conn, self.prefix, self.should_stop = conn, f'"{schema}".', should_stop
@@ -145,29 +130,21 @@ class _SnapshotReader:
 
     def references(self):
         urls = self.publication_list("reference_urls", lambda row: row["url"])
-        authors = self.publication_list("reference_authors", lambda row: _present({"@type": row["kind"], "name": row["name"]}))
+        authors = self.publication_list("reference_authors", compose_reference_author)
         references = {}
         for row in self.rows(self.publication_rows("references", order="publication_id")):
             key = row["publication_id"]
-            reference = _present({"@type": row["work_type"], "name": row["name"], "inLanguage": row["language"]})
-            if row["urls_present"]:
-                reference["url"] = urls[key]
-            if authors[key]:
-                reference["author"] = authors[key]
-            references[key] = reference
+            references[key] = compose_reference(row, urls[key], authors[key])
         return references
 
     def sufficient_modes(self):
-        mode_items = defaultdict(list)
-        for row in self.rows("""
-            SELECT m.* FROM {catalog}catalog_sufficient_mode_items m
-            JOIN export_documents d USING(md5) ORDER BY m.md5,m.group_position,m.position
-        """):
-            mode_items[(row["md5"], row["group_position"])].append(row["mode"])
-        return self.grouped("""
+        return compose_sufficient_modes(self.rows("""
             SELECT m.md5,m.position FROM {catalog}catalog_sufficient_modes m
             JOIN export_documents d USING(md5) ORDER BY m.md5,m.position
-        """, "md5", lambda row: mode_items[(row["md5"], row["position"])])
+        """), self.rows("""
+            SELECT m.* FROM {catalog}catalog_sufficient_mode_items m
+            JOIN export_documents d USING(md5) ORDER BY m.md5,m.group_position,m.position
+        """))
 
     def previews(self):
         previews = {row["md5"]: {**row, "pages": []} for row in self.rows("""
@@ -191,11 +168,8 @@ class _SnapshotReader:
             "credits": self.grouped(_CREDITS, "publication_id", dict),
             "identifiers": self.publication_list("identifiers", lambda row: row["value"], order="position,r.kind"),
             "genres": self.publication_list("genres", lambda row: row["value"]),
-            "subjects": self.publication_list("subjects", _subject),
-            "audiences": self.publication_list("audiences", lambda row: _present({
-                "@type": row["kind"], "audienceType": row["audience_type"],
-                "suggestedMinAge": row["min_age"], "suggestedMaxAge": row["max_age"],
-            })),
+            "subjects": self.publication_list("subjects", compose_subject),
+            "audiences": self.publication_list("audiences", compose_audience),
             "references": self.references(),
             "access_modes": self.grouped("""
                 SELECT a.md5,a.mode FROM {catalog}catalog_document_access_modes a
@@ -213,24 +187,18 @@ class _SnapshotReader:
 def _attach_metadata(document, lists, previews):
     key, md5 = document["publication_id"], document["md5"]
     path = lists["classifications"].get(document["classification_id"])
-    terms = lists["subjects"][key]
     if path:
-        terms = [term for term in terms if not _managed_subject(term)] + [
-            {"@type": "DefinedTerm", "termCode": value,
-             "inDefinedTermSet": {"@type": "DefinedTermSet", "name": name}}
-            for name, value in (("DDC", path["ddc"]), ("CategoryPath", " > ".join(path["path_en"])))
-        ]
         document.update(ddc=path["ddc"], path_en=path["path_en"], path_tt=path.get("path_tt"))
     document["schema_org"] = None
     if document["has_metadata"] and document["metadata_present"]:
-        document["schema_org"] = compose_metadata({
+        document["schema_org"] = compose_classified_metadata({
             "scalars": {column: document[column] for column in SCALARS.values()},
             **{field: lists[field][key] for field in ("languages", "identifiers", "genres", "audiences")},
             "credits": [{**credit, "raw_name": credit["display_name"]} for credit in lists["credits"][key]],
-            "subjects": terms, "audience_array": document["audience_array"],
+            "subjects": lists["subjects"][key], "audience_array": document["audience_array"],
             "access_modes": lists["access_modes"][md5], "sufficient_modes": lists["sufficient_modes"][md5],
             "based_on": lists["references"].get(key),
-        })
+        }, path)
     document["contributions"] = lists["credits"][key]
     document["preview"] = previews.get(md5)
 

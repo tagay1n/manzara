@@ -6,7 +6,11 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
-from app.catalog.metadata import SCALARS, compose_metadata
+from app.catalog.metadata import SCALARS
+from app.catalog.metadata_projection import (
+    compose_audience, compose_classified_metadata, compose_reference,
+    compose_reference_author, compose_subject, compose_sufficient_modes,
+)
 from app.postgres_engine import configured_timeout_sql
 from app.runtime_config import config_integer
 
@@ -73,43 +77,30 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
             """, "publication_id", lambda row: row["value"])
             subjects = grouped("""
                 SELECT * FROM {catalog}catalog_subjects ORDER BY publication_id, position
-            """, "publication_id", _subject)
+            """, "publication_id", compose_subject)
             audiences = grouped("""
                 SELECT * FROM {catalog}catalog_audiences ORDER BY publication_id, position
-            """, "publication_id", lambda row: _present({
-                "@type": row["kind"], "audienceType": row["audience_type"],
-                "suggestedMinAge": row["min_age"], "suggestedMaxAge": row["max_age"],
-            }))
+            """, "publication_id", compose_audience)
             access_modes = grouped("""
                 SELECT md5, mode FROM {catalog}catalog_document_access_modes ORDER BY md5, position
             """, "md5", lambda row: row["mode"])
-            mode_items = grouped("""
+            sufficient_modes = compose_sufficient_modes(rows("""
+                SELECT md5, position FROM {catalog}catalog_sufficient_modes ORDER BY md5, position
+            """), rows("""
                 SELECT md5, group_position, mode FROM {catalog}catalog_sufficient_mode_items
                 ORDER BY md5, group_position, position
-            """, "md5", dict)
-            modes_by_group = defaultdict(list)
-            for md5, values in mode_items.items():
-                for item in values:
-                    modes_by_group[(md5, item["group_position"])].append(item["mode"])
-            sufficient_modes = grouped("""
-                SELECT md5, position FROM {catalog}catalog_sufficient_modes ORDER BY md5, position
-            """, "md5", lambda row: modes_by_group[(row["md5"], row["position"])])
+            """))
             reference_urls = grouped("""
                 SELECT publication_id, url FROM {catalog}catalog_reference_urls
                 ORDER BY publication_id, position
             """, "publication_id", lambda row: row["url"])
             reference_authors = grouped("""
                 SELECT * FROM {catalog}catalog_reference_authors ORDER BY publication_id, position
-            """, "publication_id", lambda row: _present({"@type": row["kind"], "name": row["name"]}))
+            """, "publication_id", compose_reference_author)
             references = {}
             for row in rows("SELECT * FROM {catalog}catalog_references"):
                 key = row["publication_id"]
-                reference = _present({"@type": row["work_type"], "name": row["name"], "inLanguage": row["language"]})
-                if row["urls_present"]:
-                    reference["url"] = reference_urls[key]
-                if reference_authors[key]:
-                    reference["author"] = reference_authors[key]
-                references[key] = reference
+                references[key] = compose_reference(row, reference_urls[key], reference_authors[key])
             classifications = {
                 row["classification_id"]: row["path"] for row in rows("""
                     SELECT classification_id, {catalog}catalog_path(node_id) AS path
@@ -122,23 +113,16 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
         key = document["publication_id"]
         publication = publications[key]
         path = classifications.get(publication["classification_id"])
-        terms = subjects[key]
-        if path:
-            terms = [term for term in terms if not _managed_subject(term)] + [
-                {"@type": "DefinedTerm", "termCode": value,
-                 "inDefinedTermSet": {"@type": "DefinedTermSet", "name": name}}
-                for name, value in (("DDC", path["ddc"]), ("CategoryPath", " > ".join(path["path_en"])))
-            ]
         metadata = None
         if publication["has_metadata"] and publication["metadata_present"]:
-            metadata = compose_metadata({
+            metadata = compose_classified_metadata({
                 "scalars": {column: publication[column] for column in SCALARS.values()},
                 "languages": languages[key], "credits": credits[key],
-                "identifiers": identifiers[key], "genres": genres[key], "subjects": terms,
+                "identifiers": identifiers[key], "genres": genres[key], "subjects": subjects[key],
                 "audiences": audiences[key], "audience_array": publication["audience_array"],
                 "access_modes": access_modes[document["md5"]],
                 "sufficient_modes": sufficient_modes[document["md5"]], "based_on": references.get(key),
-            })
+            }, path)
         yandex = locations.get((document["md5"], "yandex", "source"), {})
         primary = locations.get((document["md5"], "s3", "primary"), {})
         content = locations.get((document["md5"], "s3", "content"), {})
@@ -154,23 +138,6 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
         records.append(record)
     records.sort(key=lambda row: (row["ya_path"] is None, row["ya_path"] or "", row["md5"]))
     return records
-
-
-def _present(values):
-    return {key: value for key, value in values.items() if value is not None}
-
-
-def _subject(row):
-    termset = row["set_url"] if row["set_is_url"] else _present({
-        "@type": "DefinedTermSet", "name": row["set_name"], "url": row["set_url"],
-    })
-    return _present({"@type": "DefinedTerm", "name": row["name"],
-                     "termCode": row["term_code"], "inDefinedTermSet": termset})
-
-
-def _managed_subject(term):
-    termset = term.get("inDefinedTermSet")
-    return isinstance(termset, dict) and str(termset.get("name") or "").casefold() in {"ddc", "categorypath"}
 
 
 def flatten_export_metadata(metadata: dict[str, Any] | None) -> dict[str, Any]:
