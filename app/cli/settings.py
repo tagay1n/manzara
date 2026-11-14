@@ -4,6 +4,13 @@ from dataclasses import dataclass
 
 from app.task_settings import TASK_SETTINGS
 from app.runtime_config import required_value
+from app.task_runtime.contracts import RunOptions
+
+
+def launch_options(arguments) -> RunOptions:
+    return RunOptions(limit=arguments.limit, per_mime_limit=arguments.per_mime_limit,
+                      retry_known_failures=arguments.retry_known_failures,
+                      only_md5s=tuple(dict.fromkeys(arguments.only_md5)))
 
 
 @dataclass(frozen=True)

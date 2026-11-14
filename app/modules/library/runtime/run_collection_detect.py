@@ -10,9 +10,6 @@ from app.task_runtime.contracts import RunContext
 
 
 def execute(context: RunContext) -> dict:
-    if (context.options.limit is not None or context.options.per_mime_limit is not None
-            or context.options.only_md5s or context.options.retry_known_failures):
-        raise ValueError("Discover collections requires the complete inventory; clear candidate/retry options")
     summary = {"kind": "library.collection_discovery_summary", "contract_version": COLLECTION_DISCOVERY_CONTRACT}
 
     def check_stop():

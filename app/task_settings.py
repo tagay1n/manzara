@@ -48,13 +48,6 @@ def validate_setting_options(options):
         raise ValueError("Select at least one first or last page")
 
 
-def validate_task_settings(task_id, options):
-    allowed = {field.option for field in TASK_SETTINGS.get(task_id, ())}
-    invalid = [name for name in OPTION_BOUNDS if getattr(options, name) is not None and name not in allowed]
-    if invalid:
-        raise ValueError(f"Settings do not apply to {task_id}: {', '.join(invalid)}")
-
-
 def resolve_task_settings(config, task_id, *, options=None):
     values = {}
     for field in TASK_SETTINGS.get(task_id, ()):

@@ -32,5 +32,5 @@ def build_descriptors(task_ids: tuple[str, ...] | None = None) -> list[TaskDescr
     return [TaskDescriptor(
         task_id=item.task_id, title=item.title, group=item.group, group_id=item.group_id,
         execute=partial(_execute, item.handler_module),
-        requires_full_inventory=item.requires_full_inventory,
+        supported_options=item.supported_options,
     ) for item in selected]

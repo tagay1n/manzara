@@ -17,7 +17,7 @@ def collection_task_definitions() -> list[TaskRegistration]:
             task_id=COLLECTION_DETECT_TASK_ID, title="Discover collections",
             group="Library", group_id=COLLECTIONS_PANEL_ID,
             handler_module="app.modules.library.runtime.run_collection_detect",
-            requires_full_inventory=True,
+            supported_options=frozenset(),
         ),
     ]
 

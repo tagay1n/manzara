@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from threading import Event
 import re
 from typing import Any, Callable
 
 from app.task_runtime.logging import RunLogSink
-from app.task_settings import OPTION_BOUNDS, validate_setting_options
+from app.task_settings import OPTION_BOUNDS, TASK_SETTINGS, validate_setting_options
 
 
 @dataclass(frozen=True)
@@ -75,8 +75,12 @@ class TaskRegistration:
     group: str
     group_id: str
     handler_module: str
-    requires_full_inventory: bool = False
+    supported_options: frozenset[str] = frozenset({"limit"})
     interactive: bool = True
+
+    @property
+    def requires_full_inventory(self) -> bool:
+        return "limit" not in self.supported_options
 
 
 @dataclass(frozen=True)
@@ -86,4 +90,19 @@ class TaskDescriptor:
     group: str
     group_id: str
     execute: Callable[[RunContext], dict[str, Any]] = field(repr=False)
-    requires_full_inventory: bool = False
+    supported_options: frozenset[str] = frozenset({"limit"})
+
+    @property
+    def requires_full_inventory(self) -> bool:
+        return "limit" not in self.supported_options
+
+
+def validate_task_options(task: TaskDescriptor, options: RunOptions) -> None:
+    """Validate capabilities before creating a run; registrations own option policy."""
+    allowed = task.supported_options | {setting.option for setting in TASK_SETTINGS.get(task.task_id, ())}
+    invalid = [item.name for item in fields(options)
+               if getattr(options, item.name) != item.default and item.name not in allowed]
+    if "limit" in invalid:
+        raise ValueError(f"{task.title} requires the complete inventory; clear the candidate limit")
+    if invalid:
+        raise ValueError(f"{task.title} does not support: " + ", ".join(name.replace("_", " ") for name in invalid))

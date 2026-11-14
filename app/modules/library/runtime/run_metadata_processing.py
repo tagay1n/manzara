@@ -419,8 +419,6 @@ def _process_queue(processor, skipped, discovery):
 
 
 def execute(context, *, mode):
-    if context.options.per_mime_limit is not None or context.options.only_md5s or context.options.retry_known_failures:
-        raise ValueError('Metadata tasks support a candidate limit; clear MIME/source/retry options')
     summary = {'kind': 'library.metadata_extraction_summary' if mode == 'extract' else 'library.metadata_evaluation_summary',
                'unit': 'publication' if mode == 'extract' else 'document', 'checkpoint_namespace': FLOWS[mode]}
     if context.should_stop():

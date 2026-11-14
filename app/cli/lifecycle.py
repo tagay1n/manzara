@@ -8,6 +8,7 @@ import time
 
 from app.cli.presentation import duration, elapsed, restrictions, summary_text
 from app.runtime_states import TASK_RUN_ACTIVE_STATUSES, TASK_RUN_STATUS_STOPPED
+from app.task_runtime.contracts import validate_task_options
 from app.task_runtime.logging import redact
 
 
@@ -45,8 +46,7 @@ class ForegroundLifecycle:
         self.foreground_started = time.monotonic()
         self.runtime_error = None
         try:
-            if task.requires_full_inventory and options.limit is not None:
-                raise ValueError(f"{task.title} requires the complete inventory; clear the limit in /settings")
+            validate_task_options(task, options)
             text = f"Starting · {task.title} · limit {options.limit or 'unlimited'}"
             if task.task_id == "library.extract_non_pdf":
                 text += "\n" + restrictions(options.as_dict())

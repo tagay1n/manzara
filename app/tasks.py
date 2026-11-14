@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from app.db import Database
-from app.task_settings import validate_task_settings
 from app.runtime_config import config_number
 from app.runtime_states import (
     TASK_RUN_STATUS_COMPLETED,
@@ -17,7 +16,7 @@ from app.runtime_states import (
     TASK_RUN_STATUS_STOPPED,
 )
 from app.task_runtime.artifacts import save_run_artifact
-from app.task_runtime.contracts import RunContext, RunOptions, TaskDescriptor
+from app.task_runtime.contracts import RunContext, RunOptions, TaskDescriptor, validate_task_options
 from app.task_runtime.logging import RunLogSink, bind_run_log, redact
 
 
@@ -46,9 +45,7 @@ class TaskRunner:
             if any(handle.thread.is_alive() for handle in self._runs.values()):
                 raise ValueError("A foreground run is still active or finalizing; wait for its result")
             descriptor = self.descriptors[task_id]
-            validate_task_settings(task_id, options)
-            if descriptor.requires_full_inventory and options.limit is not None:
-                raise ValueError(f"{descriptor.title} requires the complete inventory; clear the limit")
+            validate_task_options(descriptor, options)
             active = self.db.get_active_run_for_task(task_id)
             if active:
                 raise ValueError("A persisted active run needs recovery; reopen Manzara before starting another run")

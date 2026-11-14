@@ -34,8 +34,6 @@ def _resources(context):
 
 
 def execute(context: RunContext) -> dict:
-    if context.options.per_mime_limit is not None:
-        raise ValueError("Book previews do not support per-MIME limits")
     if context.should_stop():
         return {"kind": "library.catalog_preview_summary", "outcome": "stopped"}
     from app.catalog.book_previews import BookPreviewCatalogStore

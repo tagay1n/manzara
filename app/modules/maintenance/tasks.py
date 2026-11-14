@@ -16,13 +16,13 @@ def maintenance_task_definitions() -> list[TaskRegistration]:
             task_id=MAINTENANCE_MONOCORPUS_SYNC_TASK_ID, title="Sync",
             group="Maintenance", group_id="maintenance",
             handler_module="app.modules.maintenance.runtime.sync_monocorpus",
-            interactive=False,
+            supported_options=frozenset(), interactive=False,
         ),
         TaskRegistration(
             task_id=MAINTENANCE_DOCUMENT_S3_SYNC_TASK_ID, title="Upload to Backblaze S3",
             group="Maintenance", group_id="maintenance",
             handler_module="app.modules.maintenance.runtime.sync_documents_s3",
-            interactive=False,
+            supported_options=frozenset(), interactive=False,
         ),
         TaskRegistration(
             task_id=MONOCORPUS_META_EVALUATE_TASK_ID, title="Evaluate metadata",

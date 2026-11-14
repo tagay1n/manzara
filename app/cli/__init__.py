@@ -6,7 +6,9 @@ import argparse
 import re
 import sys
 
+from app.cli.settings import launch_options
 from app.cli.task_registry import build_descriptors
+from app.task_runtime.contracts import validate_task_options
 
 
 def _positive(value: str) -> int:
@@ -45,20 +47,17 @@ def main(arguments: list[str] | None = None) -> None:
     parser.add_argument("--retry-known-failures", action="store_true",
                         help="Extraction/previews: explicitly retry known failures; extraction also retries deferred results")
     args = parser.parse_args(arguments)
-    if args.per_mime_limit is not None and (
-        args.command is not None or args.task != "library.extract_non_pdf"
-    ):
-        parser.error("--per-mime-limit requires --task library.extract_non_pdf")
-    if (args.only_md5 or args.retry_known_failures) and (
-        args.command is not None or args.task not in {"library.extract_non_pdf", "library.generate_book_previews"}
-    ):
-        parser.error("Source cohort/retry options require --task library.extract_non_pdf or library.generate_book_previews")
+    source_controls = args.per_mime_limit is not None or args.only_md5 or args.retry_known_failures
+    if source_controls and (args.command is not None or args.task is None):
+        parser.error("Source cohort/retry options require an explicit --task")
     if args.command is None and args.task is not None:
         descriptor = next((item for item in build_descriptors() if item.task_id == args.task), None)
         if descriptor is None:
             parser.error(f"Unknown task ID: {args.task}")
-        if descriptor.requires_full_inventory and args.limit is not None:
-            parser.error(f"{descriptor.title} requires the complete inventory; omit --limit")
+        try:
+            validate_task_options(descriptor, launch_options(args))
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.command == "cleanup":
         from app.modules.library.cleanup_cli import execute
         try:

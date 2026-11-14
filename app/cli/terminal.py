@@ -41,7 +41,7 @@ from app.cli.presentation import (
     summary_text,
 )
 from app.cli.state import CLIStateStore, append_command
-from app.cli.settings import configured_task_limit
+from app.cli.settings import configured_task_limit, launch_options
 from app.cli.settings_form import SettingsForm
 from app.task_settings import configured_task_options
 from app.db import Database
@@ -57,7 +57,7 @@ from app.runtime_config import (
 )
 from app.runtime_states import TASK_RUN_ACTIVE_STATUSES, TASK_RUN_STATUS_STARTING
 from app.settings import load_settings
-from app.task_runtime.contracts import RunOptions
+from app.task_runtime.contracts import RunOptions, validate_task_options
 from app.task_runtime.logging import redact
 from app.task_runtime.reporting import COMPLETION_BELL_INTERVAL_SECONDS, completion_bell_count
 from app.task_runtime.session import SessionLock
@@ -610,8 +610,7 @@ class Terminal:
         selected = next((task for task in descriptors if task.task_id == selected_id), None)
         if selected is None:
             raise ValueError(f"Unknown task ID: {selected_id}")
-        if selected.requires_full_inventory and self.arguments.limit is not None:
-            raise ValueError(f"{selected.title} requires the complete inventory; omit --limit")
+        validate_task_options(selected, launch_options(self.arguments))
         recovered = self.db.recover_active_runs()
         if recovered:
             self.output.write(f"Recovered interrupted runs: {recovered}\n")
@@ -623,23 +622,22 @@ class Terminal:
             self.descriptors, self.selected_id, self._command_history = await asyncio.to_thread(self._initialize)
             self.descriptors.sort(key=lambda item: (item.group, item.title))
             config = await asyncio.to_thread(load_runtime_config)
+            launch = launch_options(self.arguments)
             for task in self.descriptors:
-                extraction = task.task_id == "library.extract_non_pdf"
                 task_options = configured_task_options(config, task.task_id)
                 saved_limit = configured_task_limit(config, task.task_id)
                 if task.requires_full_inventory and saved_limit is not None:
                     raise ValueError(f"{task.title} requires the complete inventory; remove its saved candidate limit")
-                source_cohort = task.task_id == self.arguments.task and task.task_id in {
-                    "library.extract_non_pdf", "library.generate_book_previews",
-                }
+                source_cohort = task.task_id == self.arguments.task
                 self.options[task.task_id] = RunOptions(
                     limit=None if task.requires_full_inventory else (
                         self.arguments.limit if self.arguments.limit is not None else saved_limit),
-                    per_mime_limit=self.arguments.per_mime_limit if extraction else None,
-                    retry_known_failures=self.arguments.retry_known_failures if source_cohort else False,
-                    only_md5s=tuple(dict.fromkeys(self.arguments.only_md5)) if source_cohort else (),
+                    per_mime_limit=launch.per_mime_limit if source_cohort else None,
+                    retry_known_failures=launch.retry_known_failures if source_cohort else False,
+                    only_md5s=launch.only_md5s if source_cohort else (),
                     **task_options,
                 )
+                validate_task_options(task, self.options[task.task_id])
             # Reset the toolkit loader while retaining the draft and commands
             # entered during initialization. History is never auto-submitted.
             buffer = self.prompt.buffer

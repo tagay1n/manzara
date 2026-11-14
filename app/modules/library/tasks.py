@@ -19,7 +19,7 @@ def library_task_definitions() -> list[TaskRegistration]:
             task_id="library.suggest_publisher_merges", title="Cluster publishers",
             group="Library", group_id="library",
             handler_module="app.modules.library.runtime.run_suggest_publisher_merges",
-            requires_full_inventory=True,
+            supported_options=frozenset(),
         ),
         TaskRegistration(
             task_id=LIBRARY_NORMALIZE_PERSONALITIES_TASK_ID, title="Normalize personalities",
@@ -30,12 +30,13 @@ def library_task_definitions() -> list[TaskRegistration]:
             task_id=LIBRARY_SITE_EXPORT_TASK_ID, title="Export static library",
             group="Library", group_id="library",
             handler_module="app.modules.library.runtime.run_site_export",
-            requires_full_inventory=True,
+            supported_options=frozenset(),
         ),
         TaskRegistration(
             task_id=LIBRARY_EXTRACT_NON_PDF_TASK_ID, title="Extract non-PDF",
             group="Library", group_id="library",
             handler_module="app.modules.library.runtime.run_extract_non_pdf",
+            supported_options=frozenset({"limit", "per_mime_limit", "only_md5s", "retry_known_failures"}),
         ),
         TaskRegistration(
             task_id=LIBRARY_METADATA_EXTRACT_TASK_ID, title="Extract metadata",
@@ -46,12 +47,14 @@ def library_task_definitions() -> list[TaskRegistration]:
             task_id=LIBRARY_PREPARE_DOCUMENT_CLEANUP_TASK_ID, title="Cleanup plan",
             group="Maintenance", group_id="maintenance",
             handler_module="app.modules.library.runtime.run_prepare_document_cleanup",
+            supported_options=frozenset(),
             interactive=False,
         ),
         TaskRegistration(
             task_id=LIBRARY_GENERATE_BOOK_PREVIEWS_TASK_ID, title="Generate book previews",
             group="Library", group_id="library",
             handler_module="app.modules.library.runtime.run_generate_book_previews",
+            supported_options=frozenset({"limit", "only_md5s", "retry_known_failures"}),
         ),
     ]
 
