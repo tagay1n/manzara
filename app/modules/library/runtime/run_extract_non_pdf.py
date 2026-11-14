@@ -55,6 +55,7 @@ from app.modules.library.non_pdf_types import (
     POWERPOINT_EXTRACTOR_VERSION,
     SPREADSHEET_EXTRACTOR_VERSION,
     DeferredDocumentExtraction,
+    DeferredConversionError,
     extractor_version_for_format,
 )
 from app.operational_state import OperationalStateStore
@@ -69,23 +70,6 @@ from app.task_runtime.contracts import RunContext
 from app.task_runtime.logging import log_message
 
 TASK_ID = "library.extract_non_pdf"
-
-
-_DEFERRED_FAILURE_MARKERS = (
-    "Extracted document contains only images; OCR required",
-    "Rendered Markdown validation failed:",
-    "LibreOffice produced 0 DOCX files",
-    "couldn't unpack docx container:",
-)
-
-
-def _failure_status(exc: Exception) -> str:
-    if isinstance(exc, DeferredDocumentExtraction):
-        return "deferred"
-    message = str(exc)
-    if any(marker in message for marker in _DEFERRED_FAILURE_MARKERS):
-        return "deferred"
-    return "failed"
 
 
 def _record_pptx_inspection(
@@ -317,6 +301,7 @@ class _ItemState:
     workspace: Path
     extractor_version: str
     detected_format: str | None = None
+    format_counted: bool = False
     committed: bool = False
 
 
@@ -402,6 +387,7 @@ class _ExtractionProcessor:
                 counters=self.counters,
             )
         self.formats[state.detected_format] += 1
+        state.format_counted = True
         image_urls = _expected_asset_urls(
             prepared, md5=state.candidate.md5, storage=self.storage, generation_id=self.generation_id
         )
@@ -556,9 +542,11 @@ class _ExtractionProcessor:
                 f"non-pdf extraction: corrupted plan md5={state.candidate.md5} "
                 f"cleanup_id={cleanup_id} detector={exc.detector} created={created}"
             )
-        except DeferredDocumentExtraction as exc:
-            state.detected_format = exc.detected_format
-            self.formats[state.detected_format] += 1
+        except (DeferredDocumentExtraction, DeferredConversionError) as exc:
+            if isinstance(exc, DeferredDocumentExtraction):
+                state.detected_format = exc.detected_format
+            if not state.format_counted:
+                self.formats[state.detected_format] += 1
             self.counters["deferred"] += 1
             self.mime_outcomes[_mime_key(state.candidate.mime_type)]["deferred"] += 1
             self._mark_outcome(state, "deferred", error_text=str(exc))
@@ -583,12 +571,11 @@ class _ExtractionProcessor:
         except Exception as exc:  # noqa: BLE001
             if state.committed:
                 raise
-            status = _failure_status(exc)
-            self.counters[status] += 1
-            self.mime_outcomes[_mime_key(state.candidate.mime_type)][status] += 1
-            self._mark_outcome(state, status, error_text=f"{type(exc).__name__}: {exc}")
+            self.counters["failed"] += 1
+            self.mime_outcomes[_mime_key(state.candidate.mime_type)]["failed"] += 1
+            self._mark_outcome(state, "failed", error_text=f"{type(exc).__name__}: {exc}")
             self.log(
-                f"non-pdf extraction: {status} md5={state.candidate.md5} "
+                f"non-pdf extraction: failed md5={state.candidate.md5} "
                 f"format={state.detected_format or 'unknown'} error={type(exc).__name__}: {exc}"
             )
 

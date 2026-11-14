@@ -54,14 +54,22 @@ class UnsupportedDocumentFormat(ValueError):
 class DeferredDocumentExtraction(ValueError):
     """An intact source needs an extraction capability intentionally deferred."""
 
-    def __init__(self, detected_format: str, reason: str) -> None:
+    def __init__(self, detected_format: str, reason: str, *, detail: str | None = None) -> None:
         self.detected_format = detected_format
         self.reason = reason
-        super().__init__(f"{reason}: extraction deferred for {detected_format}")
+        super().__init__(detail or f"{reason}: extraction deferred for {detected_format}")
 
 
 class ConverterCommandError(RuntimeError):
     """A converter rejected one input document."""
+
+
+class DeferredConversionError(ConverterCommandError):
+    """A known converter capability failure, still eligible for conversion fallback."""
+
+    def __init__(self, message: str, *, reason: str) -> None:
+        self.reason = reason
+        super().__init__(message)
 
 
 class ConverterTimeoutError(RuntimeError):

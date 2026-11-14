@@ -17,6 +17,7 @@ from xml.etree import ElementTree
 from app.modules.library.non_pdf_types import (
     ConverterCommandError,
     ConverterTimeoutError,
+    DeferredConversionError,
 )
 from app.runtime_config import config_integer
 from app.task_runtime.logging import log_message
@@ -69,10 +70,10 @@ def _run(
             f"{label} timed out after {timeout_seconds} seconds"
         )
     if process.returncode != 0:
-        raise ConverterCommandError(
-            f"{label} failed with exit code {process.returncode}: "
-            f"{stderr.strip()[-1000:]}"
-        )
+        message = f"{label} failed with exit code {process.returncode}: {stderr.strip()[-1000:]}"
+        if label == "pandoc-read" and "couldn't unpack docx container:" in stderr:
+            raise DeferredConversionError(message, reason="pandoc_docx_container")
+        raise ConverterCommandError(message)
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
@@ -117,6 +118,8 @@ def convert_with_libreoffice(
         timeout_seconds=config_integer("non_pdf", "libreoffice_timeout_seconds"),
     )
     matches = sorted(converted.glob(f"*.{output_suffix}"))
+    if not matches and output_suffix == "docx":
+        raise DeferredConversionError("LibreOffice produced 0 DOCX files", reason="missing_docx_output")
     if len(matches) != 1 or (require_nonempty and matches[0].stat().st_size == 0):
         raise ConverterCommandError(
             f"LibreOffice produced {len(matches)} {output_label} files"

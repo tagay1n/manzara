@@ -23,6 +23,7 @@ from app.modules.library.non_pdf_pandoc import (
     _strip_presentational_spans,
 )
 from app.modules.library.non_pdf_types import (
+    DeferredDocumentExtraction,
     PreparedExtraction,
     extractor_version_for_format,
 )
@@ -157,8 +158,9 @@ def render_markdown(
         ast = _strip_local_links(ast)
         blocks = ast.get("blocks") if isinstance(ast.get("blocks"), list) else []
         if not _has_non_image_inline_content(blocks):
-            raise ValueError(
-                "Extracted document contains only images; OCR required for text content"
+            raise DeferredDocumentExtraction(
+                prepared.detected_format, "image_only_content",
+                detail="Extracted document contains only images; OCR required for text content",
             )
         _rewrite_image_urls(ast, asset_urls)
         ast["blocks"] = _normalize_blocks(blocks, ast=ast, workspace=prepared.workspace)
@@ -249,5 +251,6 @@ def validate_rendered_markdown(
         encoding="utf-8",
     )
     if errors:
-        raise ValueError("Rendered Markdown validation failed: " + "; ".join(errors))
+        raise DeferredDocumentExtraction(prepared.detected_format, "markdown_validation",
+                                         detail="Rendered Markdown validation failed: " + "; ".join(errors))
     return report

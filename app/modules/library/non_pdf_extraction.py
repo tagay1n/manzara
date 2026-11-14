@@ -46,6 +46,7 @@ from app.modules.library.non_pdf_types import (
     EXTRACTOR_VERSION,
     ConverterCommandError,
     ConverterTimeoutError,
+    DeferredConversionError,
     PreparedExtraction,
     DeferredDocumentExtraction,
     UnsupportedDocumentFormat,
@@ -188,6 +189,8 @@ def prepare_extraction(
             workspace=workspace,
             label="pandoc-read",
         )
+    except DeferredConversionError as exc:
+        raise DeferredDocumentExtraction(detected, exc.reason, detail=str(exc)) from exc
     except ConverterCommandError as exc:
         if detected in {"doc", "rtf", "spreadsheet", "odt", "mobi"}:
             raise ConverterCommandError(
