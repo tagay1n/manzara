@@ -92,10 +92,10 @@ def config_integer(*keys: str, minimum: int = 1, maximum: int | None = None) -> 
     )
 
 
-def config_number(
-    *keys: str, minimum: float = 0, maximum: float | None = None
+def required_number(
+    payload: Any, *keys: str, minimum: float = 0, maximum: float | None = None
 ) -> float:
-    value = config_value(*keys)
+    value = required_value(payload, *keys)
     if (
         type(value) not in (int, float)
         or not math.isfinite(value)
@@ -104,6 +104,12 @@ def config_number(
     ):
         raise ValueError(f"Invalid numeric config value: {'.'.join(keys)}")
     return float(value)
+
+
+def config_number(
+    *keys: str, minimum: float = 0, maximum: float | None = None
+) -> float:
+    return required_number(load_runtime_config(), *keys, minimum=minimum, maximum=maximum)
 
 
 def config_text_list(*keys: str) -> list[str]:

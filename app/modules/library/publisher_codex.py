@@ -19,10 +19,9 @@ from pathlib import Path
 
 from app.modules.library.publisher_merge_contract import ClusteringWireResponse
 from app.runtime_config import (
-    config_integer,
-    config_number,
-    config_text,
     load_runtime_config,
+    required_integer,
+    required_number,
     required_text,
     required_value,
 )
@@ -95,11 +94,40 @@ class CodexSettings:
         return settings
 
 
-def isolated_environment(workspace):
+@dataclass(frozen=True)
+class CodexTransportSettings:
+    terminate_timeout_seconds: int
+    tokenizer_timeout_seconds: int
+    preflight_timeout_seconds: int
+    telemetry_timeout_seconds: int
+    minimum_reserved_tokens: int
+    reserve_capacity_divisor: int
+    diagnostic_lines: int
+    max_event_bytes: int
+    stderr_buffer_bytes: int
+    diagnostic_chars: int
+    read_chunk_bytes: int
+    telemetry_queue_entries: int
+    token_estimate_multiplier: float
+    poll_seconds: float
+
+    @classmethod
+    def from_config(cls, config):
+        numbers = {"token_estimate_multiplier": 1, "poll_seconds": 0.001}
+        values = {
+            name: required_integer(config, "codex", "transport", name)
+            for name in cls.__dataclass_fields__ if name not in numbers
+        }
+        values.update({name: required_number(config, "codex", "transport", name, minimum=minimum)
+                       for name, minimum in numbers.items()})
+        return cls(**values)
+
+
+def isolated_environment(workspace, source_home):
     """Only CLI auth and model metadata enter the isolated home; never user config."""
     home = workspace / "codex-home"
     home.mkdir(mode=0o700, exist_ok=True)
-    source = Path(config_text("codex", "home")).expanduser()
+    source = Path(source_home).expanduser()
     try:
         for name in ("auth.json", "models_cache.json"):
             path = source / name
@@ -116,22 +144,22 @@ def isolated_environment(workspace):
     } | {"HOME": str(workspace), "CODEX_HOME": str(home)}
 
 
-def stop_process(process):
+def stop_process(process, *, timeout_seconds):
     if process.poll() is not None:
         return
     try:
         os.killpg(process.pid, signal.SIGTERM)
     except ProcessLookupError:
-        process.wait(timeout=config_integer("codex", "transport", "terminate_timeout_seconds"))
+        process.wait(timeout=timeout_seconds)
         return
     try:
-        process.wait(timeout=config_integer("codex", "transport", "terminate_timeout_seconds"))
+        process.wait(timeout=timeout_seconds)
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
-        process.wait(timeout=config_integer("codex", "transport", "terminate_timeout_seconds"))
+        process.wait(timeout=timeout_seconds)
 
 
-def estimate_prompt_tokens(prompt, workspace):
+def estimate_prompt_tokens(prompt, workspace, transport):
     """Keep tokenizer caching local without mutating the CLI process environment."""
     env = {key: value for key, value in os.environ.items()
            if key in {"PATH", "LANG", "LC_ALL", "SSL_CERT_FILE", "SSL_CERT_DIR"}}
@@ -140,8 +168,8 @@ def estimate_prompt_tokens(prompt, workspace):
         result = subprocess.run([
             sys.executable, "-c",
             "import sys,tiktoken; print(len(tiktoken.get_encoding('o200k_base').encode(sys.stdin.read(), disallowed_special=())))",
-        ], input=prompt, capture_output=True, text=True, encoding="utf-8", env=env, timeout=config_integer("codex", "transport", "tokenizer_timeout_seconds"), check=True)
-        return math.ceil(int(result.stdout.strip()) * config_number("codex", "transport", "token_estimate_multiplier", minimum=1))
+        ], input=prompt, capture_output=True, text=True, encoding="utf-8", env=env, timeout=transport.tokenizer_timeout_seconds, check=True)
+        return math.ceil(int(result.stdout.strip()) * transport.token_estimate_multiplier)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         raise RuntimeError(
             "Local tokenizer unavailable; initialize the o200k_base tokenizer cache before analysis."
@@ -151,10 +179,11 @@ def estimate_prompt_tokens(prompt, workspace):
 class _AnalysisOutput:
     """Bounded stream decoding independent of subprocess lifecycle management."""
 
-    def __init__(self, log):
+    def __init__(self, log, transport):
         self.log = log
+        self.transport = transport
         self.buffers = {"stdout": b"", "stderr": b""}
-        self.stderr_tail = deque(maxlen=config_integer("codex", "transport", "diagnostic_lines"))
+        self.stderr_tail = deque(maxlen=self.transport.diagnostic_lines)
         self.terminal = None
         self.reported_model = None
 
@@ -165,18 +194,18 @@ class _AnalysisOutput:
         lines = buffered.split(b"\n")
         self.buffers[channel] = lines.pop()
         for raw in lines:
-            if channel == "stdout" and len(raw) > config_integer("codex", "transport", "max_event_bytes"):
+            if channel == "stdout" and len(raw) > self.transport.max_event_bytes:
                 raise ValueError("Codex lifecycle event exceeds the configured byte bound")
             self._line(channel, raw.decode("utf-8", errors="replace"))
-        if channel == "stderr" and len(self.buffers[channel]) > config_integer("codex", "transport", "stderr_buffer_bytes"):
-            self._diagnostic(self.buffers[channel][-config_integer("codex", "transport", "diagnostic_chars"):].decode("utf-8", errors="replace"))
+        if channel == "stderr" and len(self.buffers[channel]) > self.transport.stderr_buffer_bytes:
+            self._diagnostic(self.buffers[channel][-self.transport.diagnostic_chars:].decode("utf-8", errors="replace"))
             self.buffers[channel] = b""
-        elif len(self.buffers[channel]) > config_integer("codex", "transport", "max_event_bytes"):
+        elif len(self.buffers[channel]) > self.transport.max_event_bytes:
             raise ValueError("Codex lifecycle event exceeds the configured byte bound")
 
     def _diagnostic(self, line):
         if line.strip():
-            safe = redact(line[:config_integer("codex", "transport", "diagnostic_chars")])
+            safe = redact(line[:self.transport.diagnostic_chars])
             self.stderr_tail.append(safe)
             self.log("Codex diagnostic: " + safe)
 
@@ -201,8 +230,11 @@ class _AnalysisOutput:
 class CodexAdapter:
     def __init__(self, settings, workspace):
         self.settings = settings
+        config = load_runtime_config()
+        self.transport = CodexTransportSettings.from_config(config)
+        source_home = required_text(config, "codex", "home")
         self.workspace = Path(workspace).resolve()
-        self.env = isolated_environment(self.workspace)
+        self.env = isolated_environment(self.workspace, source_home)
         self.version = None
 
     def prepare(self, prompt):
@@ -212,7 +244,7 @@ class CodexAdapter:
                 env=self.env,
                 capture_output=True,
                 text=True,
-                timeout=config_integer("codex", "transport", "preflight_timeout_seconds"),
+                timeout=self.transport.preflight_timeout_seconds,
                 check=True,
             )
             self.version = result.stdout.strip()
@@ -221,7 +253,7 @@ class CodexAdapter:
                 env=self.env,
                 capture_output=True,
                 text=True,
-                timeout=config_integer("codex", "transport", "preflight_timeout_seconds"),
+                timeout=self.transport.preflight_timeout_seconds,
                 check=True,
             )
             for option in (
@@ -240,7 +272,7 @@ class CodexAdapter:
                 env=self.env,
                 capture_output=True,
                 text=True,
-                timeout=config_integer("codex", "transport", "preflight_timeout_seconds"),
+                timeout=self.transport.preflight_timeout_seconds,
                 check=True,
             )
             required = {
@@ -266,7 +298,7 @@ class CodexAdapter:
                 env=self.env,
                 capture_output=True,
                 text=True,
-                timeout=config_integer("codex", "transport", "preflight_timeout_seconds"),
+                timeout=self.transport.preflight_timeout_seconds,
             )
         except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as exc:
             raise RuntimeError(
@@ -300,8 +332,8 @@ class CodexAdapter:
                 "Model context capacity is unknown. Refresh Codex model metadata or set publisher_merges.context_window_tokens to a verified capacity."
             )
         # Reserve includes research, reasoning, output and CLI instruction overhead.
-        estimate = estimate_prompt_tokens(prompt, self.workspace)
-        reserve = max(config_integer("codex", "transport", "minimum_reserved_tokens"), capacity // config_integer("codex", "transport", "reserve_capacity_divisor"))
+        estimate = estimate_prompt_tokens(prompt, self.workspace, self.transport)
+        reserve = max(self.transport.minimum_reserved_tokens, capacity // self.transport.reserve_capacity_divisor)
         if estimate + reserve > capacity:
             raise RuntimeError(
                 f"Complete inventory exceeds context budget: local reference-tokenizer estimate {estimate}, reserve {reserve}, capacity {capacity}. Choose a model with sufficient capacity; inventory will not be truncated."
@@ -310,7 +342,7 @@ class CodexAdapter:
             "local_input_token_estimate": estimate,
             "context_capacity": capacity,
             "reserved_tokens": reserve,
-            "local_estimate_method": f"o200k_base tokens times {config_number("codex", "transport", "token_estimate_multiplier", minimum=1)}; not service-reported usage",
+            "local_estimate_method": f"o200k_base tokens times {self.transport.token_estimate_multiplier}; not service-reported usage",
         }
 
     def analyze(self, prompt, should_stop, *, log):
@@ -380,7 +412,7 @@ class CodexAdapter:
         diagnostics = {"stderr_tail": [], "cancelled": False, "timed_out": False}
         process = None
         with prompt_file.open("rb") as stdin, selectors.DefaultSelector() as selector:
-            capture = _AnalysisOutput(log)
+            capture = _AnalysisOutput(log, self.transport)
             try:
                 process = subprocess.Popen(command, cwd=context, env=self.env, stdin=stdin,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
@@ -395,9 +427,9 @@ class CodexAdapter:
                     if time.monotonic() - started > self.settings.timeout_seconds:
                         diagnostics["timed_out"] = True
                         raise TimeoutError("Publisher analysis timed out. Increase timeout_seconds or retry manually.")
-                    for key, _mask in selector.select(timeout=config_number("codex", "transport", "poll_seconds", minimum=0.001)):
+                    for key, _mask in selector.select(timeout=self.transport.poll_seconds):
                         channel = key.data
-                        chunk = os.read(key.fileobj.fileno(), config_integer("codex", "transport", "read_chunk_bytes"))
+                        chunk = os.read(key.fileobj.fileno(), self.transport.read_chunk_bytes)
                         if not chunk:
                             selector.unregister(key.fileobj)
                         capture.feed(channel, chunk)
@@ -409,7 +441,7 @@ class CodexAdapter:
                 raise
             finally:
                 if process is not None:
-                    stop_process(process)
+                    stop_process(process, timeout_seconds=self.transport.terminate_timeout_seconds)
                     diagnostics["returncode"] = process.returncode
                     process.stdout.close()
                     process.stderr.close()
@@ -438,10 +470,10 @@ class CodexAdapter:
                 text=True,
                 start_new_session=True,
             )
-            lines = queue.Queue(maxsize=config_integer("codex", "transport", "telemetry_queue_entries"))
+            lines = queue.Queue(maxsize=self.transport.telemetry_queue_entries)
 
             def read():
-                while line := process.stdout.readline(config_integer("codex", "transport", "read_chunk_bytes")):
+                while line := process.stdout.readline(self.transport.read_chunk_bytes):
                     if not line.endswith("\n"):
                         return
                     try:
@@ -458,7 +490,7 @@ class CodexAdapter:
                     + "\n"
                 )
                 process.stdin.flush()
-                deadline = time.monotonic() + config_integer("codex", "transport", "telemetry_timeout_seconds")
+                deadline = time.monotonic() + self.transport.telemetry_timeout_seconds
                 while time.monotonic() < deadline:
                     response = json.loads(
                         lines.get(timeout=max(0.01, deadline - time.monotonic()))
@@ -483,7 +515,7 @@ class CodexAdapter:
             return None
         finally:
             if process is not None:
-                stop_process(process)
+                stop_process(process, timeout_seconds=self.transport.terminate_timeout_seconds)
                 process.stdin.close()
                 process.stdout.close()
 

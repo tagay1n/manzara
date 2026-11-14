@@ -14,7 +14,7 @@ All scopes include every active publisher under canonical projection rules. Incl
 
 Reserve at least two PostgreSQL connections for the session advisory lock and short transactions; commit after acquiring and always release. Preflight checks catalog read-only.
 
-`codex.publisher_merges` owns model/reasoning/scope/research/timeout/nullable capacity; `codex.executable` selects CLI and `codex.home` subscription auth/model metadata. `codex.transport` owns deadlines/buffers/tokenizer margin/reserved context. File-backed service-user ChatGPT login is required; keyring-only auth and provider/billing/model fallback are unsupported. Copy only auth/model metadata to a private isolated home, ignore user rules/config, disable shell/image/app/plugin/subagent tools, use read-only sandbox, remove credentials on every exit.
+`codex.publisher_merges` owns model/reasoning/scope/research/timeout/nullable capacity; `codex.executable` selects CLI and `codex.home` subscription auth/model metadata. `codex.transport` owns deadlines/buffers/tokenizer margin/reserved context; the adapter validates and freezes these settings at construction, including subprocess cleanup deadlines. File-backed service-user ChatGPT login is required; keyring-only auth and provider/billing/model fallback are unsupported. Copy only auth/model metadata to a private isolated home, ignore user rules/config, disable shell/image/app/plugin/subagent tools, use read-only sandbox, remove credentials on every exit.
 
 Exact-model CLI metadata or verified `context_window_tokens` supplies capacity. Estimate with o200k_base plus margin/reserved research/reasoning/output. Tokenizer caching uses separate subprocess environment/workspace, never mutates the interactive environment.
 
