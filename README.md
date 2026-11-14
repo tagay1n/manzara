@@ -22,10 +22,12 @@ Execution requires a terminal; `--help` needs no configuration. Launch restores 
 | `library.site_export` | [Static export](app/modules/library/guidance/site-export.md); complete inventory |
 | `library.suggest_publisher_merges` | [Publisher proposals](app/modules/library/guidance/publisher-merges.md); complete inventory, subscription-authenticated Codex |
 | `library.collection_detect` | [Collection proposals](app/modules/library/guidance/collections.md); complete inventory, deterministic |
-| `library.metadata_extract` | [Metadata](app/modules/library/guidance/metadata.md); initial extraction followed by rotating metadata review; admin-validated metadata is protected; limit counts publications |
+| `library.metadata_extract` | [Metadata](app/modules/library/guidance/metadata.md); initial extraction followed by continuous rotating metadata review when unlimited; admin-validated metadata is protected; limit counts publications |
 | `maintenance.monocorpus_meta_evaluate` | [Metadata](app/modules/library/guidance/metadata.md); pending file inclusion/classification, one SQL query per batch of up to 200 files; limit counts files |
 
 Complete-inventory tasks reject candidate limits. Publisher and collection tasks generate proposals; review/apply commands are unavailable.
+
+Unlimited Extract metadata keeps rotating through the review queue until `/stop`, a fatal error, or confirmed global Gemini exhaustion. Temporary rate limits retain shared cooldowns and resume automatically; a per-item retry budget defers that publication while others continue. An idle queue is checked again after YAML `metadata.idle_poll_seconds`. A positive candidate limit retains a single bounded pass. Evaluation remains a single pass.
 
 Daily cleanup preparation and Yandex Sync use `python scripts/run_daily_maintenance.py`. Backblaze transfer uses its separate GitHub workflow. Neither is an interactive task. See [scheduled operations](docs/operations.md#scheduled-sync-and-cleanup) and [cleanup review commands](docs/document-cleanup.md).
 

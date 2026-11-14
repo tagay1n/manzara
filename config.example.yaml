@@ -195,6 +195,8 @@ djvu:
   command_timeout_seconds: 120
   max_pdf_bytes: 49000000
 metadata:
+  # Unlimited extraction polls an idle review queue without ending the run.
+  idle_poll_seconds: 30
   text_slice_chars: 20000
   # Extract metadata: independent saved defaults edited in /settings.
   # Total Gemini response deadline only; preparation/uploads/cleanup are outside it.

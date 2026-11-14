@@ -10,6 +10,8 @@ One renewable owner-token lease per project spans all models; heartbeat/release 
 
 Provider-led quota control uses spacing and responses, without billing ledgers, proactive quota tables, token-count calls, or a global ten-request/minute cap. Required `gemini.runtime` policies configure quota rotations, transient budgets, spacing/leases, waits, cooldowns, model pauses, and generic circuits. State is disposable SQLite.
 
+The model pool's bounded quota rotation budget applies to one item. Reaching that budget defers the item without declaring the whole pool exhausted; only the shared scheduler establishes global exhaustion. Temporary cooldowns and model pauses continue to use its interruptible capacity waits.
+
 | Outcome | Shared action |
 | --- | --- |
 | 429 with explicit per-day evidence | Exhaust domain/model until manual `/reset` |

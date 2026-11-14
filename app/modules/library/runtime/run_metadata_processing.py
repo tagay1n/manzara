@@ -119,7 +119,8 @@ class Processor:
         self.workspace = workspace_dir('library', 'metadata-' + mode, run_id=context.run_id)
         self.abort = False
         self.global_unavailable = False
-        self.results = []
+        self.items_path = self.workspace / 'items.jsonl'
+        self.items_path.write_text('', encoding='utf-8')
         self.manager = GeminiRuntimeManager(context.db, task_id=context.task_id, should_stop=self.stopped)
 
     def stopped(self):
@@ -149,7 +150,8 @@ class Processor:
             record['proposal_ids'] = proposals
         if error:
             record['error'] = redact(error)
-        self.results.append(record)
+        with self.items_path.open('a', encoding='utf-8') as stream:
+            stream.write(json.dumps(record, ensure_ascii=False) + '\n')
         self.progress.complete(outcome, model)
         self.log('Metadata item final ' + json.dumps(record, ensure_ascii=False))
 
@@ -184,15 +186,13 @@ class Processor:
             self.finish(publication, 'source_deferred', error='No complete, unrestricted evidence file with verified primary storage')
             return
         primary_s3 = None
+        completed_before = self.progress.current
         try:
             primary_s3 = create_s3_client(self.storage.primary, profile="metadata")
             self._process_sources(publication, self.manager, primary_s3)
         except BaseException as exc:
             self.abort = True
-            recorded = any(row['publication_id'] == publication['publication_id']
-                           and (self.mode == 'extract' or row.get('md5') == publication['evidence_md5'])
-                           for row in self.results)
-            if not recorded:
+            if self.progress.current == completed_before:
                 self.finish(publication, 'failed', error=exc)
             raise
         finally:
@@ -343,7 +343,7 @@ def _process_batches(processor, skipped, discovery):
                 languages=processor.config['sup_langs']['tt']['codes'], after_md5=after_md5, **batch_options)
         if not batch:
             discovery['inventory_exhausted'] = True
-            processor.log(f'Metadata {processor.mode}: no further candidates returned; finishing run')
+            processor.log(f'Metadata {processor.mode}: no further candidates returned in this queue pass')
             return
         # Advance even when every item is deferred locally, so a run cannot cycle on one batch.
         after_id = batch[-1]['publication_id']
@@ -389,7 +389,32 @@ def _process_batches(processor, skipped, discovery):
                     processor.progress.total -= 1
                     continue
             processor.process(publication)
-            processed_publications.add(publication['publication_id'])
+            if processor.mode == 'evaluate':
+                processed_publications.add(publication['publication_id'])
+
+
+def _process_queue(processor, skipped, discovery):
+    continuous = processor.mode == 'extract' and processor.context.options.limit is None
+    idle_poll = (required_integer(processor.config, 'metadata', 'idle_poll_seconds')
+                 if continuous else None)
+    while not processor.stopped():
+        discovery['inventory_exhausted'] = False
+        completed_before = processor.progress.counters['succeeded'] + processor.progress.counters['review_required']
+        _process_batches(processor, skipped, discovery)
+        if discovery['inventory_exhausted']:
+            discovery['passes_completed'] += 1
+        if not continuous or processor.stopped():
+            return
+        completed_after = processor.progress.counters['succeeded'] + processor.progress.counters['review_required']
+        if completed_after > completed_before:
+            processor.log('Metadata extraction: queue pass complete; starting the next review rotation')
+            continue
+        processor.log(f'Metadata extraction: no runnable publications; checking again in {idle_poll}s')
+        processor.context.progress({'phase': 'waiting for metadata candidates',
+            'current': processor.progress.current, 'scanned': discovery['scanned'],
+            'passes_completed': discovery['passes_completed']}, force=True)
+        if processor.context.stop_event.wait(idle_poll):
+            return
 
 
 def execute(context, *, mode):
@@ -413,11 +438,12 @@ def execute(context, *, mode):
     storage = load_document_storage_settings(config)
     checkpoints = AIItemCheckpointStore(context.db.local_state_path)
     skipped = Counter()
-    discovery = {'scanned': 0, 'inventory_exhausted': False}
+    discovery = {'scanned': 0, 'inventory_exhausted': False, 'passes_completed': 0}
     progress = Progress(context, 0)
     prune_document_cache(storage.cache_path, max_bytes=storage.cache_max_bytes)
     processor = Processor(context, mode, store, config, storage, models, version, checkpoints, progress, cooldown, [],
                           metadata_settings)
+    context.artifact({'kind': 'library.metadata_item_results', 'items_path': str(processor.items_path)})
     fatal = None
     try:
         label = 'extraction' if mode == 'extract' else 'evaluation'
@@ -425,17 +451,14 @@ def execute(context, *, mode):
                     + 's, first pages=' + str(metadata_settings['first_pages'])
                     + ', last pages=' + str(metadata_settings['last_pages']))
         context.log(f'Metadata processing: mode={mode}; fetching batches of up to {METADATA_BATCH_SIZE} {summary["unit"]}s')
-        _process_batches(processor, skipped, discovery)
+        _process_queue(processor, skipped, discovery)
     except InterruptedError as exc:
         if not processor.stopped():
             fatal = exc
     except Exception as exc:
         fatal = exc
     progress.publish(force=True)
-    items_path = processor.workspace / 'items.json'
-    items_path.write_text(json.dumps(sorted(processor.results, key=lambda row: row['publication_id']),
-                                    ensure_ascii=False, indent=2), encoding='utf-8')
-    context.artifact({'kind': 'library.metadata_item_results', 'items_path': str(items_path), 'processed': progress.current})
+    items_path = processor.items_path
     counters = dict(progress.counters)
     deferred = (any(counters.get(key, 0) for key in ('source_deferred', 'quota_deferred', 'service_deferred', 'review_required', 'terminal'))
                 or bool(skipped['retry_excluded']) or bool(skipped['unusable_metadata']))

@@ -174,7 +174,9 @@ def run_ordered_model_pool(
             "All configured Gemini models failed response validation"
         )
     raise GeminiModelPoolUnavailableError(
-        unavailable, all_models_unavailable=not failed
+        # A per-item rotation budget says nothing about remaining pool capacity.
+        # Only the shared scheduler can establish global exhaustion.
+        unavailable, all_models_unavailable=False
     )
 
 
