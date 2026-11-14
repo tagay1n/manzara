@@ -1,6 +1,6 @@
 # Library document processing
 
-Owners: [navigation](navigation.md). Common logging/artifact/lifecycle rules are in the nearest `AGENTS.md`; [operations](../../../../docs/operations.md#local-storage) owns paths/cache configuration.
+Owners: [extraction](../non_pdf_extraction.py), [converter execution](../non_pdf_converters.py), [preview generation](../preview_generation.py), and [preview orchestration](../catalog_preview_worker.py). Common logging/artifact/lifecycle rules are in the nearest `AGENTS.md`; [operations](../../../../docs/operations.md#local-storage) owns paths/cache configuration.
 
 ## Sources and previews
 
