@@ -9,64 +9,19 @@ from typing import Any, Mapping
 from urllib.parse import urlparse
 
 from app.catalog.languages import LEGACY_ZAMANALIF_LANGUAGE_TAGS, ZAMANALIF_LANGUAGE_TAG
+from app.catalog.metadata_vocabulary import (
+    ACCESS_MODES, BOOK_ONLY_FIELDS, FIELDS, PUBLICATION_YEAR_PATTERN, SCHEMA_CONTEXT,
+    STANDARD_ROLE_PROPERTIES, SUPPORTED_TYPES,
+)
 
 
 CONTRACT_VERSION = "schema-org.v7"
-PUBLICATION_YEAR_PATTERN = r"^[0-9]{4}$"
-SCHEMA_CONTEXT = "https://schema.org"
-SUPPORTED_TYPES = frozenset(
-    {
-        "Article",
-        "Book",
-        "CreativeWork",
-        "HowTo",
-        "Legislation",
-        "NewsArticle",
-        "Newspaper",
-        "PublicationIssue",
-        "Report",
-        "ScholarlyArticle",
-        "Thesis",
-    }
-)
-ACCESS_MODES = frozenset({"auditory", "tactile", "textual", "visual"})
-
 _ENGLISH_LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 &'()/:,+.\-]*$")
 _PUBLICATION_YEAR_RE = re.compile(PUBLICATION_YEAR_PATTERN)
 _BCP47_RE = re.compile(
     r"^[A-Za-z]{2,8}(?:-[A-Za-z]{4})?(?:-[A-Za-z]{2}|-\d{3})?"
     r"(?:-[A-Za-z0-9]{5,8}|-\d[A-Za-z0-9]{3})*(?:-x(?:-[A-Za-z0-9]{1,8})+)?$"
 )
-_STANDARD_ROLE_PROPERTIES = {
-    "author": "author",
-    "editor": "editor",
-    "illustrator": "illustrator",
-    "translator": "translator",
-}
-_ALLOWED_FIELDS = {
-    "@context",
-    "@type",
-    "name",
-    "author",
-    "contributor",
-    "editor",
-    "translator",
-    "illustrator",
-    "publisher",
-    "datePublished",
-    "isbn",
-    "inLanguage",
-    "description",
-    "numberOfPages",
-    "bookEdition",
-    "about",
-    "genre",
-    "audience",
-    "accessMode",
-    "accessModeSufficient",
-    "isBasedOn",
-}
-_BOOK_ONLY_FIELDS = {"isbn", "numberOfPages", "bookEdition", "illustrator"}
 _YANALIF_ALPHABET = frozenset(
     "AaBʙCcÇçDdEeƏəFfGgƢƣHhIiJjKkLlMmNnꞐꞑOoƟɵPpQqRrSsŞşTtUuVvXxYyZzƵƶЬь"
 )
@@ -297,7 +252,7 @@ def metadata_contract_issues(schema_org: Any) -> list[dict[str, str]]:
         return [_issue("metadata_shape", "$", "metadata must be an object")]
     issues: list[dict[str, str]] = []
     for key in schema_org:
-        if key not in _ALLOWED_FIELDS:
+        if key not in FIELDS:
             issues.append(_issue("extra_property", f"$.{key}", "unsupported property"))
     if schema_org.get("@context") != SCHEMA_CONTEXT:
         issues.append(
@@ -307,7 +262,7 @@ def metadata_contract_issues(schema_org: Any) -> list[dict[str, str]]:
     if work_type not in SUPPORTED_TYPES:
         issues.append(_issue("work_type", "$.@type", "unsupported CreativeWork type"))
     if work_type != "Book":
-        for field in sorted(_BOOK_ONLY_FIELDS):
+        for field in sorted(BOOK_ONLY_FIELDS):
             if field in schema_org:
                 issues.append(
                     _issue(
@@ -548,7 +503,7 @@ def reshape_english_contributor_roles(
         if not is_english_facet(role):
             return updated, False, True
         entity = {key: deepcopy(value) for key, value in item.items() if key != "role"}
-        property_name = _STANDARD_ROLE_PROPERTIES.get(role.casefold())
+        property_name = STANDARD_ROLE_PROPERTIES.get(role.casefold())
         if property_name:
             promoted.setdefault(property_name, []).append(entity)
         else:

@@ -7,18 +7,8 @@ from copy import deepcopy
 import re
 from typing import Any
 
-from app.catalog.schema_org import PUBLICATION_YEAR_PATTERN, metadata_contract_issues
-
-
-SCALARS = {
-    "@type": "work_type", "name": "name", "description": "description",
-    "datePublished": "date_published", "numberOfPages": "page_count", "bookEdition": "edition",
-}
-RELATIONS = {"author", "editor", "translator", "illustrator", "publisher", "contributor"}
-FIELDS = set(SCALARS) | RELATIONS | {
-    "@context", "inLanguage", "isbn", "about", "genre", "audience", "accessMode",
-    "accessModeSufficient", "isBasedOn",
-}
+from app.catalog.metadata_vocabulary import FIELDS, PUBLICATION_YEAR_PATTERN, RELATIONS, SCALARS
+from app.catalog.schema_org import metadata_contract_issues
 
 
 def items(value: Any) -> list:

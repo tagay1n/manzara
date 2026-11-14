@@ -6,26 +6,18 @@ from copy import deepcopy
 import re
 from urllib.parse import urlparse
 
-from app.catalog.schema_org import (
-    ACCESS_MODES,
-    SUPPORTED_TYPES,
-    reshape_english_contributor_roles,
-)
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.languages import canonical_language_tag
+from app.catalog.metadata_vocabulary import (
+    ACCESS_MODES, BOOK_ONLY_FIELDS, STANDARD_ROLE_PROPERTIES, SUPPORTED_TYPES,
+)
+from app.catalog.schema_org import reshape_english_contributor_roles
 from app.modules.library.metadata_urls import normalize_url_list
 
 UNKNOWN_VALUES = {"", "unknown", "неизвестно", "none", "null", "n/a"}
 WHITESPACE_RE = re.compile(r"\s+")
 PUBLISHER_DOUBLE_QUOTES = '"«»“”„‟「」『』＂'
 _PUBLISHER_QUOTE_TRANSLATION = str.maketrans("", "", PUBLISHER_DOUBLE_QUOTES)
-BOOK_ONLY_FIELDS = {"bookEdition", "illustrator", "isbn", "numberOfPages"}
-STANDARD_AUTHOR_ROLES = {
-    "author": "author",
-    "editor": "editor",
-    "illustrator": "illustrator",
-    "translator": "translator",
-}
 
 
 def _repair_inline_author_roles(updated: dict) -> bool:
@@ -41,7 +33,7 @@ def _repair_inline_author_roles(updated: dict) -> bool:
             retained.append(item)
             continue
         role = _clean_text(item.get("role"), max_len=120)
-        property_name = STANDARD_AUTHOR_ROLES.get((role or "").casefold())
+        property_name = STANDARD_ROLE_PROPERTIES.get((role or "").casefold())
         if property_name is None:
             retained.append(item)
             continue

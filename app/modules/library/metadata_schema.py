@@ -5,7 +5,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from app.catalog.languages import ZAMANALIF_LANGUAGE_TAG
-from app.catalog.schema_org import PUBLICATION_YEAR_PATTERN
+from app.catalog.metadata_vocabulary import AccessMode, PUBLICATION_YEAR_PATTERN, WorkType
 
 
 class PersonOrOrganization(BaseModel):
@@ -67,7 +67,7 @@ class AccessModeItemList(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     type: Literal["ItemList"] = Field(alias="@type")
-    itemListElement: list[Literal["auditory", "tactile", "textual", "visual"]]
+    itemListElement: list[AccessMode]
     description: Optional[str] = None
 
 
@@ -96,19 +96,7 @@ class Book(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
     context: str = Field(alias="@context")
-    type: Literal[
-        "Article",
-        "Book",
-        "CreativeWork",
-        "HowTo",
-        "Legislation",
-        "NewsArticle",
-        "Newspaper",
-        "PublicationIssue",
-        "Report",
-        "ScholarlyArticle",
-        "Thesis",
-    ] = Field(alias="@type")
+    type: WorkType = Field(alias="@type")
 
     # Core metadata
     name: Optional[str] = None
@@ -139,9 +127,7 @@ class Book(BaseModel):
     # Optional enhancements
     genre: Optional[list[str]] = None
     audience: Optional[Audience | list[Audience]] = None
-    accessMode: Optional[list[Literal["auditory", "tactile", "textual", "visual"]]] = (
-        None
-    )
+    accessMode: Optional[list[AccessMode]] = None
     accessModeSufficient: Optional[list[AccessModeItemList]] = None
     isBasedOn: Optional[CreativeWork] = None
 
