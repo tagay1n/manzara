@@ -1,8 +1,4 @@
 
-from app.postgres_engine import configured_timeout_sql
-from app.runtime_config import config_integer
-from app.settings import configured_schema
-
 """Publication metadata and file-evaluation snapshots with guarded catalog commands."""
 
 import hashlib
@@ -19,7 +15,10 @@ from app.catalog.contracts import CatalogConflict, document_md5, integer
 from app.catalog.metadata_records import MetadataPublication, MetadataSource, DiscoveredMetadataSource
 from app.catalog.metadata_projection import compose_classified_metadata
 from app.catalog.metadata_save import save_metadata_result
+from app.catalog.preflight import check_catalog_schema
 from app.catalog.repository import CatalogRepository
+from app.postgres_engine import configured_timeout_sql
+from app.runtime_config import config_integer
 
 SOURCE_FROM = """
  FROM catalog_documents d
@@ -145,22 +144,11 @@ class MetadataProcessingStore:
             conn.execute(text('SET TRANSACTION READ ONLY'))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             inspector = inspect(conn)
-            tables = set(inspector.get_table_names(schema=self.schema))
             required = {self.catalog.table(name).name: set(self.catalog.table(name).c.keys()) for name in names}
             required.update(library_upstream_metadata={'md5', 'payload_json'},
                             document_cleanup_queue={'md5', 'scope', 'status'})
-            for name, columns in required.items():
-                if name not in tables:
-                    raise RuntimeError(f'Metadata processing requires catalog table {name}; apply migrations separately')
-                actual = {column['name'] for column in inspector.get_columns(name, schema=self.schema)}
-                if columns - actual:
-                    raise RuntimeError(f'Metadata catalog is missing {name} columns: {sorted(columns - actual)}')
-            version_schema = configured_schema("migration_version_schema")
-            if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', version_schema):
-                raise ValueError('Invalid migration version schema')
-            revision = str(conn.execute(text(f'SELECT version_num FROM "{version_schema}".alembic_version_manzara')).scalar_one())
-            if not re.fullmatch(r'\d{8}_\d{4}', revision) or int(revision.split('_')[1]) < 69:
-                raise RuntimeError('Metadata processing requires catalog revision 20261106_0069 or later')
+            check_catalog_schema(conn, schema=self.schema, required=required,
+                                 minimum_revision="20261106_0069", operation="Metadata processing")
             for name, key in (('catalog_documents', ['md5']), ('catalog_publications', ['publication_id'])):
                 if inspector.get_pk_constraint(name, schema=self.schema)['constrained_columns'] != key:
                     raise RuntimeError(f'Metadata processing requires the {name} primary key {key}')

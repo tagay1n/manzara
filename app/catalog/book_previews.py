@@ -8,6 +8,7 @@ from pathlib import Path
 from sqlalchemy import text
 
 from app.catalog.contracts import boolean, document_md5, integer, nonblank
+from app.catalog.preflight import VERSION_TABLE
 from app.catalog.previews import preview_command, validate_pages
 from app.postgres_engine import configured_timeout_sql
 from app.settings import configured_schema
@@ -88,7 +89,8 @@ class BookPreviewCatalogStore:
             )
         ]
         query = Path(__file__).with_name("book_preview_preflight.sql").read_text(encoding="utf-8")
-        query = query.replace("{{version_schema}}", version_schema).replace("{{candidate_query}}", SOURCES + PENDING)
+        query = (query.replace("{{version_schema}}", version_schema)
+                 .replace("{{version_table}}", VERSION_TABLE).replace("{{candidate_query}}", SOURCES + PENDING))
         # Schema/key aggregation stays in PostgreSQL, rather than separate
         # inspector queries for every table and constraint.
         query = "SET TRANSACTION READ ONLY; " + configured_timeout_sql("statement_timeout", "preflight_timeout_seconds") + "; " + query

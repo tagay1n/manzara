@@ -4,16 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from collections import defaultdict
 from datetime import datetime, timezone
 
 from sqlalchemy import select, text
 
 from app.catalog.contracts import CatalogConflict
+from app.catalog.preflight import check_catalog_schema
 from app.catalog.repository import snapshot
 from app.postgres_engine import configured_timeout_sql
-from app.settings import configured_schema
 
 COLLECTION_DISCOVERY_CONTRACT = "catalog.collection-discovery.v1"
 _SOURCE = "catalog.collection_discovery"
@@ -50,22 +49,8 @@ class CollectionDiscoveryStore:
         with self.engine.begin() as conn:
             conn.execute(text("SET TRANSACTION READ ONLY"))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
-            rows = conn.execute(text("""SELECT table_name,column_name FROM information_schema.columns
-                WHERE table_schema=:schema AND table_name=ANY(:tables)"""),
-                {"schema": self.schema, "tables": list(required)}).mappings()
-            present = defaultdict(set)
-            for row in rows:
-                present[row["table_name"]].add(row["column_name"])
-            missing = sorted(f"{name}.{column}" for name, columns in required.items()
-                             for column in columns - present[name])
-            if missing:
-                raise RuntimeError("Catalog is incompatible with collection discovery; missing: " + ", ".join(missing))
-            version_schema = configured_schema("migration_version_schema")
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", version_schema):
-                raise ValueError("Invalid migration version schema")
-            revision = conn.execute(text(f'SELECT version_num FROM "{version_schema}".alembic_version')).scalar_one()
-            if not re.fullmatch(r"\d{8}_\d{4}", str(revision)) or int(str(revision).split("_")[1]) < 62:
-                raise RuntimeError("Catalog revision 20261008_0062 or later is required; apply migrations separately")
+            check_catalog_schema(conn, schema=self.schema, required=required,
+                                 minimum_revision="20261008_0062", operation="Collection discovery")
             if conn.execute(text("SELECT to_regprocedure('public.similarity(text,text)')")).scalar_one() is None:
                 raise RuntimeError("Collection discovery requires the catalog's public pg_trgm extension")
 

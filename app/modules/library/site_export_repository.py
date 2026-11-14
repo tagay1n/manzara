@@ -5,6 +5,7 @@ from collections import defaultdict
 
 from sqlalchemy import text
 
+from app.catalog.preflight import check_catalog_schema
 from app.catalog.metadata import SCALARS
 from app.catalog.metadata_projection import (
     compose_audience, compose_classified_metadata, compose_reference,
@@ -13,7 +14,6 @@ from app.catalog.metadata_projection import (
 from app.modules.library.site_export import ExportStopped
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
 from app.runtime_config import config_integer
-from app.settings import configured_schema
 
 _SCHEMA_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _COHORT = """
@@ -216,24 +216,8 @@ class LibrarySiteExportRepository:
         release_postgres_engine(self._engine)
 
     def _preflight(self, conn):
-        present = defaultdict(set)
-        for row in conn.execute(text("""
-            SELECT table_name,column_name FROM information_schema.columns
-            WHERE table_schema=:schema AND table_name=ANY(:relations)
-        """), {"schema": self.schema, "relations": list(_REQUIRED)}).mappings():
-            present[row["table_name"]].add(row["column_name"])
-        missing = [f"{table}.{column}" for table, columns in _REQUIRED.items()
-                   for column in sorted(columns - present[table])]
-        if missing:
-            raise RuntimeError("Static Library export requires migrated catalog columns: " + ", ".join(missing))
-        version_schema = configured_schema("migration_version_schema")
-        if not _SCHEMA_RE.fullmatch(version_schema):
-            raise ValueError("Invalid migration version schema")
-        revision = str(conn.execute(text(
-            f'SELECT version_num FROM "{version_schema}".alembic_version_manzara'
-        )).scalar_one())
-        if not re.fullmatch(r"\d{8}_\d{4}", revision) or int(revision.split("_")[1]) < 67:
-            raise RuntimeError("Static Library export requires catalog revision 20261012_0067 or later; apply migrations separately")
+        check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
+                             minimum_revision="20261012_0067", operation="Static Library export")
 
     def load_snapshot(self, *, should_stop=lambda: False, log=lambda _message: None):
         """Read normalized facts and exact identities without any catalog mutation."""

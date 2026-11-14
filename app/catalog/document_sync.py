@@ -14,12 +14,12 @@ from app.catalog.document_sync_bulk import (
     reserve_publications,
     update_records,
 )
+from app.catalog.preflight import check_catalog_schema
 from app.document_cleanup_paths import source_path
 from app.document_operation_lock import DocumentOperationBusy, lock_document_transaction
 from app.document_storage import normalized_extension
 from app.postgres_engine import configured_timeout_sql
 from app.runtime_config import config_integer
-from app.settings import configured_schema
 
 _DOCUMENTS = """
     SELECT d.md5, d.publication_id, d.revision AS document_revision,
@@ -97,18 +97,8 @@ class DocumentSyncStore:
             conn.execute(text("SET TRANSACTION READ ONLY"))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             inspector = inspect(conn)
-            for relation, columns in required.items():
-                if not inspector.has_table(relation, schema=self.schema):
-                    raise RuntimeError(f"Sync requires catalog relation {relation}; apply migrations separately")
-                present = {item['name'] for item in inspector.get_columns(relation, schema=self.schema)}
-                if columns - present:
-                    raise RuntimeError(f"Sync catalog is missing {relation} columns: {sorted(columns - present)}")
-            version_schema = configured_schema("migration_version_schema")
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", version_schema):
-                raise ValueError("Invalid migration version schema")
-            revision = str(conn.execute(text(f'SELECT version_num FROM "{version_schema}".alembic_version_manzara')).scalar_one())
-            if not re.fullmatch(r"\d{8}_\d{4}", revision) or int(revision.split('_')[1]) < 67:
-                raise RuntimeError("Sync requires catalog revision 20261012_0067 or later")
+            check_catalog_schema(conn, schema=self.schema, required=required,
+                                 minimum_revision="20261012_0067", operation="Sync")
             pk = inspector.get_pk_constraint("catalog_documents", schema=self.schema)
             if pk['constrained_columns'] != ['md5']:
                 raise RuntimeError("Sync requires an unambiguous document MD5 primary key")

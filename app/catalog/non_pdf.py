@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-import re
 from contextlib import contextmanager, nullcontext
 
 from sqlalchemy import inspect, text
 
 from app.catalog.contracts import CatalogConflict
 from app.catalog.document_locks import lock_document_rows
+from app.catalog.preflight import check_catalog_schema
 from app.catalog.repository import CatalogRepository
 from app.postgres_engine import configured_timeout_sql
-from app.settings import configured_schema
 
 SOURCES = """
     SELECT d.md5, d.mime_type, d.revision AS document_revision,
@@ -59,19 +58,8 @@ class NonPdfCatalogStore:
             conn.execute(text("SET TRANSACTION READ ONLY"))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             inspector = inspect(conn)
-            tables = set(inspector.get_table_names(schema=self.schema))
-            for relation, columns in required.items():
-                if relation not in tables:
-                    raise RuntimeError(f"Non-PDF extraction requires catalog table {relation}; apply migrations separately")
-                present = {column['name'] for column in inspector.get_columns(relation, schema=self.schema)}
-                if columns - present:
-                    raise RuntimeError(f"Non-PDF catalog is missing {relation} columns: {sorted(columns - present)}")
-            version_schema = configured_schema("migration_version_schema")
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", version_schema):
-                raise ValueError("Invalid migration version schema")
-            revision = str(conn.execute(text(f'SELECT version_num FROM "{version_schema}".alembic_version_manzara')).scalar_one())
-            if not re.fullmatch(r"\d{8}_\d{4}", revision) or int(revision.split('_')[1]) < 62:
-                raise RuntimeError("Non-PDF extraction requires catalog revision 20261008_0062 or later")
+            check_catalog_schema(conn, schema=self.schema, required=required,
+                                 minimum_revision="20261008_0062", operation="Non-PDF extraction")
             for relation in ("catalog_documents", "library_non_pdf_extraction_state"):
                 if inspector.get_pk_constraint(relation, schema=self.schema)['constrained_columns'] != ['md5']:
                     raise RuntimeError(f"Non-PDF extraction requires the {relation} MD5 primary key")

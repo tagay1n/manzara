@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,6 +12,7 @@ from typing import Any, Dict, Iterable
 from sqlalchemy import text
 
 from app.artifacts import local_state_path as configured_local_state_path
+from app.catalog.preflight import check_catalog_schema
 from app.local_state import LocalStateStore
 from app.postgres_engine import (
     MAX_POSTGRES_POOL_SIZE,
@@ -120,24 +120,8 @@ class CoreRepository:
         with self._engine.begin() as conn:
             conn.execute(text("SET TRANSACTION READ ONLY"))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
-            rows = conn.execute(
-                text("SELECT table_name,column_name FROM information_schema.columns "
-                     "WHERE table_schema=:schema AND table_name=ANY(:relations)"),
-                {"schema": self.schema, "relations": list(required)},
-            ).mappings().all()
-            present: dict[str, set[str]] = {}
-            for row in rows:
-                present.setdefault(row["table_name"], set()).add(row["column_name"])
-            missing = [f"{table}.{column}" for table, columns in required.items()
-                       for column in sorted(columns - present.get(table, set()))]
-            if missing:
-                raise RuntimeError("Catalog is incompatible with personality normalization; missing: " + ", ".join(missing))
-            version_schema = str(configured_schema("migration_version_schema"))
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", version_schema):
-                raise ValueError("Invalid migration version schema")
-            revision = conn.execute(text(f'SELECT version_num FROM "{version_schema}".alembic_version_manzara')).scalar_one()
-            if not re.fullmatch(r"\d{8}_\d{4}", str(revision)) or int(str(revision).split("_")[1]) < 67:
-                raise RuntimeError("Catalog revision 20261012_0067 or later is required; apply migrations separately.")
+            check_catalog_schema(conn, schema=self.schema, required=required,
+                                 minimum_revision="20261012_0067", operation="Personality normalization")
 
 
     def _decode_summary(self, raw_summary: Any) -> Dict[str, Any]:

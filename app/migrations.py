@@ -9,11 +9,11 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
+from app.catalog.preflight import VERSION_TABLE
 from app.postgres_engine import get_postgres_engine
 from app.settings import Settings, configured_schema
 from app.task_runtime.logging import format_log, redact
 
-VERSION_TABLE = "alembic_version_manzara"
 _LOCK_SCOPE = "manzara.catalog-migrations"
 
 

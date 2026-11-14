@@ -4,6 +4,8 @@
 
 Retained schema history starts at `20261008_0062`; forward migrations extend that baseline. Retained CLI/workflow handlers use catalog-native reads/writes. Catalog inspection and migration do not establish CLI/provider/storage operational readiness. [Architecture](architecture.md) locates owners, [verification](verification.md) defines limits, and [operations](operations.md#database-tools) owns bootstrap/historical recovery. Do not rerun import/retirement to fix backend behavior; inspect deployed revisions/relations/constraints/manifests read-only and repair the affected operation.
 
+`app/catalog/preflight.py` owns shared read-only table/column and minimum-revision inspection, plus the version-table name used by bootstrap and preview SQL. Flows declare required columns/revisions and retain their key, cascade, extension, and candidate-query probes. Preview inspection retains its single-query contract. Preflights never migrate or fall back to legacy views.
+
 ## Durable model
 
 | Object | Responsibility |

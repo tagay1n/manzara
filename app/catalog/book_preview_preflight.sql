@@ -19,7 +19,7 @@ WITH required AS (
     ) AS column_names
     FROM pg_constraint c JOIN relations r ON r.oid=c.conrelid
 ), deployed AS (
-    SELECT version_num AS revision FROM "{{version_schema}}".alembic_version_manzara
+    SELECT version_num AS revision FROM "{{version_schema}}"."{{version_table}}"
 ), issues AS (
     SELECT 'Book previews require ' || r.relation || '; apply migrations separately' AS issue
         FROM relations r WHERE r.oid IS NULL
