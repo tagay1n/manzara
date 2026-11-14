@@ -47,11 +47,7 @@ from app.modules.library.non_pdf_repository import (
     NonPdfExtractionRepository,
 )
 from app.modules.library.non_pdf_types import (
-    HTML_EXTRACTOR_VERSION,
-    MOBI_EXTRACTOR_VERSION,
-    ODT_EXTRACTOR_VERSION,
-    POWERPOINT_EXTRACTOR_VERSION,
-    SPREADSHEET_EXTRACTOR_VERSION,
+    FORMAT_RECIPES,
     DeferredDocumentExtraction,
     DeferredConversionError,
     extractor_version_for_format,
@@ -470,11 +466,7 @@ def _build_summary(
         "workspace_path": str(workspace),
         "generation_id": generation_id,
         "extractor_version": EXTRACTOR_VERSION,
-        "powerpoint_extractor_version": POWERPOINT_EXTRACTOR_VERSION,
-        "spreadsheet_extractor_version": SPREADSHEET_EXTRACTOR_VERSION,
-        "odt_extractor_version": ODT_EXTRACTOR_VERSION,
-        "mobi_extractor_version": MOBI_EXTRACTOR_VERSION,
-        "html_extractor_version": HTML_EXTRACTOR_VERSION,
+        **{f"{name}_extractor_version": version for name, version in FORMAT_RECIPES.items()},
         "per_mime_limit": per_mime_limit,
         "max_automatic_attempts": config_integer("non_pdf", "max_automatic_attempts"),
         "retry_known_failures": bool(retry_known_failures),
@@ -512,12 +504,6 @@ def run_extraction(
     only_md5s: frozenset[str] | None = None,
 ) -> dict[str, Any]:
     candidates = repository.list_candidates(
-        extractor_version=EXTRACTOR_VERSION,
-        powerpoint_version=POWERPOINT_EXTRACTOR_VERSION,
-        spreadsheet_version=SPREADSHEET_EXTRACTOR_VERSION,
-        odt_version=ODT_EXTRACTOR_VERSION,
-        mobi_version=MOBI_EXTRACTOR_VERSION,
-        html_version=HTML_EXTRACTOR_VERSION,
         limit=limit,
         per_mime_limit=per_mime_limit,
         retry_known_failures=retry_known_failures,

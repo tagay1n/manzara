@@ -11,6 +11,7 @@ from typing import Any, Mapping
 from sqlalchemy.engine import Engine
 
 from app.catalog.non_pdf import NonPdfCatalogStore
+from app.modules.library.non_pdf_types import extractor_version_for_format
 from app.operational_state import OperationalStateStore, configured_store
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
 from app.runtime_config import config_integer
@@ -58,8 +59,7 @@ class NonPdfExtractionRepository:
         self.catalog.preflight()
 
 
-    def list_candidates(self, *, extractor_version, powerpoint_version=None, spreadsheet_version=None,
-                        odt_version=None, mobi_version=None, html_version=None, limit=None,
+    def list_candidates(self, *, limit=None,
                         per_mime_limit=None, retry_known_failures=False, only_md5s=None):
         if not isinstance(retry_known_failures, bool):
             raise ValueError("retry_known_failures must be a boolean")
@@ -68,8 +68,6 @@ class NonPdfExtractionRepository:
                 raise ValueError(f"{name} must be a nonnegative integer")
         if limit == 0:
             return []
-        versions = {"powerpoint": powerpoint_version, "spreadsheet": spreadsheet_version,
-                    "odt": odt_version, "mobi": mobi_version, "html": html_version}
         if only_md5s is not None:
             if not isinstance(only_md5s, (set, frozenset)) or any(
                 not isinstance(md5, str) or re.fullmatch(r"[0-9a-f]{32}", md5) is None for md5 in only_md5s
@@ -97,7 +95,7 @@ class NonPdfExtractionRepository:
                 use_local = use_local and datetime.fromisoformat(started_at) > durable_time
             state = local if use_local else {"status": row["durable_status"],
                 "extractor_version": row["extractor_version"], "detected_format": row["detected_format"]}
-            version = versions.get(state.get("detected_format")) or extractor_version
+            version = extractor_version_for_format(state.get("detected_format"))
             status = state.get("status")
             changed = state.get("extractor_version") != version
             eligible = status is None or changed or status in {"processing", "detected"} or (

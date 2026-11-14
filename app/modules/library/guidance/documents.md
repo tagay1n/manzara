@@ -50,4 +50,4 @@ Pandoc/LibreOffice (`soffice`) are required at launch; MOBI also requires Calibr
 
 PPTX saves `pptx-inspection.json`/compact artifacts; counts distinguish inspected/extracted/image/unsupported/empty decks and visual counts may overlap. Oversized XML yields incomplete inspection, never a completed-inspection count. Deferrals retain content and reopen only on explicit retry/new recipe.
 
-Recipes live in `non_pdf_types.py`. YAML `non_pdf`, `djvu`, `metadata`, `previews`, and `network` own deadlines/limits/evidence/rendering/lease policies; changes affect newly performed work under checkpoint rules.
+`non_pdf_types.py:FORMAT_RECIPES` owns format-specific recipe versions; the shared resolver supplies the base recipe for other formats. Candidate selection, processing, validation reports, and summary version fields use that same registry. YAML `non_pdf`, `djvu`, `metadata`, `previews`, and `network` own deadlines/limits/evidence/rendering/lease policies; changes affect newly performed work under checkpoint rules.
