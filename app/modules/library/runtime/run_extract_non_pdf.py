@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import time
 import zipfile
 from collections import Counter, defaultdict
 from contextlib import ExitStack
@@ -11,8 +10,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping
 from uuid import uuid4
-
-import requests
 
 from app.artifacts import workspace_dir
 from app.catalog.contracts import CatalogConflict
@@ -44,6 +41,7 @@ from app.modules.library.non_pdf_extraction import (
     require_converter_binaries,
     validate_rendered_markdown,
 )
+from app.modules.library.non_pdf_publication import ensure_extraction_object, require_public_object
 from app.modules.library.non_pdf_repository import (
     NonPdfCandidate,
     NonPdfExtractionRepository,
@@ -65,9 +63,8 @@ from app.repositories.document_cleanup import (
 from app.runtime_config import config_integer, config_text, load_runtime_config
 from app.runtime_states import resolve_task_outcome
 from app.s3_cleanup import iter_s3_versions, purge_s3_history
-from app.s3_transfer import create_s3_client, sequential_transfer_config
+from app.s3_transfer import create_s3_client
 from app.task_runtime.contracts import RunContext
-from app.task_runtime.logging import log_message
 
 TASK_ID = "library.extract_non_pdf"
 
@@ -107,71 +104,6 @@ def _record_pptx_inspection(
     })
 
 
-def _matching_object(
-    s3: Any,
-    *,
-    bucket: str,
-    key: str,
-    source_md5: str,
-    extractor_version: str,
-) -> dict[str, Any] | None:
-    try:
-        head = s3.head_object(Bucket=bucket, Key=key)
-    except Exception as exc:  # noqa: BLE001
-        response = getattr(exc, "response", {})
-        code = (
-            str(response.get("Error", {}).get("Code") or "")
-            if isinstance(response, dict)
-            else ""
-        )
-        if code in {"404", "NoSuchKey", "NotFound"}:
-            return None
-        raise
-    metadata = head.get("Metadata") if isinstance(head.get("Metadata"), dict) else {}
-    if (
-        str(metadata.get("source-md5") or "").lower() != source_md5.lower()
-        or str(metadata.get("extractor-version") or "") != extractor_version
-        or int(head.get("ContentLength") or 0) <= 0
-    ):
-        return None
-    return head
-
-
-def _require_public_object(url: str, *, label: str, key: str) -> None:
-    """Verify anonymous access, allowing bounded retries for transient failures."""
-    attempts = config_integer("non_pdf", "link_total_attempts", maximum=10)
-    backoff = config_integer("non_pdf", "link_retry_backoff_seconds", maximum=60)
-    timeout = (
-        config_integer("non_pdf", "link_connect_timeout_seconds"),
-        config_integer("non_pdf", "link_read_timeout_seconds"),
-    )
-    for attempt in range(1, attempts + 1):
-        try:
-            with requests.head(url, allow_redirects=True, timeout=timeout) as response:
-                status = response.status_code
-            if status == 200:
-                return
-            reason = f"HTTP {status}"
-            # A newly uploaded object can briefly be unavailable anonymously.
-            retryable = status in {403, 404, 408, 425, 429} or 500 <= status < 600
-        except requests.RequestException as exc:
-            # Exception messages can contain credential-bearing redirect URLs.
-            reason = type(exc).__name__
-            retryable = isinstance(exc, (requests.ConnectionError, requests.Timeout))
-        if not retryable or attempt == attempts:
-            raise RuntimeError(
-                f"{label} is not publicly readable: {key}; "
-                f"{reason} after {attempt} attempt(s)"
-            )
-        delay = min(backoff * 2 ** (attempt - 1), 60)
-        log_message(
-            f"Public access check retry key={key} attempt={attempt}/{attempts} "
-            f"reason={reason} delay_seconds={delay}",
-            level="WARNING",
-        )
-        time.sleep(delay)
-
-
 def _write_content_archive(md5: str, markdown: str, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
     info = zipfile.ZipInfo(f"{md5}.md", date_time=(1980, 1, 1, 0, 0, 0))
@@ -208,45 +140,19 @@ def _upload_assets(
     uploaded = reused = 0
     for asset in prepared.assets:
         key = f"{md5}/{generation_id}/{asset.ordinal}{asset.path.suffix.lower()}"
-        head = _matching_object(
-            s3,
-            bucket=storage.content_images_bucket,
-            key=key,
-            source_md5=md5,
-            extractor_version=extractor_version,
+        _head, did_upload = ensure_extraction_object(
+            s3, source=asset.path, bucket=storage.content_images_bucket, key=key,
+            metadata={"source-md5": md5, "extractor-version": extractor_version,
+                      "asset-ordinal": str(asset.ordinal)},
+            content_type=_image_content_type(asset.path.suffix), label="Embedded image",
+            cache_control=config_text("non_pdf", "cache_control"),
         )
-        if head is None:
-            s3.upload_file(
-                str(asset.path),
-                storage.content_images_bucket,
-                key,
-                ExtraArgs={
-                    "ContentType": _image_content_type(asset.path.suffix),
-                    "CacheControl": config_text("non_pdf", "cache_control"),
-                    "Metadata": {
-                        "source-md5": md5,
-                        "extractor-version": extractor_version,
-                        "asset-ordinal": str(asset.ordinal),
-                    },
-                },
-                Config=sequential_transfer_config(),
-            )
-            head = _matching_object(
-                s3,
-                bucket=storage.content_images_bucket,
-                key=key,
-                source_md5=md5,
-                extractor_version=extractor_version,
-            )
-            if head is None:
-                raise RuntimeError(f"Embedded image verification failed: {key}")
-            uploaded += 1
-        else:
-            reused += 1
+        uploaded += int(did_upload)
+        reused += int(not did_upload)
         url = object_url(
             storage.primary.endpoint_url, storage.content_images_bucket, key
         )
-        _require_public_object(url, label="Embedded image", key=key)
+        require_public_object(url, label="Embedded image", key=key)
         urls[asset.source_ref] = url
     return urls, uploaded, reused
 
@@ -429,43 +335,15 @@ class _ExtractionProcessor:
             self.counters["uploaded_images"] += uploaded_images
             self.counters["reused_images"] += reused_images
             key = f"{state.candidate.md5}/{self.generation_id}.zip"
-            head = _matching_object(
-                self.s3,
-                bucket=self.storage.content_bucket,
-                key=key,
-                source_md5=state.candidate.md5,
-                extractor_version=state.extractor_version,
+            head, did_upload = ensure_extraction_object(
+                self.s3, source=archive_path, bucket=self.storage.content_bucket, key=key,
+                metadata={"source-md5": state.candidate.md5, "extractor-version": state.extractor_version,
+                          "detected-format": state.detected_format, "asset-count": str(len(prepared.assets))},
+                content_type="application/zip", label="Content archive",
             )
-            if head is None:
-                self.s3.upload_file(
-                    str(archive_path),
-                    self.storage.content_bucket,
-                    key,
-                    ExtraArgs={
-                        "ContentType": "application/zip",
-                        "Metadata": {
-                            "source-md5": state.candidate.md5,
-                            "extractor-version": state.extractor_version,
-                            "detected-format": state.detected_format,
-                            "asset-count": str(len(prepared.assets)),
-                        },
-                    },
-                    Config=sequential_transfer_config(),
-                )
-                head = _matching_object(
-                    self.s3,
-                    bucket=self.storage.content_bucket,
-                    key=key,
-                    source_md5=state.candidate.md5,
-                    extractor_version=state.extractor_version,
-                )
-                if head is None:
-                    raise RuntimeError(f"Content archive verification failed: {key}")
-                self.counters["uploaded_archives"] += 1
-            else:
-                self.counters["reused_archives"] += 1
+            self.counters["uploaded_archives" if did_upload else "reused_archives"] += 1
             url = object_url(self.storage.primary.endpoint_url, self.storage.content_bucket, key)
-            _require_public_object(url, label="Content archive", key=key)
+            require_public_object(url, label="Content archive", key=key)
             self.repository.save_success(
                 state.candidate, conn=conn, extractor_version=state.extractor_version,
                 detected_format=state.detected_format, content_url=url,
