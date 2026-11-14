@@ -8,6 +8,7 @@ from typing import Any, Callable, Collection, Generic, Sequence, TypeVar
 
 from app.gemini_runtime import (
     GeminiAllKeysExhaustedError,
+    GeminiLocationUnsupportedError,
     GeminiQuotaExceededError,
     GeminiRequestRejectedError,
     GeminiRequestTimeoutError,
@@ -103,81 +104,91 @@ def run_ordered_model_pool(
     quota_attempts: dict[str, int] = {}
     transient_attempts: dict[str, int] = {}
     max_quota = manager.max_quota_rotations_per_model
-    while eligible := [m for m in ordered if m not in failed and m not in unavailable]:
-        selected: str | None = None
+    pending_failures: list[tuple[str, str, str]] = []
+    try:
+        while eligible := [m for m in ordered if m not in failed and m not in unavailable]:
+            selected: str | None = None
 
-        def invoke(model, key, lease):
-            nonlocal selected
-            selected = model
-            return parse(request(model, key, lease))
+            def invoke(model, key, lease):
+                nonlocal selected
+                selected = model
+                return parse(request(model, key, lease))
 
-        try:
-            selected, response = manager.run_with_available_model(
-                models=eligible,
-                pool_models=ordered,
-                call=invoke,
-                run_id=run_id,
-            )
-            value = response
-        except GeminiStopRequestedError:
-            raise
-        except GeminiAllKeysExhaustedError as exc:
-            raise GeminiModelPoolUnavailableError(
-                eligible,
-                retry_at=exc.retry_at,
-                all_models_unavailable=exc.all_models_unavailable,
-            ) from exc
-        except (
-            GeminiQuotaExceededError,
-            GeminiServerPauseError,
-            GeminiTransportError,
-            GeminiRequestTimeoutError,
-        ) as exc:
-            if selected is None:
-                raise GeminiModelPoolOperationalError(str(exc), retryable=True) from exc
-            if yield_on_transient or (yield_on_timeout and isinstance(exc, GeminiRequestTimeoutError)):
-                raise GeminiModelPoolOperationalError(
-                    str(exc),
-                    retryable=True,
-                    model_name=selected,
-                    retry_at=exc.pause_until if isinstance(exc, GeminiServerPauseError) else None,
+            try:
+                selected, response = manager.run_with_available_model(
+                    models=eligible,
+                    pool_models=ordered,
+                    call=invoke,
+                    run_id=run_id,
+                )
+                value = response
+            except GeminiStopRequestedError:
+                raise
+            except GeminiAllKeysExhaustedError as exc:
+                raise GeminiModelPoolUnavailableError(
+                    eligible,
+                    retry_at=exc.retry_at,
+                    all_models_unavailable=exc.all_models_unavailable,
                 ) from exc
-            if isinstance(exc, GeminiQuotaExceededError):
-                quota_attempts[selected] = quota_attempts.get(selected, 0) + 1
-                if quota_attempts[selected] >= max_quota:
-                    unavailable.append(selected)
-            elif isinstance(exc, GeminiRequestTimeoutError):
-                record_failure(selected, "timeout", str(exc))
-                failed.add(selected)
-            else:
-                transient_attempts[selected] = transient_attempts.get(selected, 0) + 1
-                if transient_attempts[selected] >= config_integer("gemini", "runtime", "transient_attempts_per_model"):
+            except (
+                GeminiQuotaExceededError,
+                GeminiServerPauseError,
+                GeminiTransportError,
+                GeminiRequestTimeoutError,
+            ) as exc:
+                if selected is None:
+                    raise GeminiModelPoolOperationalError(str(exc), retryable=True) from exc
+                if yield_on_transient or (yield_on_timeout and isinstance(exc, GeminiRequestTimeoutError)):
                     raise GeminiModelPoolOperationalError(
-                        str(exc), retryable=True
+                        str(exc),
+                        retryable=True,
+                        model_name=selected,
+                        retry_at=exc.pause_until if isinstance(exc, GeminiServerPauseError) else None,
                     ) from exc
-            continue
-        except GeminiRequestRejectedError as exc:
-            raise GeminiModelPoolItemRejectedError(str(exc)) from exc
-        except GeminiModelResponseError as exc:
-            if selected is None:
-                raise
-            record_failure(selected, "response", str(exc))
-            failed.add(selected)
-            continue
-        except GeminiRuntimeError as exc:
-            if yield_on_transient:
-                raise
-            raise GeminiModelPoolOperationalError(str(exc)) from exc
-        return GeminiModelPoolResult(selected, value, tuple(unavailable))
-    if all(model in failed for model in ordered):
-        raise GeminiModelPoolExhaustedError(
-            "All configured Gemini models failed response validation"
+                if isinstance(exc, GeminiQuotaExceededError):
+                    quota_attempts[selected] = quota_attempts.get(selected, 0) + 1
+                    if quota_attempts[selected] >= max_quota:
+                        unavailable.append(selected)
+                elif isinstance(exc, GeminiRequestTimeoutError):
+                    pending_failures.append((selected, "timeout", str(exc)))
+                    failed.add(selected)
+                else:
+                    transient_attempts[selected] = transient_attempts.get(selected, 0) + 1
+                    if transient_attempts[selected] >= config_integer("gemini", "runtime", "transient_attempts_per_model"):
+                        raise GeminiModelPoolOperationalError(
+                            str(exc), retryable=True
+                        ) from exc
+                continue
+            except GeminiRequestRejectedError as exc:
+                raise GeminiModelPoolItemRejectedError(str(exc)) from exc
+            except GeminiModelResponseError as exc:
+                if selected is None:
+                    raise
+                pending_failures.append((selected, "response", str(exc)))
+                failed.add(selected)
+                continue
+            except GeminiRuntimeError as exc:
+                if yield_on_transient:
+                    raise
+                raise GeminiModelPoolOperationalError(str(exc)) from exc
+            return GeminiModelPoolResult(selected, value, tuple(unavailable))
+        if all(model in failed for model in ordered):
+            raise GeminiModelPoolExhaustedError(
+                "All configured Gemini models failed response validation"
+            )
+        raise GeminiModelPoolUnavailableError(
+            # A per-item rotation budget says nothing about remaining pool capacity.
+            # Only the shared scheduler can establish global exhaustion.
+            unavailable, all_models_unavailable=False
         )
-    raise GeminiModelPoolUnavailableError(
-        # A per-item rotation budget says nothing about remaining pool capacity.
-        # Only the shared scheduler can establish global exhaustion.
-        unavailable, all_models_unavailable=False
-    )
+    except GeminiLocationUnsupportedError:
+        # Location rejection leaves the item's previous checkpoint unchanged,
+        # including when another model failed earlier in this pool invocation.
+        pending_failures.clear()
+        raise
+    finally:
+        for failure in pending_failures:
+            record_failure(*failure)
 
 
 __all__ = [

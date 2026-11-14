@@ -20,7 +20,7 @@ from app.gemini_model_pool import (
 )
 from app.gemini_pacing import GeminiPacingPolicy
 from app.gemini_requests import generate_structured_json
-from app.gemini_runtime import GeminiRuntimeManager, GeminiStopRequestedError
+from app.gemini_runtime import GeminiLocationUnsupportedError, GeminiRuntimeManager, GeminiStopRequestedError
 from app.modules.library.personality_normalization import (
     PersonalityCandidate,
     PersonalityResponse,
@@ -35,6 +35,7 @@ from app.modules.library.personality_normalization_prompt import (
     build_personality_normalization_prompt,
 )
 from app.runtime_config import config_integer, load_runtime_config
+from app.runtime_states import resolve_task_outcome
 from app.task_settings import resolve_task_settings
 from app.task_runtime.contracts import RunContext, RunOptions
 from app.task_runtime.logging import format_result_json, log_message
@@ -135,6 +136,7 @@ class _WorkQueue:
         self.model_attempts = Counter()
         self.model_successes = Counter()
         self.outcome = 'completed'
+        self.stop_reason = None
 
     def discover_batch(self):
         if self.should_stop():
@@ -203,6 +205,7 @@ class _WorkQueue:
                 'resolved': resolved, 'active': self.active,
                 'phase': 'estimating' if self.estimating else 'discovering' if self.discovering else 'processing',
                 'outcome': self.outcome,
+                **({'stop_reason': self.stop_reason} if self.stop_reason else {}),
                 **{state: counts[state] for state in final_states}, 'skipped': self.skipped,
                 'retry_pending': counts['retry_pending'],
                 'model_attempts': dict(self.model_attempts), 'model_successes': dict(self.model_successes)}
@@ -240,8 +243,9 @@ def run_personality_normalization(
                 "source_roles": list(candidate.roles), "prompt_version": PERSONALITY_NORMALIZATION_PROMPT_VERSION,
                 "schema_version": SCHEMA_VERSION, "durable_checkpoint": source["durable_checkpoint"]}
         log_message(f"library personalities: person start raw_name={candidate.raw_name}")
-        db.save_personality_checkpoint(**base, state="processing", attempted_models=attempts,
-            canonical_id=(checkpoint or {}).get("canonical_id"), retryable=bool((checkpoint or {}).get("retryable")))
+        # Active work belongs in run progress; a location stop preserves the
+        # item's checkpoint, including the absence of a checkpoint for new work.
+        publish()
 
         def call_model(model_name: str, api_key: str, _lease: Any) -> str:
             queue.model_attempts[model_name] += 1
@@ -275,6 +279,14 @@ def run_personality_normalization(
             result = run_ordered_model_pool(manager=manager, models=models, request=call_model,
                 parse=parse, record_failure=record_failure, run_id=run_id,
                 already_attempted=_excluded_models(attempts), yield_on_transient=True)
+        except GeminiLocationUnsupportedError as exc:
+            queue.outcome = resolve_task_outcome(
+                failed=queue.outcome == 'failed' or 'failed' in queue.states.values(), stopped=True,
+            )
+            queue.stop_reason = str(exc)
+            queue.active = 0
+            log_message(f"library personalities: {queue.stop_reason}")
+            return
         except (GeminiModelPoolExhaustedError, GeminiModelPoolItemRejectedError) as exc:
             if isinstance(exc, GeminiModelPoolItemRejectedError):
                 attempts = {model: {**failure, "kind": "recovery_blocked", "recovery_blocked_by": str(exc)}

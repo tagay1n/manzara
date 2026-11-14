@@ -18,11 +18,14 @@ The model pool's bounded quota rotation budget applies to one item. Reaching tha
 | Generic/RPM/TPM/rolling-spend/shared-capacity 429 | Persist cooldown; honor retry metadata or bounded exponential policy |
 | Distinct-domain generic 429 threshold/window | Pause model for configured circuit duration |
 | Success | Clear model generic-429 history and successful-domain cooldown history |
-| 400 | Reject only the item |
+| Unsupported user location | Stop the task gracefully; preserve catalog facts, item checkpoints and provider health |
+| Other 400 | Reject only the item |
 | 5xx | Configured model pause; share bounded transient budget with transport failures |
 | Authentication/configuration error | Fail task |
 
 Exhaustion survives Pacific quota-day rollover and current-schema restarts. Rollover resets only daily attempt/success counters; requests have no midnight blackout. Temporary cooldowns and model pauses retain their normal expiry. Uploaded files receive best-effort cleanup. Shared redacted stdout logging and local provider-wait snapshots follow root/task-runtime rules.
+
+The provider message `User location is not supported` raises a shared graceful-stop signal before pacing feedback, item rejection or key-health updates. Metadata extraction/evaluation and personality normalization stop without saving a result, failure, deferral or new item checkpoint. Model-pool content failures stay in memory until the pool invocation ends; a location stop discards them so the item's earlier checkpoint is preserved. Personality normalization records active work in run progress without a preliminary `processing` checkpoint. Run finalization still records the stop reason, releases leases and cleans up uploaded files; earlier committed items remain saved. Restart the task from a supported location to resume normal discovery. Other HTTP 400 errors keep their item-rejection behavior.
 
 `/gemini` reads local state for the current YAML keys/model pool and prints only configured key/account totals and exhausted-key counts per model. Missing state records contribute no recorded exhaustion; the report does not initialize provider state or query remaining Google quota. `/reset` atomically clears exhaustion flags/timestamps for those keys/models and reports the number of key/model states cleared. It preserves cooldowns, pauses, leases, spacing, counters, and error history. Both commands work during a foreground run; later provider failures can exhaust keys again. Reset does not restart a finished/deferred task; use `/run` to resume it.
 

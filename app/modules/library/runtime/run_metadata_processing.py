@@ -20,7 +20,7 @@ from app.gemini_model_pool import (
     run_ordered_model_pool,
 )
 from app.gemini_requests import generate_structured_json
-from app.gemini_runtime import GeminiRuntimeManager, GeminiStopRequestedError
+from app.gemini_runtime import GeminiLocationUnsupportedError, GeminiRuntimeManager, GeminiStopRequestedError
 from app.local_state import AIItemCheckpointStore
 from app.task_settings import resolve_task_settings
 from app.modules.library.corrupt_document import (
@@ -120,6 +120,7 @@ class Processor:
         self.workspace = workspace_dir('library', 'metadata-' + mode, run_id=context.run_id)
         self.abort = False
         self.global_unavailable = False
+        self.stop_reason = None
         self.items_path = self.workspace / 'items.jsonl'
         self.items_path.write_text('', encoding='utf-8')
         self.manager = GeminiRuntimeManager(context.db, task_id=context.task_id, should_stop=self.stopped)
@@ -277,6 +278,11 @@ class Processor:
                     self.progress.counters[category] += 1
                 self.finish(publication, 'review_required' if proposals else 'succeeded', source=source,
                             model=result.model_name, proposals=proposals)
+                return
+            except GeminiLocationUnsupportedError as exc:
+                self.stop_reason = str(exc)
+                self.context.stop_event.set()
+                self.log(self.stop_reason)
                 return
             except (GeminiModelPoolExhaustedError, GeminiModelPoolItemRejectedError) as exc:
                 self.checkpoints.mark_terminal(**self._checkpoint_args(source), reason=redact(exc))
@@ -473,4 +479,5 @@ def execute(context, *, mode):
             'skipped': dict(skipped), 'model_attempts': dict(progress.attempts), 'model_successes': dict(progress.successes),
             'items_path': str(items_path), 'workspace_path': str(processor.workspace),
             **discovery,
+            **({'stop_reason': processor.stop_reason} if processor.stop_reason else {}),
             **({'error': error} if error else {})}

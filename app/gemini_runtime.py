@@ -84,7 +84,11 @@ class GeminiTransportError(GeminiRuntimeError):
 
 
 class GeminiStopRequestedError(GeminiRuntimeError):
-    """Raised when a task requests graceful stop while waiting for Gemini."""
+    """Raised when Gemini work must stop gracefully."""
+
+
+class GeminiLocationUnsupportedError(GeminiStopRequestedError):
+    """Stop the task without treating an unsupported location as item failure."""
 
 
 class GeminiResponseValidationError(ValueError):
@@ -276,6 +280,14 @@ def _is_transport_error(error: Exception) -> bool:
 def _is_terminated_upload_error(error: Exception) -> bool:
     """Return whether Gemini invalidated a resumable upload session."""
     return "upload has already been terminated" in str(error).casefold()
+
+
+def _is_location_unsupported_error(error: Exception) -> bool:
+    message = " ".join([
+        str(error), str(getattr(error, "message", "")),
+        *_walk_error_details(getattr(error, "details", None)),
+    ])
+    return "user location is not supported" in " ".join(message.casefold().split())
 
 
 class GeminiRuntimeManager:
@@ -483,8 +495,7 @@ class GeminiRuntimeManager:
             except GeminiStopRequestedError:
                 raise
             except Exception as error:
-                self._record_pacing_outcome(lease, self._pacing_error_outcome(error), run_id=run_id)
-                self._handle_error(lease=lease, error=error)
+                self._handle_error(lease=lease, error=error, run_id=run_id)
             else:
                 self._record_pacing_outcome(lease, "success", run_id=run_id)
                 self.db.clear_gemini_generic_quota_signals(lease.model_name)
@@ -581,11 +592,20 @@ class GeminiRuntimeManager:
         *,
         lease: GeminiLease,
         error: Exception,
+        run_id: int | None = None,
     ) -> None:
         now_utc = _utc_now()
         status_code = _extract_status_code(error)
         error_text = str(error)
         log_message(f"Gemini request failed model={lease.model_name} status={status_code} reason={error_text}", level="WARNING")
+
+        if _is_location_unsupported_error(error):
+            raise GeminiLocationUnsupportedError(
+                "Gemini user location is not supported for API use; "
+                "task stopped. Retry from a supported location."
+            ) from error
+
+        self._record_pacing_outcome(lease, self._pacing_error_outcome(error), run_id=run_id)
 
         if status_code == 429:
             disposition = _classify_quota_error(error)
