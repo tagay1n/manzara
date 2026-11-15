@@ -67,7 +67,7 @@ gemini:
     seed: 1552
     response_log_max_chars: 8000
   personality_pacing:
-    intervals_seconds: [5, 10, 20, 40, 60]
+    intervals_seconds: [7, 10, 20, 40, 60]
     cooldowns_seconds: [60, 120, 240, 480, 600]
     quota_failures_to_pause: 3
     successes_to_recover: 5
