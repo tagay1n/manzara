@@ -6,6 +6,8 @@ import json
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy.exc import DBAPIError
+
 from app.artifacts import workspace_dir
 from app.catalog.contracts import CatalogConflict
 from app.catalog.metadata_records import MetadataPublication, MetadataSource
@@ -50,6 +52,7 @@ from app.task_runtime.logging import format_result_json, redact
 
 EVALUATION_PROMPT_VERSION = 'prompt.v10/publisher-double-quotes'
 FLOWS = {'extract': 'library.metadata_extract.catalog.v1', 'evaluate': 'library.metadata_evaluate.catalog.v1'}
+DISCOVERY_RETRY_DELAYS = (1, 2, 4)
 
 
 def _cooldown(config):
@@ -326,11 +329,41 @@ def _retry_eligible(publication: MetadataPublication, *, mode, checkpoints, vers
                for source in publication['sources'])
 
 
+def _discovery_read(processor, read):
+    """Retry only read-only discovery, with each call checking out a connection anew."""
+    for attempt in range(len(DISCOVERY_RETRY_DELAYS) + 1):
+        if processor.stopped():
+            raise InterruptedError('Metadata discovery stopped')
+        try:
+            return read()
+        except DBAPIError as exc:
+            code = getattr(exc.orig, 'pgcode', None)
+            connection_error = (exc.connection_invalidated or (
+                is_transient_postgres_error(exc)
+                and (code is None or code.startswith('08') or code in {'57P01', '57P02', '57P03'})))
+            if not connection_error:
+                raise
+            if attempt == len(DISCOVERY_RETRY_DELAYS):
+                raise RuntimeError(
+                    f'Metadata discovery PostgreSQL connection unavailable after {attempt + 1} attempts; '
+                    'completed results are retained; resume when connectivity is restored'
+                ) from exc
+            delay = DISCOVERY_RETRY_DELAYS[attempt]
+            processor.log(f'Metadata discovery: PostgreSQL connection failed; '
+                          f'retry {attempt + 1}/{len(DISCOVERY_RETRY_DELAYS)} in {delay}s')
+            processor.context.progress({'phase': 'waiting for PostgreSQL discovery retry',
+                'current': processor.progress.current, 'total': processor.progress.total,
+                'retry': attempt + 1, 'retry_delay_seconds': delay}, force=True)
+            if processor.context.stop_event.wait(delay):
+                raise InterruptedError('Metadata discovery stopped')
+
+
 def _process_batches(processor, skipped, discovery):
     after_id = 0
     after_order = 0
     after_title = after_author = 0
-    ceiling = processor.store.extraction_ceiling() if processor.mode == 'extract' else None
+    ceiling = (_discovery_read(processor, processor.store.extraction_ceiling)
+               if processor.mode == 'extract' else None)
     after_md5 = ''
     processed_publications = set()
     limit = processor.context.options.limit
@@ -343,11 +376,13 @@ def _process_batches(processor, skipped, discovery):
             'total': processor.progress.total}, force=True)
         batch_options = {'batch_size': min(remaining, METADATA_BATCH_SIZE)}
         if processor.mode == 'extract':
-            batch = processor.store.extraction_batch(processor.stopped, after_id=after_id,
-                after_order=after_order, after_title=after_title, after_author=after_author, queue_ceiling=ceiling, **batch_options)
+            batch = _discovery_read(processor, lambda: processor.store.extraction_batch(
+                processor.stopped, after_id=after_id, after_order=after_order,
+                after_title=after_title, after_author=after_author, queue_ceiling=ceiling, **batch_options))
         else:
-            batch, processor.known = processor.store.evaluation_batch(processor.stopped,
-                languages=processor.config['sup_langs']['tt']['codes'], after_md5=after_md5, **batch_options)
+            batch, processor.known = _discovery_read(processor, lambda: processor.store.evaluation_batch(
+                processor.stopped, languages=processor.config['sup_langs']['tt']['codes'],
+                after_md5=after_md5, **batch_options))
         if not batch:
             discovery['inventory_exhausted'] = True
             processor.log(f'Metadata {processor.mode}: no further candidates returned in this queue pass')
@@ -380,8 +415,9 @@ def _process_batches(processor, skipped, discovery):
             if processor.stopped():
                 return
             if processor.mode == 'evaluate' and publication['publication_id'] in processed_publications:
-                publication = processor.store.refresh_evaluation(publication['evidence_md5'], processor.stopped,
-                    languages=processor.config['sup_langs']['tt']['codes'])
+                publication = _discovery_read(processor, lambda: processor.store.refresh_evaluation(
+                    publication['evidence_md5'], processor.stopped,
+                    languages=processor.config['sup_langs']['tt']['codes']))
                 if publication is None:
                     skipped['no_longer_pending'] += 1
                     processor.progress.total -= 1
