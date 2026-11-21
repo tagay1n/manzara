@@ -12,7 +12,7 @@ from app.catalog.contracts import CatalogConflict
 from app.catalog.publisher_analysis import PUBLISHER_ANALYSIS_CONTRACT
 from app.modules.library.publisher_codex import CodexAdapter, CodexSettings, quota_observations
 from app.modules.library.publisher_merge_contract import (
-    PROMPT_VERSION, build_inventory, build_prompt, inventory_fingerprint, resolve_scope,
+    PROMPT_VERSION, REPLAYABLE_PROMPT_VERSIONS, build_inventory, build_prompt, inventory_fingerprint, resolve_scope,
     restore_response_ids, validate_clustering_response,
 )
 from app.task_runtime.contracts import RunContext
@@ -21,7 +21,7 @@ from app.task_runtime.logging import redact
 
 def _import(catalog, analysis, separations):
     try:
-        if analysis["metadata"].get("prompt_version") != PROMPT_VERSION:
+        if analysis["metadata"].get("prompt_version") not in REPLAYABLE_PROMPT_VERSIONS:
             raise ValueError("Unsupported publisher checkpoint prompt version")
         if inventory_fingerprint(analysis["inventory"]) != analysis["fingerprint"]:
             raise ValueError("Publisher checkpoint inventory fingerprint does not match")
