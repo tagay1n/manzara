@@ -1,9 +1,18 @@
 """Pure bibliography row projection, preserving order, omissions and classification."""
 
+import re
 from collections import defaultdict
 
 from app.catalog.metadata import SCALARS, compose_metadata
 from app.catalog.metadata_records import ClassificationPath, NormalizedMetadata
+from app.catalog.metadata_vocabulary import PUBLICATION_YEAR_PATTERN
+
+
+def read_publication_year(value: object) -> int | None:
+    """Read a year from the canonical catalog projection."""
+    if isinstance(value, str) and re.fullmatch(PUBLICATION_YEAR_PATTERN, value):
+        return int(value)
+    return None
 
 
 def _present(values):

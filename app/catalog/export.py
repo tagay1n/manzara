@@ -8,7 +8,7 @@ from sqlalchemy import Engine, text
 
 from app.catalog.metadata_projection import (
     compose_audience, compose_export_metadata, compose_reference,
-    compose_reference_author, compose_subject, compose_sufficient_modes,
+    compose_reference_author, compose_subject, compose_sufficient_modes, read_publication_year,
 )
 from app.postgres_engine import configured_timeout_sql
 from app.runtime_config import config_integer
@@ -151,7 +151,6 @@ def flatten_export_metadata(metadata: dict[str, Any] | None) -> dict[str, Any]:
     def joined(values):
         return ", ".join(dict.fromkeys(values)) or None
 
-    year = re.search(r"(1[5-9]\d{2}|20\d{2})", str(source.get("datePublished") or ""))
     contributors = source.get("contributor") or []
     if isinstance(contributors, dict):
         contributors = [contributors]
@@ -163,7 +162,7 @@ def flatten_export_metadata(metadata: dict[str, Any] | None) -> dict[str, Any]:
         "publisher": joined(names(source.get("publisher"))),
         "author": joined(names(source.get("author"))),
         "title": source.get("name"), "isbn": joined(source.get("isbn") or []),
-        "publish_year": int(year.group(1)) if year else None,
+        "publish_year": read_publication_year(source.get("datePublished")),
         "translated": translated if contributors or source.get("translator") else None,
         "page_count": source.get("numberOfPages"),
     }

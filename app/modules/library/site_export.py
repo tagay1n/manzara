@@ -12,10 +12,10 @@ from typing import Any, Callable, Iterable, Mapping
 from urllib.parse import urlparse
 
 from app.document_storage import object_url, parse_object_url
+from app.catalog.metadata_projection import read_publication_year
 from app.catalog.schema_org import (
     metadata_contract_issues,
 )
-from app.modules.library.runtime.metadata.fields import extract_publish_year
 
 
 _MD5_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -295,7 +295,7 @@ def _build_document(
         "facets": {
             "languages": _language_facets(work.get("inLanguage")),
             "genres": genres,
-            "publication_year": extract_publish_year(work),
+            "publication_year": read_publication_year(work.get("datePublished")),
             "work_type": str(work.get("@type") or ""),
         },
     }
