@@ -9,8 +9,9 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-PROMPT_VERSION = "publisher-clusters.v5"
-REPLAYABLE_PROMPT_VERSIONS = ("publisher-clusters.v4", PROMPT_VERSION)
+PROMPT_VERSION = "publisher-clusters.v6"
+REPLAYABLE_PROMPT_VERSIONS = ("publisher-clusters.v4", "publisher-clusters.v5", PROMPT_VERSION)
+_KIND_CODES = {"organization": "o", "person": "p", "unknown": "u"}
 
 
 class Citation(BaseModel):
@@ -190,6 +191,8 @@ def build_prompt(inventory, scope, separations):
             wire_ids[row["key"]],
             "u" if row["is_new"] else "c",
             list(dict.fromkeys([row["display_name"], *row["aliases"]])),
+            "".join(sorted({_KIND_CODES[member["snapshot"]["kind"]] for member in row["members"]})),
+            row["document_count"],
         ]
         for row in inventory
     ]
@@ -215,10 +218,10 @@ Distinguish facts from uncertainty, use qualitative confidence, and put uncertai
 Prefer an existing canonical name or propose a researched standardized name. Preserve source spellings.
 Propose groups only. Preserve catalog identities and aliases. In new scope each cluster needs an unresolved entry and may contain at most one
 established publisher, whose chosen name and ID must be preserved. In all scope established merges may be proposed.
-Inventory rows are [id,status,names]. Status c means an existing active identity and does not imply human confirmation. Status u means unresolved.
-The display name comes first, followed by aliases. Document counts and entity kinds in run settings follow the inventory row order.
+Inventory rows are [id,status,names,kinds,distinct_document_count]. Status c means active identity without implying human confirmation, and u means unresolved.
+Names start with the display name, followed by aliases. Kind letters: o=organization, p=person, u=unknown. Include all listed kinds in your reasoning.
 Complete inventory: {json.dumps(model_inventory, ensure_ascii=False, separators=(",", ":"))}
-Run settings: scope={scope}; distinct_document_counts={json.dumps([row["document_count"] for row in inventory], separators=(",", ":"))}; entity_kinds={json.dumps([sorted({member["snapshot"]["kind"] for member in row["members"]}) for row in inventory], separators=(",", ":"))}
+Run scope: {scope}
 Recorded pairwise separation decisions: {json.dumps(model_separations, ensure_ascii=False, separators=(",", ":"))}"""
 
 
