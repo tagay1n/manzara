@@ -13,12 +13,15 @@ from app.catalog.metadata_records import MetadataSaveSnapshot, MetadataSource
 from app.catalog.command_batch import execute_catalog_batch
 from app.catalog.contracts import CatalogConflict, boolean, document_md5, nonblank
 from app.catalog.metadata import SCALARS, decompose_metadata, items
+from app.catalog.metadata_eligibility import METADATA_TASK_ACTORS, pending_task_metadata_review
 from app.catalog.metadata_store import RELATIONAL_FIELDS, comparable_credits, credit_signature
 from app.catalog.schema_org import is_english_facet, metadata_contract_issues
 from app.document_operation_lock import DocumentOperationBusy
 from app.runtime_config import config_integer
 
-_BATCH = Path(__file__).with_suffix('.sql').read_text(encoding='utf-8')
+_BATCH = Path(__file__).with_suffix('.sql').read_text(encoding='utf-8').replace(
+    '{{pending_task_metadata_review}}', pending_task_metadata_review('publication_key', 'task_review_actors'),
+)
 
 
 def comparable_record(record):
@@ -165,6 +168,7 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
         'snapshot': saved, 'md5': document_md5(source['md5']),
         'reassess': reassess,
         'actor': nonblank(actor, 'actor'), 'method': nonblank(method, 'method'),
+        'task_review_actors': METADATA_TASK_ACTORS,
         'schema_org': schema_org, 'expected': comparable_record(merged), 'plan': plan,
         'expected_classification_path': path, 'evaluation': evaluation, 'evaluation_validation': validation,
     }

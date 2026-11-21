@@ -8,6 +8,7 @@ DECLARE
     publication_key bigint := (request->'snapshot'->'publication'->>'publication_id')::bigint;
     document_key text := request->>'md5';
     actor_name text := request->>'actor';
+    task_review_actors text[] := ARRAY(SELECT jsonb_array_elements_text(request->'task_review_actors'));
     plan jsonb := request->'plan';
     desired jsonb := request->'expected';
     evaluation jsonb := NULLIF(request->'evaluation', 'null'::jsonb);
@@ -69,9 +70,7 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE='MZ001',
             MESSAGE='Metadata source, revisions, protections or evidence changed; resume with a fresh inventory';
     END IF;
-    IF EXISTS (SELECT 1 FROM catalog_proposals WHERE publication_id=publication_key
-            AND kind='metadata' AND status IN ('pending','deferred')
-            AND evidence->>'actor' IN ('library.metadata_extract','maintenance.monocorpus_meta_evaluate')) THEN
+    IF {{pending_task_metadata_review}} THEN
         RAISE EXCEPTION USING ERRCODE='MZ001', MESSAGE='Publication metadata awaits review; resume after review';
     END IF;
     expected_decision := jsonb_build_object('inclusion',old_document->'inclusion',

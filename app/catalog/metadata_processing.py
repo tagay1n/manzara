@@ -12,6 +12,7 @@ from typing import cast
 from sqlalchemy import inspect, select, text
 
 from app.catalog.contracts import CatalogConflict, document_md5, integer
+from app.catalog.metadata_eligibility import METADATA_TASK_ACTORS, pending_task_metadata_review
 from app.catalog.metadata_records import MetadataPublication, MetadataSource, DiscoveredMetadataSource
 from app.catalog.metadata_projection import compose_classified_metadata
 from app.catalog.metadata_save import save_metadata_result
@@ -43,7 +44,7 @@ SOURCES = """
  LEFT JOIN catalog_locations y ON y.md5=d.md5 AND y.provider='yandex' AND y.purpose='source'
  LEFT JOIN library_upstream_metadata u ON u.md5=d.md5
 """ + SOURCE_WHERE
-METADATA_TASK_ACTORS = ('library.metadata_extract', 'maintenance.monocorpus_meta_evaluate')
+NO_PENDING_TASK_REVIEW = 'NOT ' + pending_task_metadata_review('p.publication_id', ':actors')
 QUEUE_ORDER = """p.metadata_review_order,
     CASE WHEN NULLIF(BTRIM(p.name),'') IS NULL THEN 0 ELSE 1 END,
     CASE WHEN EXISTS(SELECT 1 FROM catalog_contributions a
@@ -51,31 +52,27 @@ QUEUE_ORDER = """p.metadata_review_order,
     p.publication_id"""
 PUBLICATION_BATCH = """
  SELECT p.* FROM catalog_publications p
- WHERE p.merged_into_id IS NULL AND ({{eligibility}})
+ WHERE p.merged_into_id IS NULL
    AND (""" + QUEUE_ORDER + """) > (:after_order,:after_title,:after_author,:after_id)
    AND p.metadata_review_order BETWEEN 0 AND :queue_ceiling
    AND EXISTS (SELECT 1
 """ + SOURCE_FROM + SOURCE_WHERE + """
        AND d.publication_id=p.publication_id)
-   AND NOT EXISTS (
-       SELECT 1 FROM catalog_proposals q WHERE q.publication_id=p.publication_id
-       AND q.kind='metadata' AND q.status IN ('pending','deferred')
-       AND q.evidence->>'actor'=ANY(:actors))
+   AND """ + NO_PENDING_TASK_REVIEW + """
  ORDER BY """ + QUEUE_ORDER + """ LIMIT :batch_size
 """
 METADATA_BATCH_SIZE = 200
 METADATA_ENVELOPE_QUERY = Path(__file__).with_name('metadata_extraction.sql').read_text(encoding='utf-8')
+EVALUATION_ELIGIBILITY = """p.merged_into_id IS NULL AND p.metadata_present IS TRUE
+   AND (d.inclusion='pending' OR (d.inclusion='included' AND p.classification_id IS NULL AND p.metadata_review_order<>-1))
+   AND EXISTS (SELECT 1 FROM catalog_publication_languages language
+       WHERE language.publication_id=p.publication_id AND language.language=ANY(:languages))
+   AND """ + NO_PENDING_TASK_REVIEW
 EVALUATION_FILES = "SELECT p.*,d.md5 AS evidence_md5\n" + SOURCE_FROM + """
  JOIN catalog_publications p ON p.publication_id=d.publication_id
 """ + SOURCE_WHERE + """
-   AND p.merged_into_id IS NULL AND p.metadata_present IS TRUE
-   AND (d.inclusion='pending' OR (d.inclusion='included' AND p.classification_id IS NULL AND p.metadata_review_order<>-1))
+   AND """ + EVALUATION_ELIGIBILITY + """
    AND d.md5>:after_md5
-   AND EXISTS (SELECT 1 FROM catalog_publication_languages language
-       WHERE language.publication_id=p.publication_id AND language.language=ANY(:languages))
-   AND NOT EXISTS (SELECT 1 FROM catalog_proposals q WHERE q.publication_id=p.publication_id
-       AND q.kind='metadata' AND q.status IN ('pending','deferred')
-       AND q.evidence->>'actor'=ANY(:actors))
  ORDER BY d.md5 LIMIT :batch_size
 """
 
@@ -102,8 +99,7 @@ def _metadata_envelope(publications, *, sources=SOURCES, evaluate=False):
         ordering='ORDER BY p.evidence_md5' if evaluate else 'ORDER BY ' + QUEUE_ORDER)
 
 
-EXTRACTION_BATCH_QUERY = _metadata_envelope(
-    _render_query(PUBLICATION_BATCH, eligibility='TRUE'))
+EXTRACTION_BATCH_QUERY = _metadata_envelope(PUBLICATION_BATCH)
 EVALUATION_BATCH_QUERY = _render_query(
     Path(__file__).with_name('metadata_evaluation.sql').read_text(encoding='utf-8'),
     envelope=_metadata_envelope(EVALUATION_FILES, evaluate=True))
@@ -233,14 +229,8 @@ class MetadataProcessingStore:
         languages = _evaluation_languages(languages)
         query = _metadata_envelope(
             "SELECT p.*,:md5 AS evidence_md5 FROM catalog_publications p "
-            "JOIN catalog_documents d USING(publication_id) WHERE d.md5=:md5 AND p.merged_into_id IS NULL "
-            "AND p.metadata_present IS TRUE AND (d.inclusion='pending' "
-            "OR (d.inclusion='included' AND p.classification_id IS NULL AND p.metadata_review_order<>-1)) "
-            "AND EXISTS(SELECT 1 FROM catalog_publication_languages l "
-            "WHERE l.publication_id=p.publication_id AND l.language=ANY(:languages)) "
-            "AND NOT EXISTS(SELECT 1 FROM catalog_proposals q WHERE q.publication_id=p.publication_id "
-            "AND q.kind='metadata' AND q.status IN ('pending','deferred') "
-            "AND q.evidence->>'actor'=ANY(:actors))", evaluate=True)
+            "JOIN catalog_documents d USING(publication_id) WHERE d.md5=:md5 AND "
+            + EVALUATION_ELIGIBILITY, evaluate=True)
         if should_stop():
             raise InterruptedError('Metadata discovery stopped')
         with self.engine.connect() as conn:
