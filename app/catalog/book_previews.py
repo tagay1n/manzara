@@ -7,6 +7,7 @@ from pathlib import Path
 
 from sqlalchemy import text
 
+from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.contracts import boolean, document_md5, integer, nonblank
 from app.catalog.preflight import VERSION_TABLE
 from app.catalog.previews import preview_command, validate_pages
@@ -15,7 +16,7 @@ from app.settings import configured_schema
 
 PREVIEW_BATCH_SIZE = 200
 
-SOURCES = """
+SOURCES = f"""
     SELECT d.md5, d.publication_id, d.revision AS document_revision,
            p.revision AS publication_revision, s.location_id,
            s.revision AS primary_revision, s.locator, s.size, s.etag, s.verified_at,
@@ -32,9 +33,7 @@ SOURCES = """
       AND d.mime_type='application/pdf' AND d.complete IS TRUE AND d.restricted IS FALSE
       AND NULLIF(BTRIM(s.locator),'') IS NOT NULL AND s.size IS NOT NULL
       AND s.verified_at IS NOT NULL
-      AND NOT EXISTS (
-          SELECT 1 FROM document_cleanup_queue q WHERE q.md5=d.md5
-          AND q.scope='document' AND q.status IN ('planned','running','failed'))
+      AND NOT {active_document_cleanup_sql()}
 """
 PENDING = """
       AND NOT EXISTS (

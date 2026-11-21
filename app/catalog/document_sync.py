@@ -7,6 +7,7 @@ from typing import Any, Mapping
 
 from sqlalchemy import inspect, text
 
+from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
 from app.catalog.contracts import CatalogConflict, boolean, document_md5, integer
 from app.catalog.document_locks import lock_document_rows
 from app.catalog.document_sync_bulk import (
@@ -183,8 +184,8 @@ class DocumentSyncStore:
             WHERE record_kind='document' AND record_key=ANY(:md5s)'''), {'md5s': md5s}).mappings():
             protected.setdefault(row['record_key'], set()).add(row['field'])
         paths = [source['source_path'] for _, source, _ in prepared.values()]
-        active = list(conn.execute(text('''SELECT md5,scope,source_path FROM document_cleanup_queue
-            WHERE status IN ('planned','running','failed') AND
+        active = list(conn.execute(text(f'''SELECT md5,scope,source_path FROM document_cleanup_queue
+            WHERE status IN ({ACTIVE_CLEANUP_STATUSES_SQL}) AND
                   ((scope='document' AND md5=ANY(:md5s)) OR source_path=ANY(:paths))'''),
             {'md5s': md5s, 'paths': paths}).mappings())
         excluded_md5s = {row['md5'] for row in active if row['scope'] == 'document'}

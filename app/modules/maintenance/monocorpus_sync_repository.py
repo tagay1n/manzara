@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 from sqlalchemy import text
 
+from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
 from app.catalog.contracts import CatalogConflict, document_md5, integer
 from app.catalog.document_sync import DocumentSyncStore
 from app.catalog.document_sync_bulk import update_records
@@ -68,12 +69,12 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
                 dict(row)
                 for row in conn.execute(
                     text(
-                        """
+                        f"""
                         SELECT cleanup_id, scope, action, reason, md5,
                                source_resource_id, source_path, target_path,
                                status, phase, evidence_json
                         FROM document_cleanup_queue
-                        WHERE status IN ('planned', 'running', 'failed')
+                        WHERE status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
                         ORDER BY cleanup_id
                         """
                     )
@@ -84,8 +85,8 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
         integer(cleanup_id, "cleanup_id")
         with self.write_transaction() as conn:
             self.lock_isbn_reviews_in_transaction(conn)
-            row = conn.execute(text("""SELECT * FROM document_cleanup_queue
-                WHERE cleanup_id=:cleanup_id AND status IN ('planned','running','failed')
+            row = conn.execute(text(f"""SELECT * FROM document_cleanup_queue
+                WHERE cleanup_id=:cleanup_id AND status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
                 FOR UPDATE"""), {"cleanup_id": cleanup_id}).mappings().one_or_none()
             if row is None:
                 return None
@@ -184,10 +185,10 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
             conn.execute(text("SET TRANSACTION READ WRITE"))
             conn.execute(
                 text(
-                    """
+                    f"""
                     UPDATE document_cleanup_queue SET status='failed',
                         updated_at=CURRENT_TIMESTAMP
-                    WHERE cleanup_id=:cleanup_id AND status IN ('planned','running','failed')
+                    WHERE cleanup_id=:cleanup_id AND status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
                     """
                 ),
                 {"cleanup_id": cleanup_id},

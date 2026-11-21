@@ -11,6 +11,7 @@ from typing import cast
 
 from sqlalchemy import inspect, select, text
 
+from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.contracts import CatalogConflict, document_md5, integer
 from app.catalog.metadata_eligibility import METADATA_TASK_ACTORS, pending_task_metadata_review
 from app.catalog.metadata_records import MetadataPublication, MetadataSource, DiscoveredMetadataSource
@@ -26,14 +27,13 @@ SOURCE_FROM = """
  JOIN catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
  LEFT JOIN catalog_locations c ON c.md5=d.md5 AND c.provider='s3' AND c.purpose='content'
 """
-SOURCE_WHERE = """
+SOURCE_WHERE = f"""
  WHERE d.complete IS TRUE AND d.restricted IS FALSE
    AND NULLIF(BTRIM(s.locator),'') IS NOT NULL
    AND s.size IS NOT NULL AND s.verified_at IS NOT NULL
    AND (NULLIF(BTRIM(c.locator),'') IS NOT NULL
         OR LOWER(BTRIM(d.mime_type)) IN ('application/pdf','image/vnd.djvu'))
-   AND NOT EXISTS (SELECT 1 FROM document_cleanup_queue q
-       WHERE q.md5=d.md5 AND q.scope='document' AND q.status IN ('planned','running','failed'))
+   AND NOT {active_document_cleanup_sql()}
 """
 SOURCES = """
  SELECT d.*, s.locator AS document_url, s.size AS primary_storage_size,

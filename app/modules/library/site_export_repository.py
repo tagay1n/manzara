@@ -5,6 +5,7 @@ from collections import defaultdict
 
 from sqlalchemy import text
 
+from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.preflight import check_catalog_schema
 from app.catalog.metadata import SCALARS
 from app.catalog.metadata_projection import (
@@ -64,8 +65,7 @@ _CANDIDATES = """
            s.verified_at AS primary_storage_verified_at,
            content.locator AS content_url,content.verified_at AS content_verified_at,
            collection.title AS collection_title,collection.include_in_library AS collection_include,
-           EXISTS(SELECT 1 FROM {catalog}document_cleanup_queue q WHERE q.md5=d.md5
-                  AND q.scope='document' AND q.status IN ('planned','running','failed')) AS has_active_cleanup
+           """ + active_document_cleanup_sql(table_sql="{catalog}document_cleanup_queue") + """ AS has_active_cleanup
     FROM export_documents d JOIN export_publications p USING(publication_id)
     LEFT JOIN {catalog}catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
     LEFT JOIN {catalog}catalog_locations content ON content.md5=d.md5 AND content.provider='s3' AND content.purpose='content'

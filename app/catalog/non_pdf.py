@@ -6,13 +6,14 @@ from contextlib import contextmanager, nullcontext
 
 from sqlalchemy import inspect, text
 
+from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.contracts import CatalogConflict
 from app.catalog.document_locks import lock_document_rows
 from app.catalog.preflight import check_catalog_schema
 from app.catalog.repository import CatalogRepository
 from app.postgres_engine import configured_timeout_sql
 
-SOURCES = """
+SOURCES = f"""
     SELECT d.md5, d.mime_type, d.revision AS document_revision,
            y.source_path AS ya_path, y.revision AS source_revision,
            s.locator AS document_url, s.size AS primary_storage_size,
@@ -29,9 +30,7 @@ SOURCES = """
       AND NULLIF(BTRIM(s.locator),'') IS NOT NULL
       AND s.size IS NOT NULL AND s.verified_at IS NOT NULL
       AND LOWER(BTRIM(COALESCE(d.mime_type,''))) <> 'application/pdf'
-      AND NOT EXISTS (
-          SELECT 1 FROM document_cleanup_queue q WHERE q.md5=d.md5
-            AND q.scope='document' AND q.status IN ('planned','running','failed'))
+      AND NOT {active_document_cleanup_sql()}
 """
 SNAPSHOT_FIELDS = (
     "document_revision", "source_revision", "primary_revision", "content_revision",

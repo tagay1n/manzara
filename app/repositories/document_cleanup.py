@@ -10,6 +10,7 @@ from typing import Any
 
 from sqlalchemy import text
 
+from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
 from app.catalog.contracts import integer
 from app.catalog.isbn import equivalent_isbn_values
 from app.document_operation_lock import lock_document_transaction
@@ -272,11 +273,11 @@ class DocumentCleanupRepository:
             if str(values["scope"]) in {"duplicate_resource", "source_resource"}:
                 existing = conn.execute(
                     text(
-                        """
+                        f"""
                         SELECT cleanup_id FROM document_cleanup_queue
                         WHERE scope = :scope
                           AND source_path = :source_path
-                          AND status IN ('planned', 'running', 'failed')
+                          AND status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
                         """
                     ),
                     values,
@@ -284,10 +285,10 @@ class DocumentCleanupRepository:
             else:
                 existing = conn.execute(
                     text(
-                        """
+                        f"""
                         SELECT cleanup_id FROM document_cleanup_queue
                         WHERE scope = 'document' AND md5 = :md5
-                          AND status IN ('planned', 'running', 'failed')
+                          AND status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
                         """
                     ),
                     values,

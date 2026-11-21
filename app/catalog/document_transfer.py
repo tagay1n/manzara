@@ -2,6 +2,7 @@
 
 from sqlalchemy import text
 
+from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
 from app.catalog.contracts import CatalogConflict, document_md5, integer
 from app.catalog.document_sync import DocumentSyncStore
 from app.catalog.document_sync_bulk import update_records
@@ -24,8 +25,8 @@ _SNAPSHOT = """
 """
 _PENDING = """(NULLIF(BTRIM(s.locator),'') IS NULL OR s.size IS NULL
     OR NULLIF(BTRIM(s.etag),'') IS NULL OR s.verified_at IS NULL)"""
-_AVAILABLE = """NOT EXISTS (
-    SELECT 1 FROM document_cleanup_queue q WHERE q.status IN ('planned','running','failed')
+_AVAILABLE = f"""NOT EXISTS (
+    SELECT 1 FROM document_cleanup_queue q WHERE q.status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
     AND ((q.scope='document' AND q.md5=d.md5)
          OR regexp_replace(q.source_path, '^disk:', '')=regexp_replace(y.source_path, '^disk:', '')))
 """
