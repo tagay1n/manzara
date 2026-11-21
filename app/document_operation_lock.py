@@ -2,11 +2,11 @@
 
 from contextlib import contextmanager
 from contextvars import ContextVar
-import sys
 
 from sqlalchemy import text
 
 from app.catalog.contracts import CatalogConflict, document_md5
+from app.postgres_session_lock import postgres_session_lock
 
 
 class DocumentOperationBusy(CatalogConflict):
@@ -62,34 +62,14 @@ def check_document_operation(conn, *, probe=True, md5=None):
 @contextmanager
 def document_operation(engine, md5):
     """Reserve one pool connection; session locks survive short commits."""
-    parameters = _parameters(md5)
-    with engine.connect() as conn:
-        try:
-            locked = conn.execute(text("SELECT pg_try_advisory_lock("
-                                       "hashtext(current_schema()), hashtext(:identity))"), parameters).scalar_one()
-            conn.rollback()
-        except BaseException:
-            # Acquisition may have reached PostgreSQL even if its response failed.
-            conn.invalidate()
-            raise
-        if not locked:
-            raise DocumentOperationBusy(f"Document {md5} is busy; retry after the current operation")
+    with postgres_session_lock(
+        engine, "hashtext(current_schema()), hashtext(:identity)", parameters=_parameters(md5),
+        busy_error=DocumentOperationBusy(f"Document {md5} is busy; retry after the current operation"),
+        lost_session_error=CatalogConflict("Document operation lost its database session"),
+        lost_lock_error=CatalogConflict("Document operation lock ownership was lost"),
+    ) as conn:
         token = _OWNER.set((engine, md5, conn))
         try:
             yield conn
         finally:
-            body_failed = sys.exc_info()[0] is not None
             _OWNER.reset(token)
-            try:
-                if conn.closed or conn.invalidated:
-                    raise CatalogConflict("Document operation lost its database session")
-                conn.rollback()
-                unlocked = conn.execute(text("SELECT pg_advisory_unlock("
-                                             "hashtext(current_schema()), hashtext(:identity))"), parameters).scalar_one()
-                conn.rollback()
-                if not unlocked:
-                    raise CatalogConflict("Document operation lock ownership was lost")
-            except BaseException:
-                conn.invalidate()
-                if not body_failed:
-                    raise

@@ -20,6 +20,7 @@ from app.document_cleanup_contracts import (
 from app.document_cleanup_paths import cleanup_source_path, source_path
 from app.document_operation_lock import document_operation
 from app.operational_state import configured_store
+from app.postgres_session_lock import postgres_session_lock
 from app.repositories.document_cleanup import DocumentCleanupRepository
 
 
@@ -35,20 +36,13 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
         """One sync writer per schema, including clients with other local stores."""
         if self.engine.pool.size() < 3:
             raise RuntimeError('Sync requires database_pool_size >= 3 for schema/document locks and short transactions')
-        with self.engine.connect() as conn:
-            locked = conn.execute(text("SELECT pg_try_advisory_lock(hashtext(current_schema()), hashtext('maintenance.monocorpus_sync'))")).scalar_one()
-            conn.rollback()
-            if not locked:
-                raise RuntimeError("Another Sync run owns this catalog; wait for it to finish")
-            try:
-                yield
-            finally:
-                try:
-                    conn.execute(text("SELECT pg_advisory_unlock(hashtext(current_schema()), hashtext('maintenance.monocorpus_sync'))"))
-                    conn.rollback()
-                except Exception:
-                    conn.invalidate()
-                    raise
+        with postgres_session_lock(
+            self.engine, "hashtext(current_schema()), hashtext('maintenance.monocorpus_sync')",
+            busy_error=RuntimeError("Another Sync run owns this catalog; wait for it to finish"),
+            lost_session_error=RuntimeError("Sync lost its database session"),
+            lost_lock_error=RuntimeError("Sync lock ownership was lost"),
+        ):
+            yield
 
     def list_documents(self) -> dict[str, dict[str, Any]]:
         return self.catalog.list_documents()
