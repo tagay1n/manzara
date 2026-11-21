@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from app.catalog.metadata import compose_metadata
+from app.catalog.metadata import SCALARS, compose_metadata
 from app.catalog.metadata_records import ClassificationPath, NormalizedMetadata
 
 
@@ -64,3 +64,23 @@ def compose_classified_metadata(record: NormalizedMetadata, path: Classification
             for termset, value in (('DDC', path['ddc']), ('CategoryPath', ' > '.join(path['path_en'])))
         ]
     return schema
+
+
+def compose_export_metadata(publication, md5, lists, *, credits, path: ClassificationPath | None) -> dict | None:
+    """Assemble per-file metadata from a reader's ordered rows and resolved credits."""
+    if not publication['has_metadata'] or not publication['metadata_present']:
+        return None
+    key = publication['publication_id']
+    return compose_classified_metadata({
+        'scalars': {column: publication[column] for column in SCALARS.values()},
+        'languages': lists['languages'][key],
+        'credits': credits,
+        'identifiers': lists['identifiers'][key],
+        'genres': lists['genres'][key],
+        'subjects': lists['subjects'][key],
+        'audiences': lists['audiences'][key],
+        'audience_array': publication['audience_array'],
+        'access_modes': lists['access_modes'][md5],
+        'sufficient_modes': lists['sufficient_modes'][md5],
+        'based_on': lists['references'].get(key),
+    }, path)

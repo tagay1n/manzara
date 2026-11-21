@@ -6,9 +6,8 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
-from app.catalog.metadata import SCALARS
 from app.catalog.metadata_projection import (
-    compose_audience, compose_classified_metadata, compose_reference,
+    compose_audience, compose_export_metadata, compose_reference,
     compose_reference_author, compose_subject, compose_sufficient_modes,
 )
 from app.postgres_engine import configured_timeout_sql
@@ -108,21 +107,17 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
                 """)
             }
 
+    lists = {
+        "languages": languages, "identifiers": identifiers, "genres": genres,
+        "subjects": subjects, "audiences": audiences, "references": references,
+        "access_modes": access_modes, "sufficient_modes": sufficient_modes,
+    }
     records = []
     for document in documents:
         key = document["publication_id"]
         publication = publications[key]
         path = classifications.get(publication["classification_id"])
-        metadata = None
-        if publication["has_metadata"] and publication["metadata_present"]:
-            metadata = compose_classified_metadata({
-                "scalars": {column: publication[column] for column in SCALARS.values()},
-                "languages": languages[key], "credits": credits[key],
-                "identifiers": identifiers[key], "genres": genres[key], "subjects": subjects[key],
-                "audiences": audiences[key], "audience_array": publication["audience_array"],
-                "access_modes": access_modes[document["md5"]],
-                "sufficient_modes": sufficient_modes[document["md5"]], "based_on": references.get(key),
-            }, path)
+        metadata = compose_export_metadata(publication, document["md5"], lists, credits=credits[key], path=path)
         yandex = locations.get((document["md5"], "yandex", "source"), {})
         primary = locations.get((document["md5"], "s3", "primary"), {})
         content = locations.get((document["md5"], "s3", "content"), {})

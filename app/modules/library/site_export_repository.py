@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.catalog.preflight import check_catalog_schema
 from app.catalog.metadata import SCALARS
 from app.catalog.metadata_projection import (
-    compose_audience, compose_classified_metadata, compose_reference,
+    compose_audience, compose_export_metadata, compose_reference,
     compose_reference_author, compose_subject, compose_sufficient_modes,
 )
 from app.modules.library.site_export import ExportStopped
@@ -189,17 +189,10 @@ def _attach_metadata(document, lists, previews):
     path = lists["classifications"].get(document["classification_id"])
     if path:
         document.update(ddc=path["ddc"], path_en=path["path_en"], path_tt=path.get("path_tt"))
-    document["schema_org"] = None
-    if document["has_metadata"] and document["metadata_present"]:
-        document["schema_org"] = compose_classified_metadata({
-            "scalars": {column: document[column] for column in SCALARS.values()},
-            **{field: lists[field][key] for field in ("languages", "identifiers", "genres", "audiences")},
-            "credits": [{**credit, "raw_name": credit["display_name"]} for credit in lists["credits"][key]],
-            "subjects": lists["subjects"][key], "audience_array": document["audience_array"],
-            "access_modes": lists["access_modes"][md5], "sufficient_modes": lists["sufficient_modes"][md5],
-            "based_on": lists["references"].get(key),
-        }, path)
-    document["contributions"] = lists["credits"][key]
+    contributions = lists["credits"][key]
+    credits = [{**credit, "raw_name": credit["display_name"]} for credit in contributions]
+    document["schema_org"] = compose_export_metadata(document, md5, lists, credits=credits, path=path)
+    document["contributions"] = contributions
     document["preview"] = previews.get(md5)
 
 
