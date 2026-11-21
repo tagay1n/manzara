@@ -30,11 +30,13 @@ Reuse an exact-compatible active identity, preferring the checkpoint target; oth
 
 Check review ownership before alias insertion. If its trigger creates a new owner-labeled placeholder, fill it with AI evidence transactionally; restore pre-existing human review fields changed by the alias trigger.
 
+## Response deadline
+
+`/settings` edits `gemini.request.personality_timeout_seconds` from 1 to 900 seconds. Each run snapshots the deadline for generation and the full response stream. Preparation, provider admission and spacing, and cleanup stay outside the deadline. [Saved task defaults](operations.md#saved-task-defaults) explains how edits apply, and [Gemini runtime](gemini-runtime.md) owns personality pacing and transport.
+
 ## Queue and reporting
 
 Untouched names precede checkpointed names before the limit, using a start-of-run snapshot of local history names. One sequential loop loads bounded batches, excludes already visited names and drains at most one delayed retry per selected name after the entire first pass. Empty discovery or reaching the candidate limit closes the first pass; retries consume no further discovery queries. Yield on 429, service 5xx, transport/local deadline failures after recording shared provider state, without content-excluding the model. Wait stoppably when capacity is unavailable; total daily exhaustion preserves untouched work. A second transient failure defers locally; stop preserves pending retries.
-
-[Gemini runtime](gemini-runtime.md) owns personality pacing and transport. `/settings` edits this task's independent `gemini.request.personality_timeout_seconds` response deadline from 1 to 900 seconds in private YAML; the current configured value is retained. The run snapshots it before processing and uses the shared generation/stream cancellation helper. Preparation, provider admission/spacing and cleanup stay outside the deadline.
 
 Count unique people separately from physical `model_attempts`, distinguishing negatives, failures, final deferrals, and pending retries. Before discovery, one read-only query counts distinct compact source names with eligible contributions/publications/included documents, excluding successful checkpoints and current-contract negative checkpoints. It uses existence checks without document/mention aggregation, language joins, fingerprints or discovery sorting. The configured PostgreSQL preflight statement timeout bounds this optional query; timeout leaves the estimate unknown and discovery continues. Other database failures surface normally.
 

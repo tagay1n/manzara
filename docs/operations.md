@@ -4,7 +4,7 @@
 
 Selected private YAML is the sole settings source: `config.yaml` or the explicit `MANZARA_CONFIG_PATH`, with no alternative-file search or environment value overrides. [config.example.yaml](../config.example.yaml) is masked structure only. Duplicate keys, masks, missing consumed fields, and invalid types fail with paths without printing values. Parsing refreshes after edits; stop work and restart because initialized pools/clients/policies retain their snapshots.
 
-Database/TLS/schema/pool, artifact/SQLite paths, provider policies, converter/preview limits, integrations, budgets, and timing are explicit YAML. CLI cohort/retry flags are per-run controls. Idle `/settings` edits task-specific defaults in that same private file: candidate limits under `terminal.task_limits` (omitted/null task entries mean unlimited), plus separate Extract metadata and Evaluate metadata response timeouts and first/last page counts, and Normalize personalities response timeout. Evaluation uses `metadata.evaluation_response_timeout_seconds`, `evaluation_first_pages`, and `evaluation_last_pages`; extraction keeps `metadata.response_timeout_seconds`, `first_pages`, and `last_pages`. Personality normalization retains `gemini.request.personality_timeout_seconds`; all three response deadlines accept 1–900 seconds and cover generation/full streaming only. Shared `app/task_settings.py` owns their fields and validation. Saves run off the UI loop, validate numeric contracts, preserve unrelated YAML/comments, use an atomic replacement with the existing file permissions, and reject external edits since the form opened. Options apply only after a successful save and survive restarts; SQLite owns no settings copy. Other initialized services still require restarting after manual configuration changes. Policy changes do not reopen completed checkpoints or regenerate cached output; change the owning recipe/contract when semantics change. Unconfigured integrations may use explicit nulls and fail if invoked. `codex.publisher_merges.context_window_tokens: null` uses exact-model CLI capacity metadata; a positive integer supplies verified capacity. `database_ca_certificate_base64: null` retains the URL's certificate path; a PEM value is privately materialized by setup.
+Database/TLS/schema/pool, artifact/SQLite paths, provider policies, converter/preview limits, integrations, budgets, and timing are explicit YAML. Completed checkpoints and cached outputs follow their owning recipe or contract, which must be updated when semantics change. Unconfigured integrations may use explicit nulls and fail if invoked. `codex.publisher_merges.context_window_tokens: null` uses exact-model CLI capacity metadata. A positive integer supplies verified capacity. `database_ca_certificate_base64: null` retains the URL's certificate path, and setup privately materializes a supplied PEM.
 
 Actions use `scripts/prepare_workflow_config.py PROFILE` to combine `.github/config/` defaults with existing credentials into private YAML. Setup never loads the local/example config.
 
@@ -23,6 +23,14 @@ Profiles use `${RUNNER_TEMP}/manzara`; setup expands only `${RUNNER_TEMP}` in st
 umask 077
 base64 -w 0 < ~/.manzara/private/credentials/maintenance/actions.yaml > ~/.manzara/private/credentials/maintenance/actions.base64
 ```
+
+## Saved task defaults
+
+`/settings` saves defaults for the selected idle task in the same private YAML. Candidate limits live under `terminal.task_limits`. An omitted or null entry means unlimited. Complete-inventory tasks require an unlimited setting. `--limit` takes precedence at launch. A successful save applies the selected task's saved defaults to its next run and subsequent launches, replacing its launch limit. Cohort and retry flags stay session-specific and survive saving defaults.
+
+Numeric fields and validation live in [task settings](../app/task_settings.py). Task contracts describe the editable [metadata evidence settings](../app/modules/library/guidance/metadata.md#evidence-settings) and [personality response deadline](personality-normalization.md#response-deadline).
+
+Saving validates inputs and atomically replaces YAML off the UI loop while preserving comments, unrelated values, and file permissions. A failed save keeps the form open and the previous options active. Reopen the form after an external edit to take a fresh snapshot. Cancel discards the form's edits. YAML owns the saved defaults.
 
 ## Local storage
 
