@@ -10,20 +10,15 @@ from typing import Any, Mapping, Sequence
 from pydantic import Field
 
 from app.catalog.languages import ZAMANALIF_LANGUAGE_TAG
-from app.document_storage import (
-    DocumentStorageSettings,
-    download_cached_primary_document,
-    verify_primary_document_object,
-)
+from app.document_storage import DocumentStorageSettings
 from app.gemini_model_pool import GeminiModelResponseError
-from app.modules.library.djvu_slicing import create_djvu_slice
 from app.catalog.schema_org import (
     metadata_contract_issues,
 )
 from app.modules.library.metadata_evidence import (
     MetadataExtractionCandidate,
-    create_pdf_slice,
-    load_text_slice,
+    create_visual_slice,
+    load_verified_text_slice,
 )
 from app.modules.library.metadata_normalization import normalize_base_schema_org
 from app.modules.library.metadata_prompt import (
@@ -191,15 +186,10 @@ def prepare_metadata_request(
     last_pages: int,
 ) -> MetadataRequest:
     """Prepare one text or shared-cache-backed PDF request."""
-    is_djvu = candidate.mime_type == "image/vnd.djvu"
-    if candidate.content_url and not is_djvu:
-        verify_primary_document_object(
-            settings=storage,
-            s3=primary_s3,
-            document_url=candidate.document_url,
-            expected_size=candidate.primary_storage_size,
+    if candidate.content_url and candidate.mime_type != "image/vnd.djvu":
+        content = load_verified_text_slice(
+            candidate, workspace=workspace, storage=storage, primary_s3=primary_s3,
         )
-        content = load_text_slice(candidate, workspace=workspace)
         return MetadataRequest(
             tuple(
                 build_text_prompt(
@@ -213,20 +203,10 @@ def prepare_metadata_request(
 
     if candidate.mime_type not in {"application/pdf", "image/vnd.djvu"}:
         raise ValueError(f"Unsupported metadata source MIME: {candidate.mime_type}")
-    doc_dir = workspace / candidate.md5
-    source = download_cached_primary_document(
-        settings=storage,
-        s3=primary_s3,
-        document_url=candidate.document_url,
-        expected_md5=candidate.md5,
-        expected_size=candidate.primary_storage_size,
-        extension=".djvu" if is_djvu else ".pdf",
-    )
-    slice_path = doc_dir / "slice-for-meta.pdf"
-    page_count = (
-        create_djvu_slice(source, slice_path, first_pages=first_pages, last_pages=last_pages)
-        if is_djvu
-        else create_pdf_slice(source, slice_path, first_pages=first_pages, last_pages=last_pages)
+    slice_path = workspace / candidate.md5 / "slice-for-meta.pdf"
+    page_count = create_visual_slice(
+        candidate, slice_path, storage=storage, primary_s3=primary_s3,
+        first_pages=first_pages, last_pages=last_pages,
     )
     return MetadataRequest(
         tuple(

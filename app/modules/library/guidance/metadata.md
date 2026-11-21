@@ -46,7 +46,7 @@ Request assembly and reassessment parsing live in `runtime/metadata/processing_r
 
 ## Extraction evidence and validation
 
-- Populate MD5-verified cache misses only from primary Backblaze; never mutate storage URLs/upload metadata ZIPs.
+- The [shared evidence module](../metadata_evidence.py) verifies primary storage before reading extracted text and fills MD5-verified cache misses for visual evidence from primary Backblaze. Evidence preparation leaves storage URLs and remote metadata ZIPs intact.
 - Preserve extraction prompt, Schema.org contract, PDF edge slicing, and normalization. Sanitize database-owned `library_upstream_metadata` in text/visual requests.
 - Absent title requires another bibliographic/content signal and valid `inLanguage`. Initial extraction never overwrites existing metadata; reassessment retains values absent from its evidence and never erases language with null.
 - Strict JSON-LD validation precedes writes. Genre/audience/classification/role facets are English; descriptions follow `inLanguage`. Never truncate fractional page/age counts.
