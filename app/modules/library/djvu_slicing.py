@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -45,9 +46,9 @@ def _run_djvu_command(command: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def create_djvu_slice(
-    source: Path, destination: Path, *, first_pages: int, last_pages: int
-) -> int:
-    """Render unique edge pages from DjVu into a PDF and return their count."""
+    source: Path, destination: Path, *, select_pages: Callable[[int], list[int]]
+) -> tuple[int, list[int]]:
+    """Render chosen DjVu pages and return the source count and selected indexes."""
     result = _run_djvu_command(["djvused", str(source), "-e", "n"])
     if result.returncode != 0:
         raise CorruptDocumentError("djvu_page_tree", result.stderr.strip()[-1000:])
@@ -55,7 +56,7 @@ def create_djvu_slice(
         page_count = int(result.stdout.strip())
     except ValueError as exc:
         raise CorruptDocumentError("djvu_page_tree", "Invalid DjVu page count") from exc
-    pages = select_edge_pages(page_count, first_pages=first_pages, last_pages=last_pages)
+    pages = select_pages(page_count)
     if not pages:
         raise CorruptDocumentError("djvu_page_tree", "DjVu has no usable pages")
 
@@ -66,7 +67,7 @@ def create_djvu_slice(
             _render_pages(source, rendered_path, pages, render_size)
             if rendered_path.stat().st_size <= config_integer("djvu", "max_pdf_bytes"):
                 rendered_path.replace(destination)
-                return len(pages)
+                return page_count, pages
             rendered_path.unlink()
     raise DjvuToolError(
         f"DjVu PDF slice exceeds {config_integer("djvu", "max_pdf_bytes")} bytes "

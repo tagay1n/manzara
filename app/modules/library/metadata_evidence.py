@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -38,13 +39,6 @@ class MetadataExtractionCandidate:
     source_path: str = ""
 
 
-def select_pdf_pages(page_count: int, *, first_pages: int | None = None, last_pages: int | None = None) -> list[int]:
-    """Return unique first/last PDF page indexes in source order."""
-    return select_edge_pages(page_count,
-        first_pages=config_integer("metadata", "first_pages", minimum=0) if first_pages is None else first_pages,
-        last_pages=config_integer("metadata", "last_pages", minimum=0) if last_pages is None else last_pages)
-
-
 def load_verified_text_slice(
     candidate: MetadataExtractionCandidate, *, workspace: Path,
     storage: DocumentStorageSettings, primary_s3: Any,
@@ -72,8 +66,8 @@ def load_verified_text_slice(
 
 def create_visual_slice(
     candidate: MetadataExtractionCandidate, destination: Path, *,
-    storage: DocumentStorageSettings, primary_s3: Any, first_pages: int, last_pages: int,
-) -> int:
+    storage: DocumentStorageSettings, primary_s3: Any, select_pages: Callable[[int], list[int]],
+) -> tuple[int, list[int]]:
     """Use the verified source cache to render the requested PDF or DjVu pages."""
     is_djvu = candidate.mime_type == 'image/vnd.djvu'
     source = download_cached_primary_document(
@@ -82,11 +76,13 @@ def create_visual_slice(
         extension='.djvu' if is_djvu else '.pdf',
     )
     create_slice = create_djvu_slice if is_djvu else create_pdf_slice
-    return create_slice(source, destination, first_pages=first_pages, last_pages=last_pages)
+    return create_slice(source, destination, select_pages=select_pages)
 
 
-def create_pdf_slice(source: Path, destination: Path, *, first_pages: int | None = None, last_pages: int | None = None) -> int:
-    """Create a first/last-page PDF slice and return its page count."""
+def create_pdf_slice(
+    source: Path, destination: Path, *, select_pages: Callable[[int], list[int]]
+) -> tuple[int, list[int]]:
+    """Copy chosen PDF pages and return the source count and selected indexes."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     try:
         pdf = pymupdf.open(source)
@@ -97,7 +93,7 @@ def create_pdf_slice(source: Path, destination: Path, *, first_pages: int | None
             raise PasswordProtectedDocumentError(
                 f"Password-protected PDF cannot be read: {source}"
             )
-        pages = select_pdf_pages(pdf.page_count, first_pages=first_pages, last_pages=last_pages)
+        pages = select_pages(pdf.page_count)
         if not pages:
             raise CorruptDocumentError(
                 "pdf_page_tree", f"PDF has no usable pages: {source}"
@@ -109,4 +105,4 @@ def create_pdf_slice(source: Path, destination: Path, *, first_pages: int | None
         except (RuntimeError, ValueError) as exc:
             raise CorruptDocumentError("pdf_page_read", str(exc)) from exc
         sliced.save(destination)
-        return sliced.page_count
+        return pdf.page_count, pages

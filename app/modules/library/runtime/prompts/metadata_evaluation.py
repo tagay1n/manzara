@@ -13,7 +13,7 @@ LIBRARY_APPLICABILITY_TASK_TEXT = (
     "(2) decide library applicability, "
     "(3) assign DDC-based library classification when applicable=true. "
     "Decisions are about inclusion in a public library collection for general readers. "
-    "Return strict JSON with fields: applicable(bool), reason(str|null), "
+    "Return strict JSON with fields: applicable(bool), content_status(str), reason(str|null), "
     "metadata_patch(object), library_ddc(str|null), library_path(array|null). "
     "Return JSON only."
 )
@@ -34,7 +34,14 @@ LIBRARY_APPLICABILITY_RULES_TEXT = (
     "Use applicable=false for government/legal/bureaucratic/utility documents: laws, decrees, "
     "regulations, standards, budgets, procurement docs, forms, schedules, meeting minutes, "
     "administrative paperwork, low-value fragments. "
-    "If uncertain, prefer applicable=false. Reason must be short (2-8 words)."
+    "Reason must be short (2-8 words). "
+    "Set content_status to sufficient when the evidence supports a decision about the work's content or type. "
+    "Set it to cover_only_or_blank when the evidence appears to contain only covers, endpapers, or blank pages. "
+    "Set it to uncertain when evidence is unreadable or too sparse to assess the work. "
+    "Use applicable=false with cover_only_or_blank or uncertain so the runner can check for more evidence. "
+    "Visual evidence lists the original page numbers in attachment order and the total source page count. "
+    "When visual_sample_recheck is true, the attachment includes additional interior pages. "
+    "Assess all supplied evidence and use uncertain if you still cannot determine whether the work has content."
 )
 
 LIBRARY_CLASSIFICATION_RULES_TEXT = (
@@ -69,7 +76,7 @@ MISSING_FIELD_REQUESTS = {
 
 OUTPUT_CONTRACT_TEXT = (
     "Output contract: return one JSON object with exactly these top-level fields: "
-    "applicable, reason, metadata_patch, library_ddc, library_path. "
+    "applicable, content_status, reason, metadata_patch, library_ddc, library_path. "
     "Do not include markdown, code fences, or explanatory text."
 )
 

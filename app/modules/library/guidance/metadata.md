@@ -44,9 +44,9 @@ Request assembly and reassessment parsing live in `runtime/metadata/processing_r
 
 ## Evidence settings
 
-Under YAML `metadata`, extraction uses `response_timeout_seconds`, `first_pages`, and `last_pages`. Evaluation uses `evaluation_response_timeout_seconds`, `evaluation_first_pages`, and `evaluation_last_pages`. Each task has its own `/settings` fields. [Saved task defaults](../../../../docs/operations.md#saved-task-defaults) describes how edits are applied.
+Under YAML `metadata`, extraction uses `response_timeout_seconds`, `first_pages`, and `last_pages`. Evaluation uses `evaluation_response_timeout_seconds`. Each task has its own `/settings` fields. [Saved task defaults](../../../../docs/operations.md#saved-task-defaults) describes how edits are applied.
 
-Page counts select the start and end of visual evidence. Either end can be zero if the other is positive. Evaluation applies its counts to DjVu and PDF fallback. Usable text follows the configured excerpt policy. The prompt contract version includes the page counts so attempts with old evidence do not exclude changed evidence.
+Extraction page counts select the start and end of visual evidence. Either end can be zero if the other is positive. Its prompt contract version includes the page counts so attempts with old evidence do not exclude changed evidence. Evaluation uses a fixed sampling policy.
 
 The 1–900 second deadline covers generation and the full stream after preparation, uploads, file activation, and provider admission and spacing. A deadline expiration cancels transport, defers the item without a content exclusion, and lets the task continue. Cleanup and catalog writes happen outside the deadline. Summaries record effective settings and logs record response start and end timing.
 
@@ -70,7 +70,8 @@ The 1–900 second deadline covers generation and the full stream after preparat
 - Preserve valid positive/negative decisions. Select pending file inclusion or included files without publication classification. An excluded file may retain the classification shared with included siblings; this is not an inconsistent decision. Missing metadata awaits extraction; existing unusable metadata defers evaluation as `unusable_metadata` and requires explicit correction.
 - Use database upstream evidence, never remote fetching/Yandex source fallback.
 - Require explicit boolean/reason; applicable responses also require normalized DDC/English category path. Validate the merged envelope, not just patches.
-- DjVu uses evaluation's configured first/last rendered pages; PDF uses those counts when text is unavailable. Overlap appears once in source order. Unpreparable evidence defers.
+- Visual evaluation sends every page for PDFs and DjVu files of up to six pages. Longer files supply the first three, the midpoint, and the last two pages in source order. The prompt includes original page numbers and total source page count. Usable extracted text still follows the configured excerpt policy.
+- A cover-only, blank, or uncertain result from extracted text triggers visual evaluation when supported. A partial visual sample with that result gets a single expanded sample with up to two previously unseen interior pages nearest the quarter and three-quarter marks. Save the final decision only when the resulting evidence supports it. Uncertain or unpreparable evidence defers.
 - Report file/skipped/terminal/deferred counts and per-model attempts/successes; log publication ID, source MD5, resolved model before requests.
 
 ## Admin validation

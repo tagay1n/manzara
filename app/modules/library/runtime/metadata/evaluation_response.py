@@ -67,6 +67,10 @@ def _parse_evaluation_response(
         raise GeminiModelResponseError(
             "metadata evaluation has no usable decision reason"
         )
+    if evaluation.applicable and evaluation.content_status != "sufficient":
+        raise GeminiModelResponseError(
+            "applicable metadata evaluation requires sufficient content evidence"
+        )
     if evaluation.applicable and (
         not evaluation.library_ddc or not evaluation.library_path
     ):

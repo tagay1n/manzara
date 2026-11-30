@@ -23,13 +23,16 @@ _METADATA_FIELDS = (
     ("last_pages", "Last pages", "Pages from the end of PDF/DjVu evidence. 0 skips this end; select at least one page overall.", 0, None),
 )
 TASK_SETTINGS = {
-    task_id: tuple(TaskSetting(name, "metadata_" + name, ("metadata", prefix + name), label, hint, minimum, maximum)
-                   for name, label, hint, minimum, maximum in _METADATA_FIELDS)
-    for task_id, prefix in {
-        "library.metadata_extract": "",
-        "maintenance.monocorpus_meta_evaluate": "evaluation_",
-    }.items()
+    "library.metadata_extract": tuple(
+        TaskSetting(name, "metadata_" + name, ("metadata", name), label, hint, minimum, maximum)
+        for name, label, hint, minimum, maximum in _METADATA_FIELDS
+    ),
 }
+TASK_SETTINGS["maintenance.monocorpus_meta_evaluate"] = (
+    TaskSetting("response_timeout_seconds", "metadata_response_timeout_seconds",
+                ("metadata", "evaluation_response_timeout_seconds"),
+                "Response timeout (seconds)", _TIMEOUT_HINT, 1, 900),
+)
 TASK_SETTINGS["library.normalize_personalities"] = (
     TaskSetting("response_timeout_seconds", "personality_response_timeout_seconds",
                 ("gemini", "request", "personality_timeout_seconds"),

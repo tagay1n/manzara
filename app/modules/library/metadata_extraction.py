@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
 
@@ -15,6 +16,7 @@ from app.gemini_model_pool import GeminiModelResponseError
 from app.catalog.schema_org import (
     metadata_contract_issues,
 )
+from app.modules.library.djvu_slicing import select_edge_pages
 from app.modules.library.metadata_evidence import (
     MetadataExtractionCandidate,
     create_visual_slice,
@@ -204,14 +206,14 @@ def prepare_metadata_request(
     if candidate.mime_type not in {"application/pdf", "image/vnd.djvu"}:
         raise ValueError(f"Unsupported metadata source MIME: {candidate.mime_type}")
     slice_path = workspace / candidate.md5 / "slice-for-meta.pdf"
-    page_count = create_visual_slice(
+    _, pages = create_visual_slice(
         candidate, slice_path, storage=storage, primary_s3=primary_s3,
-        first_pages=first_pages, last_pages=last_pages,
+        select_pages=partial(select_edge_pages, first_pages=first_pages, last_pages=last_pages),
     )
     return MetadataRequest(
         tuple(
             build_pdf_prompt(
-                page_count,
+                len(pages),
                 first_pages=first_pages,
                 last_pages=last_pages,
                 upstream_metadata=candidate.upstream_metadata,

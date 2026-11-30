@@ -205,10 +205,8 @@ metadata:
   last_pages: 4
   evaluation_excerpt_chars: 500
   evaluation_excerpt_parts: 3
-  # Evaluate metadata: independent saved defaults edited in /settings.
+  # Evaluate metadata: independent timeout edited in /settings.
   evaluation_response_timeout_seconds: 900
-  evaluation_first_pages: 2
-  evaluation_last_pages: 2
   content_connect_timeout_seconds: 15
   content_read_timeout_seconds: 120
   content_chunk_bytes: 65536

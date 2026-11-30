@@ -94,9 +94,11 @@ def summary_text(run: dict | None, title: str, *, completion: bool = False,
         settings = summary.get("extraction_settings") or summary.get("evaluation_settings") or {
             name: options.get("metadata_" + name) for name in ("response_timeout_seconds", "first_pages", "last_pages")
         }
-        if all(type(settings.get(name)) is int for name in ("response_timeout_seconds", "first_pages", "last_pages")):
-            lines.append(f"Gemini response timeout: {settings['response_timeout_seconds']}s · "
-                         f"first pages: {settings['first_pages']} · last pages: {settings['last_pages']}")
+        if type(settings.get("response_timeout_seconds")) is int:
+            timeout_line = f"Gemini response timeout: {settings['response_timeout_seconds']}s"
+            if all(type(settings.get(name)) is int for name in ("first_pages", "last_pages")):
+                timeout_line += f" · first pages: {settings['first_pages']} · last pages: {settings['last_pages']}"
+            lines.append(timeout_line)
     if run.get("task_id") == "library.normalize_personalities":
         timeout = summary.get("response_timeout_seconds", options.get("personality_response_timeout_seconds"))
         if type(timeout) is int:

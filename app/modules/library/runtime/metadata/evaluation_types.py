@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, StrictBool
 
@@ -16,6 +16,7 @@ class Evaluation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     applicable: StrictBool
+    content_status: Literal["sufficient", "cover_only_or_blank", "uncertain"]
     reason: str | None = None
     metadata_patch: MetadataPatch | None = None
     library_ddc: str | None = None
