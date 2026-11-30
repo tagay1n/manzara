@@ -524,9 +524,11 @@ def execute(context, *, mode):
     fatal = None
     try:
         label = 'extraction' if mode == 'extract' else 'evaluation'
-        context.log(f'Metadata {label} settings: response timeout=' + str(metadata_settings['response_timeout_seconds'])
-                    + 's, first pages=' + str(metadata_settings['first_pages'])
-                    + ', last pages=' + str(metadata_settings['last_pages']))
+        settings_message = f'Metadata {label} settings: response timeout={metadata_settings["response_timeout_seconds"]}s'
+        if mode == 'extract':
+            settings_message += (f', first pages={metadata_settings["first_pages"]}'
+                                 f', last pages={metadata_settings["last_pages"]}')
+        context.log(settings_message)
         context.log(f'Metadata processing: mode={mode}; fetching batches of up to {METADATA_BATCH_SIZE} {summary["unit"]}s')
         _process_queue(processor, skipped, discovery)
     except InterruptedError as exc:
