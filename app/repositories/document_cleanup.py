@@ -352,7 +352,9 @@ class DocumentCleanupRepository:
         isbn: str,
         candidates: Iterable[Mapping[str, Any]],
         evidence: Mapping[str, Any],
+        conn: Any,
     ) -> tuple[int, bool]:
+        """Refresh one observed group under the caller’s review mutation lock."""
         candidate_list = sorted(
             (dict(candidate) for candidate in candidates),
             key=lambda item: str(item.get("md5") or ""),
@@ -376,89 +378,98 @@ class DocumentCleanupRepository:
         ]:
             aliases = equivalent_isbn_values(identifier)
             identity_isbns.update(aliases or [str(identifier)])
-        with self.write_transaction() as conn:
-            _lock_isbn_reviews(conn)
-            possible_reviews = conn.execute(
-                text(
-                    """
-                    SELECT review_id, isbn, status, candidates_json
-                    FROM library_isbn_duplicate_reviews
-                    WHERE isbn = ANY(:identity_isbns)
-                    """
-                ),
-                {
-                    **values,
-                    "identity_isbns": sorted(identity_isbns),
-                },
-            ).mappings().all()
-            existing_reviews = sorted(
-                (
-                    item
-                    for item in possible_reviews
-                    if _candidate_md5s(item["candidates_json"] or []) == candidate_md5s
-                ),
-                key=lambda item: (
-                    {"decided": 0, "pending": 1}.get(str(item["status"]), 2),
-                    str(item["isbn"]) != isbn,
-                    int(item["review_id"]),
-                ),
-            )
-            if existing_reviews:
-                selected = existing_reviews[0]
-                selected_id = int(selected["review_id"])
-                redundant_pending_ids = [
-                    int(item["review_id"])
-                    for item in existing_reviews[1:]
-                    if item["status"] == "pending"
-                ]
-                if redundant_pending_ids:
-                    conn.execute(
-                        text(
-                            """
-                            UPDATE library_isbn_duplicate_reviews
-                            SET status = 'superseded', updated_at = CURRENT_TIMESTAMP
-                            WHERE review_id = ANY(:review_ids) AND status = 'pending'
-                            """
-                        ),
-                        {"review_ids": redundant_pending_ids},
-                    )
-                if selected["status"] == "pending":
-                    conn.execute(
-                        text(
-                            """
-                            UPDATE library_isbn_duplicate_reviews
-                            SET candidates_json = CAST(:candidates_json AS JSONB),
-                                evidence_json = CAST(:evidence_json AS JSONB),
-                                updated_at = CURRENT_TIMESTAMP
-                            WHERE review_id = :review_id
-                            """
-                        ),
-                        {**values, "review_id": selected_id},
-                    )
-                return selected_id, False
-            row = conn.execute(
-                text(
-                    """
-                    INSERT INTO library_isbn_duplicate_reviews (
-                        isbn, candidate_hash, candidates_json, evidence_json
-                    ) VALUES (
-                        :isbn, :candidate_hash, CAST(:candidates_json AS JSONB),
-                        CAST(:evidence_json AS JSONB)
-                    )
-                    ON CONFLICT (isbn, candidate_hash) DO UPDATE SET
-                        updated_at = CURRENT_TIMESTAMP
-                    RETURNING review_id, (xmax = 0) AS inserted
-                    """
-                ),
-                values,
-            ).mappings().one()
+        possible_reviews = conn.execute(
+            text(
+                """
+                SELECT review_id, isbn, status, candidate_hash, candidates_json
+                FROM library_isbn_duplicate_reviews
+                WHERE isbn = ANY(:identity_isbns)
+                """
+            ),
+            {
+                **values,
+                "identity_isbns": sorted(identity_isbns),
+            },
+        ).mappings().all()
+        existing_reviews = sorted(
+            (
+                item
+                for item in possible_reviews
+                if (
+                    (item["isbn"] == isbn and item["candidate_hash"] == candidate_hash)
+                    or _candidate_md5s(item["candidates_json"] or []) == candidate_md5s
+                )
+            ),
+            key=lambda item: (
+                {"decided": 0, "pending": 1}.get(str(item["status"]), 2),
+                str(item["isbn"]) != isbn,
+                int(item["review_id"]),
+            ),
+        )
+        if existing_reviews:
+            selected = existing_reviews[0]
+            selected_id = int(selected["review_id"])
+            redundant_pending_ids = [
+                int(item["review_id"])
+                for item in existing_reviews[1:]
+                if item["status"] == "pending"
+            ]
+            if redundant_pending_ids:
+                conn.execute(
+                    text(
+                        """
+                        UPDATE library_isbn_duplicate_reviews
+                        SET status = 'superseded', updated_at = CURRENT_TIMESTAMP
+                        WHERE review_id = ANY(:review_ids) AND status = 'pending'
+                        """
+                    ),
+                    {"review_ids": redundant_pending_ids},
+                )
+            if selected["status"] in {"pending", "superseded"}:
+                conn.execute(
+                    text(
+                        """
+                        UPDATE library_isbn_duplicate_reviews
+                        SET candidates_json = CAST(:candidates_json AS JSONB),
+                            evidence_json = CAST(:evidence_json AS JSONB),
+                            status = 'pending',
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE review_id = :review_id
+                        """
+                    ),
+                    {**values, "review_id": selected_id},
+                )
+            return selected_id, False
+        row = conn.execute(
+            text(
+                """
+                INSERT INTO library_isbn_duplicate_reviews (
+                    isbn, candidate_hash, candidates_json, evidence_json
+                ) VALUES (
+                    :isbn, :candidate_hash, CAST(:candidates_json AS JSONB),
+                    CAST(:evidence_json AS JSONB)
+                )
+                ON CONFLICT (isbn, candidate_hash) DO UPDATE SET
+                    updated_at = CURRENT_TIMESTAMP
+                RETURNING review_id, (xmax = 0) AS inserted
+                """
+            ),
+            values,
+        ).mappings().one()
         return int(row["review_id"]), bool(row["inserted"])
 
-    def reconcile_pending_reviews(self) -> dict[str, int]:
-        """Persistently reconcile pending reviews with the current document catalog."""
-        with self.write_transaction() as conn:
-            self.lock_isbn_reviews_in_transaction(conn)
-            return self.reconcile_pending_reviews_in_locked_transaction(conn)
+    def supersede_unobserved_isbn_reviews(self, conn: Any, review_ids: list[int]) -> int:
+        """Retire pending reviews absent from a complete scan under the review lock."""
+        return conn.execute(
+            text("""
+                UPDATE library_isbn_duplicate_reviews
+                SET status='superseded', updated_at=CURRENT_TIMESTAMP,
+                    evidence_json=evidence_json || jsonb_build_object(
+                        'reconciliation', jsonb_build_object('reason', 'no_current_isbn_group'))
+                WHERE status='pending' AND NOT (review_id=ANY(CAST(:review_ids AS bigint[])))
+            """),
+            {"review_ids": review_ids},
+        ).rowcount
 
     def lock_isbn_reviews_in_transaction(self, conn: Any) -> None:
         """Acquire the review mutation lock inside a caller-owned transaction."""

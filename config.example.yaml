@@ -67,15 +67,17 @@ gemini:
     seed: 1552
     response_log_max_chars: 8000
   personality_pacing:
-    intervals_seconds: [7, 10, 20, 40, 60]
+    intervals_seconds: [12, 20, 40, 60]
     cooldowns_seconds: [60, 120, 240, 480, 600]
     quota_failures_to_pause: 3
     successes_to_recover: 5
   model_pool:
-    - "gemini-3.7-flash"
-    - "gemini-3.6-flash"
-    - "gemini-3.5-flash"
-    - "gemini-3-flash-preview"
+    # Temporarily use Hydrogen only; uncomment earlier models to restore the pool.
+    - "gemini-4-hydrogen"
+    # - "gemini-3.7-flash"
+    # - "gemini-3.6-flash"
+    # - "gemini-3.5-flash"
+    # - "gemini-3-flash-preview"
   # Map account IDs to key lists; key mappings use only api_key and quota_domain.
   accounts:
     tt:
@@ -189,6 +191,8 @@ non_pdf:
   max_pptx_xml_bytes: 16777216
   link_connect_timeout_seconds: 10
   link_read_timeout_seconds: 30
+  link_total_attempts: 5
+  link_retry_backoff_seconds: 1
   cache_control: "public, max-age=3600"
 djvu:
   render_sizes: [3000x3000, 2400x2400, 1800x1800]

@@ -14,6 +14,68 @@ from app.modules.library.document_cleanup import (
 )
 
 
+def _cleanup_reasons(document: Mapping[str, Any]) -> list[str]:
+    return cleanup_reasons(
+        language=document.get("language"),
+        mime_type=document.get("mime_type"),
+        source_path=str(document.get("ya_path") or "").strip(),
+    )
+
+
+def _prepare_isbn_reviews(repository, counters, should_stop, log):
+    with repository.write_transaction() as conn:
+        repository.lock_isbn_reviews_in_transaction(conn)
+        reconciliation = repository.reconcile_pending_reviews_in_locked_transaction(conn)
+        documents = repository.list_documents_for_planning(conn=conn)
+        eligible = {}
+        for document in documents:
+            if should_stop():
+                return documents, reconciliation
+            if document["isbn"] and not _cleanup_reasons(document):
+                md5 = str(document.get("md5") or "").strip().lower()
+                eligible[md5] = document
+
+        observed_review_ids = []
+        for decision in build_isbn_cleanup_decisions(eligible.values()):
+            if should_stop():
+                break
+            candidates = [
+                {
+                    "md5": md5,
+                    "title": str(eligible[md5]["title"] or ""),
+                    "source_path": eligible[md5]["ya_path"],
+                    "mime_type": str(eligible[md5]["mime_type"] or ""),
+                    "full": bool(eligible[md5]["full"]),
+                    "page_count": eligible[md5]["page_count"],
+                    "source_resource_id": eligible[md5]["ya_resource_id"],
+                    **{
+                        key: eligible[md5][key]
+                        for key in ("publication_id", "document_revision", "publication_revision", "source_revision")
+                    },
+                }
+                for md5 in decision.candidate_md5s
+            ]
+            review_id, created = repository.upsert_isbn_review(
+                conn=conn,
+                isbn=decision.isbn,
+                candidates=candidates,
+                evidence={
+                    **decision.evidence,
+                    "recommended_keep_md5s": list(decision.keep_md5s),
+                    "automatic_cleanup": False,
+                },
+            )
+            observed_review_ids.append(review_id)
+            counters["isbn_groups"] += 1
+            counters["isbn_review_groups"] += 1
+            counters["isbn_review_candidates"] += len(candidates)
+            counters["isbn_reviews_created" if created else "isbn_reviews_reused"] += 1
+            log(f"cleanup ISBN review review_id={review_id} candidates={len(candidates)} created={created}")
+        if not should_stop():
+            reconciliation["superseded"] += repository.supersede_unobserved_isbn_reviews(conn, observed_review_ids)
+        return documents, reconciliation
+
+
 def prepare_document_cleanup(
     *,
     repository: Any,
@@ -24,8 +86,6 @@ def prepare_document_cleanup(
     on_progress: Callable[[int, int, Mapping[str, int]], None] | None = None,
 ) -> dict[str, Any]:
     """Create safe cleanup plans and reviews without touching storage or documents."""
-    reconciliation = repository.reconcile_pending_reviews()
-    documents = repository.list_documents_for_planning()
     counters = {
         "scanned": 0,
         "skipped_invalid_md5": 0,
@@ -48,8 +108,7 @@ def prepare_document_cleanup(
         "non_document": 0,
         "non_tatar": 0,
     }
-    isbn_documents: list[dict[str, Any]] = []
-    by_md5: dict[str, dict[str, Any]] = {}
+    documents, reconciliation = _prepare_isbn_reviews(repository, counters, should_stop, log)
     total = len(documents)
     for document in documents:
         if should_stop():
@@ -61,12 +120,7 @@ def prepare_document_cleanup(
             counters["skipped_invalid_md5"] += 1
             log(f"cleanup skipped md5={md5} reason=invalid_md5")
             continue
-        by_md5[md5] = dict(document)
-        reasons = cleanup_reasons(
-            language=document.get("language"),
-            mime_type=document.get("mime_type"),
-            source_path=source_path,
-        )
+        reasons = _cleanup_reasons(document)
         if reasons:
             reason = reasons[0]
             payload = {
@@ -98,63 +152,11 @@ def prepare_document_cleanup(
                 counters["plans_created" if created else "plans_reused"] += 1
                 planned_by_reason[reason] += 1
                 counters[f"planned_{reason}"] += 1
-        isbn_values = document.get("isbn") or []
-        if isbn_values and not reasons:
-            isbn_documents.append(
-                {
-                    "md5": md5,
-                    "isbn": isbn_values,
-                    "full": document.get("full"),
-                    "mime_type": document.get("mime_type"),
-                    "source_path": source_path,
-                    "title": str(document.get("title") or ""),
-                }
-            )
         if on_progress and (
             counters["scanned"] == total or counters["scanned"] % 1000 == 0
         ):
             on_progress(counters["scanned"], total, counters)
 
-    for decision in build_isbn_cleanup_decisions(isbn_documents):
-        if should_stop():
-            break
-        counters["isbn_groups"] += 1
-        candidates = [
-            {
-                "md5": md5,
-                "title": next(
-                    (
-                        str(item.get("title") or "")
-                        for item in isbn_documents
-                        if item["md5"] == md5
-                    ),
-                    "",
-                ),
-                "source_path": str(by_md5[md5].get("ya_path") or ""),
-                "mime_type": str(by_md5[md5].get("mime_type") or ""),
-                "full": bool(by_md5[md5].get("full")),
-                "page_count": by_md5[md5].get("page_count"),
-                "source_resource_id": by_md5[md5].get("ya_resource_id"),
-                **{key: by_md5[md5].get(key) for key in
-                   ("publication_id", "document_revision", "publication_revision", "source_revision")},
-            }
-            for md5 in decision.candidate_md5s
-        ]
-        counters["isbn_review_groups"] += 1
-        counters["isbn_review_candidates"] += len(decision.candidate_md5s)
-        review_id, created = repository.upsert_isbn_review(
-            isbn=decision.isbn,
-            candidates=candidates,
-            evidence={
-                **decision.evidence,
-                "recommended_keep_md5s": list(decision.keep_md5s),
-                "automatic_cleanup": False,
-            },
-        )
-        log(f"cleanup ISBN review review_id={review_id} candidates={len(candidates)} created={created}")
-        counters[
-            "isbn_reviews_created" if created else "isbn_reviews_reused"
-        ] += 1
     summary = {
         "kind": "library.document_cleanup_preparation_summary",
         **counters,

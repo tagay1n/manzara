@@ -4,7 +4,7 @@ Daily maintenance prepares `library.prepare_document_cleanup`, then runs `mainte
 
 Preparation reads normalized publications/documents/languages/ISBNs/Yandex locations. Plan non-document formats and known-language publications with no Tatar; retain unknown language and multilingual Tatar. Include files without Yandex source paths, including in duplicate ISBN reviews. Refresh unexecuted matching automatic plans' reviewed facts while keeping immutable targets. Planning never moves/deletes files or catalog rows and needs only source/filtered-out paths, not storage credentials.
 
-Shared document locks defer busy plans into `plans_deferred`; independent planning continues, but incomplete preparation prevents Sync. Duplicate ISBN groups always need explicit review, even with recommended complete PDFs: equality does not prove editions/files interchangeable.
+Shared document locks defer busy plans into `plans_deferred`; independent planning continues, but incomplete preparation prevents Sync. Duplicate ISBN groups always need explicit review, even with recommended complete PDFs: equality does not prove editions/files interchangeable. A complete ISBN scan supersedes pending reviews for groups that are no longer eligible, including when ISBN metadata changes while both files remain. If the group returns, preparation can reopen it with current facts.
 
 Close the interactive CLI before these noninteractive JSON commands; they use its session lock:
 
