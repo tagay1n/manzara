@@ -45,21 +45,20 @@ SOURCES = """
  LEFT JOIN library_upstream_metadata u ON u.md5=d.md5
 """ + SOURCE_WHERE
 NO_PENDING_TASK_REVIEW = 'NOT ' + pending_task_metadata_review('p.publication_id', ':actors')
-QUEUE_ORDER = """p.metadata_review_order,
-    CASE WHEN NULLIF(BTRIM(p.name),'') IS NULL THEN 0 ELSE 1 END,
+EXTRACTION_ORDER = """CASE WHEN NULLIF(BTRIM(p.name),'') IS NULL THEN 0 ELSE 1 END,
     CASE WHEN EXISTS(SELECT 1 FROM catalog_contributions a
         WHERE a.publication_id=p.publication_id AND a.role='author') THEN 1 ELSE 0 END,
     p.publication_id"""
 PUBLICATION_BATCH = """
  SELECT p.* FROM catalog_publications p
  WHERE p.merged_into_id IS NULL
-   AND (""" + QUEUE_ORDER + """) > (:after_order,:after_title,:after_author,:after_id)
-   AND p.metadata_review_order BETWEEN 0 AND :queue_ceiling
+   AND (""" + EXTRACTION_ORDER + """) > (:after_title,:after_author,:after_id)
+   AND p.metadata_present IS FALSE AND p.metadata_review_order >= 0
    AND EXISTS (SELECT 1
 """ + SOURCE_FROM + SOURCE_WHERE + """
        AND d.publication_id=p.publication_id)
    AND """ + NO_PENDING_TASK_REVIEW + """
- ORDER BY """ + QUEUE_ORDER + """ LIMIT :batch_size
+ ORDER BY """ + EXTRACTION_ORDER + """ LIMIT :batch_size
 """
 METADATA_BATCH_SIZE = 200
 METADATA_ENVELOPE_QUERY = Path(__file__).with_name('metadata_extraction.sql').read_text(encoding='utf-8')
@@ -96,7 +95,7 @@ def _metadata_envelope(publications, *, sources=SOURCES, evaluate=False):
                             else 'AND d.publication_id IN (SELECT publication_id FROM candidates)'),
         source_match=('WHERE source.publication_id=p.publication_id AND source.md5=p.evidence_md5' if evaluate
                       else 'WHERE source.publication_id=p.publication_id'),
-        ordering='ORDER BY p.evidence_md5' if evaluate else 'ORDER BY ' + QUEUE_ORDER)
+        ordering='ORDER BY p.evidence_md5' if evaluate else 'ORDER BY ' + EXTRACTION_ORDER)
 
 
 EXTRACTION_BATCH_QUERY = _metadata_envelope(PUBLICATION_BATCH)
@@ -144,7 +143,7 @@ class MetadataProcessingStore:
             required.update(library_upstream_metadata={'md5', 'payload_json'},
                             document_cleanup_queue={'md5', 'scope', 'status'})
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261106_0069", operation="Metadata processing")
+                                 minimum_revision="20261207_0071", operation="Metadata processing")
             for name, key in (('catalog_documents', ['md5']), ('catalog_publications', ['publication_id'])):
                 if inspector.get_pk_constraint(name, schema=self.schema)['constrained_columns'] != key:
                     raise RuntimeError(f'Metadata processing requires the {name} primary key {key}')
@@ -198,16 +197,9 @@ class MetadataProcessingStore:
             publications.append(cast(MetadataPublication, publication))
         return publications
 
-    def extraction_ceiling(self):
-        with self.engine.connect() as conn:
-            # Include allocated positions even if their transaction has not committed.
-            return conn.execute(text('SELECT CASE WHEN is_called THEN last_value ELSE last_value-1 END FROM catalog_metadata_review_order_seq')).scalar_one()
-
-    def extraction_batch(self, should_stop, *, after_id=0, after_order=0, after_title=0, after_author=0, queue_ceiling, batch_size=METADATA_BATCH_SIZE) -> list[MetadataPublication]:
-        integer(after_order, 'after_order', minimum=0)
-        integer(queue_ceiling, 'queue_ceiling')
+    def extraction_batch(self, should_stop, *, after_id=0, after_title=0, after_author=0, batch_size=METADATA_BATCH_SIZE) -> list[MetadataPublication]:
         rows = self._batch(EXTRACTION_BATCH_QUERY, should_stop, after_id=after_id, batch_size=batch_size,
-            parameters={'after_order': after_order, 'after_title': after_title, 'after_author': after_author, 'queue_ceiling': queue_ceiling})
+            parameters={'after_title': after_title, 'after_author': after_author})
         return self._publications(rows, should_stop)
 
     def evaluation_batch(self, should_stop, *, languages, after_md5='', batch_size=METADATA_BATCH_SIZE) -> tuple[list[MetadataPublication], list[dict]]:

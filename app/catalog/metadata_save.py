@@ -137,11 +137,12 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
     evaluation = _evaluation(evaluation)
     incoming = decompose_metadata(deepcopy(schema_org))
     incoming['subjects'] = unmanaged_subjects(incoming['subjects'])
-    reassess = evaluation is None and saved['publication']['metadata_present']
     locked = saved['publication']['metadata_review_order'] == -1
+    if evaluation is None and (locked or saved['publication']['metadata_present']):
+        raise CatalogConflict('Extraction requires unprotected publication metadata to be absent')
     if locked and evaluation is not None:
         incoming = deepcopy(saved['source']['metadata_record'])
-    merged, plan = _merge(saved, incoming, reset_evaluation=evaluation is None and not reassess)
+    merged, plan = _merge(saved, incoming, reset_evaluation=evaluation is None)
     merged = _projected_record(merged)
     path = saved['source']['classification_path']
     validation = {}
@@ -166,7 +167,6 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
                                if credit_signature(row) in prior]
     return {
         'snapshot': saved, 'md5': document_md5(source['md5']),
-        'reassess': reassess,
         'actor': nonblank(actor, 'actor'), 'method': nonblank(method, 'method'),
         'task_review_actors': METADATA_TASK_ACTORS,
         'schema_org': schema_org, 'expected': comparable_record(merged), 'plan': plan,

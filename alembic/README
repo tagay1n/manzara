@@ -8,10 +8,10 @@ Catalog administration full-text indexes
 ---------------------------------------
 20261011_0063 descends from the frozen baseline and adds GIN expression indexes
 for titles, editions, raw/confirmed names, collections, and classification text.
-The expressions use the explicit simple text-search configuration. They match
-Yaruq Admin's per-column full-text predicates; existing trigram indexes remain
-available for literal contains and PostgreSQL regex matching. This migration
-adds no generated columns and changes no publication/document contents.
+The expressions use the explicit simple text-search configuration. The indexes
+on current search fields support Yaruq Admin's per-column full-text predicates.
+Trigram indexes support literal contains and PostgreSQL regex matching. This
+migration adds no generated columns and changes no publication/document contents.
 
 Use the separately configured Alembic workflow described in the database-tools
 section of ../docs/operations.md. Review the new migration, then apply it before
@@ -41,6 +41,25 @@ to 20261008_0062; baseline rollback remains unavailable. SQL can be reviewed
 without applying it using the selected private configuration:
 
     PYTHONPATH=. .venv/bin/alembic upgrade 20261008_0062:20261011_0063 --sql
+
+Unused publication search indexes
+---------------------------------
+20261207_0070 drops the publication description trigram index and both edition
+search indexes. Yaruq Admin displays description and edition in publication
+details. Its search filters use other fields. The transactional drop reclaims
+the index storage without rewriting publication rows. The migration waits at
+most five seconds to acquire each lock, and the drop briefly locks the
+publications table. Retry through Alembic if lock acquisition times out.
+
+Check that the deployed revision is 20261106_0069 before applying this cleanup
+alone. Upgrading from an earlier revision also runs the intervening migrations.
+Inspect the deployed revision and the absence of the three named indexes after
+applying. A downgrade rebuilds the indexes, needs disk space for the builds
+and WAL, and blocks writes to publications while the indexes build.
+
+Review the cleanup SQL without connecting to PostgreSQL:
+
+    PYTHONPATH=. .venv/bin/alembic upgrade 20261106_0069:20261207_0070 --sql
 
 File-level library privacy
 --------------------------

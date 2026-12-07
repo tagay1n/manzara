@@ -147,7 +147,7 @@ class Processor:
     def finish(self, publication, outcome, *, source=None, model=None, proposals=None, error=None):
         record = {'publication_id': publication['publication_id'], 'outcome': outcome}
         if self.mode == 'extract':
-            record['operation'] = 'reassess' if publication['metadata_present'] else 'extract'
+            record['operation'] = 'extract'
         if source:
             record['md5'] = source['md5']
         if model:
@@ -314,8 +314,7 @@ class Processor:
                 for prior in publication['sources']:
                     self.checkpoints.clear(self.flow, prior['checkpoint_id'])
                 if self.mode == 'extract':
-                    category = ('review_unchanged' if schema == source['schema_org'] else 'review_changed') if publication['metadata_present'] else 'initial_extracted'
-                    self.progress.counters[category] += 1
+                    self.progress.counters['initial_extracted'] += 1
                 self.finish(publication, 'review_required' if proposals else 'succeeded', source=source,
                             model=result.model_name, proposals=proposals)
                 return
@@ -397,10 +396,7 @@ def _discovery_read(processor, read):
 
 def _process_batches(processor, skipped, discovery):
     after_id = 0
-    after_order = 0
     after_title = after_author = 0
-    ceiling = (_discovery_read(processor, processor.store.extraction_ceiling)
-               if processor.mode == 'extract' else None)
     after_md5 = ''
     processed_publications = set()
     limit = processor.context.options.limit
@@ -414,8 +410,8 @@ def _process_batches(processor, skipped, discovery):
         batch_options = {'batch_size': min(remaining, METADATA_BATCH_SIZE)}
         if processor.mode == 'extract':
             batch = _discovery_read(processor, lambda: processor.store.extraction_batch(
-                processor.stopped, after_id=after_id, after_order=after_order,
-                after_title=after_title, after_author=after_author, queue_ceiling=ceiling, **batch_options))
+                processor.stopped, after_id=after_id,
+                after_title=after_title, after_author=after_author, **batch_options))
         else:
             batch, processor.known = _discovery_read(processor, lambda: processor.store.evaluation_batch(
                 processor.stopped, languages=processor.config['sup_langs']['tt']['codes'],
@@ -427,7 +423,6 @@ def _process_batches(processor, skipped, discovery):
         # Advance even when every item is deferred locally, so a run cannot cycle on one batch.
         after_id = batch[-1]['publication_id']
         if processor.mode == 'extract':
-            after_order = batch[-1]['metadata_review_order']
             after_title = int(bool(str(batch[-1]['name'] or '').strip(' ')))
             after_author = int(any(c['role'] == 'author' for c in batch[-1]['sources'][0]['metadata_record']['credits']))
         if processor.mode == 'evaluate':
@@ -487,7 +482,7 @@ def _process_queue(processor, skipped, discovery):
             return
         completed_after = processor.progress.counters['succeeded'] + processor.progress.counters['review_required']
         if completed_after > completed_before:
-            processor.log('Metadata extraction: queue pass complete; starting the next review rotation')
+            processor.log('Metadata extraction: queue pass complete; checking for publications without metadata')
             continue
         processor.log(f'Metadata extraction: no runnable publications; checking again in {idle_poll}s')
         processor.context.progress({'phase': 'waiting for metadata candidates',

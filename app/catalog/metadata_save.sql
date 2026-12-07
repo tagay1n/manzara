@@ -53,7 +53,7 @@ BEGIN
     IF evaluation IS NULL AND (old_publication->>'metadata_review_order')::bigint=-1 THEN
         RAISE EXCEPTION USING ERRCODE='MZ001', MESSAGE='Publication metadata is admin-validated';
     END IF;
-    IF evaluation IS NULL AND NOT (request->>'reassess')::boolean AND (old_publication->>'metadata_present')::boolean THEN
+    IF evaluation IS NULL AND (old_publication->>'metadata_present')::boolean THEN
         RAISE EXCEPTION USING ERRCODE='MZ001', MESSAGE='Publication already has metadata; extraction only fills missing metadata';
     END IF;
     IF evaluation IS NOT NULL AND NOT (old_publication->>'metadata_present')::boolean THEN
@@ -225,12 +225,11 @@ BEGIN
             WHERE md5=document_key;
     END IF;
     INSERT INTO catalog_evidence(md5,record_kind,record_key,source,payload)
-        VALUES(document_key,'publication',publication_key::text,actor_name,request->'schema_org');
-    IF (request->>'reassess')::boolean THEN
-        INSERT INTO catalog_evidence(md5,record_kind,record_key,source,payload)
-            VALUES(document_key,'publication',publication_key::text,actor_name || '.reassessment',
-                jsonb_build_object('method',request->>'method','fields',plan->'relations'));
-    END IF;
+        VALUES(document_key,'publication',publication_key::text,actor_name,request->'schema_org')
+        ON CONFLICT (record_key) WHERE record_kind='publication'
+            AND source IN ('library.metadata_extract', 'library.metadata_extract.reassessment')
+        DO UPDATE SET md5=excluded.md5, source=excluded.source,
+            payload=excluded.payload, created_at=excluded.created_at;
     UPDATE catalog_publications SET
         work_type=desired->'scalars'->>'work_type', name=desired->'scalars'->>'name',
         description=desired->'scalars'->>'description', edition=desired->'scalars'->>'edition',
@@ -239,10 +238,10 @@ BEGIN
         has_metadata=true,metadata_present=true,
         metadata_review_order=CASE WHEN evaluation IS NULL THEN nextval('catalog_metadata_review_order_seq') ELSE metadata_review_order END,revision=revision+1,updated_at=clock_timestamp()
         WHERE publication_id=publication_key RETURNING to_jsonb(catalog_publications) INTO new_publication;
-    IF evaluation IS NULL AND NOT (request->>'reassess')::boolean THEN
+    IF evaluation IS NULL THEN
         UPDATE catalog_documents SET meta_extraction_method=request->>'method',revision=revision+1,updated_at=clock_timestamp()
             WHERE md5=document_key;
-    ELSIF evaluation IS NOT NULL THEN
+    ELSE
         old_publication := new_publication;
         IF (old_publication->>'metadata_review_order')::bigint=-1 THEN
             classification_key := (old_publication->>'classification_id')::bigint;
