@@ -17,6 +17,8 @@ from app.document_cleanup_contracts import (
     CLEANUP_EXECUTION_PHASES,
     CLEANUP_PHASE_DATABASE,
     CLEANUP_PHASE_YANDEX,
+    CLEANUP_PHASE_STORAGE,
+    PRESERVED_DOCUMENT_REASONS,
 )
 from app.document_cleanup_paths import cleanup_source_path, source_path
 from app.document_operation_lock import document_operation
@@ -103,19 +105,22 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
                 if expected is None:
                     if current is None:
                         raise CatalogConflict("Cleanup document is missing before execution; inspect the plan")
-                    if source_path(current['ya_path']) != source_path(item['source_path']):
+                    if (source_path(current['ya_path']) if current['ya_path'] else '') != cleanup_source_path(item):
                         raise CatalogConflict("Cleanup source path changed; inspect the plan")
                     planning = self.list_documents_for_planning(conn=conn, md5s=[item['md5']])[0]
                     for key in ('publication_id', 'document_revision', 'publication_revision', 'source_revision'):
                         if evidence.get(key) is not None and evidence[key] != planning[key]:
                             raise CatalogConflict(f"Cleanup reviewed {key} changed; refresh the plan/review")
                     evidence['execution_document'] = {key: current[key] for key in
-                        ('publication_id', 'document_revision', 'source_revision')}
+                        ('publication_id', 'document_revision', 'source_revision', 'primary_storage_revision', 'document_url', 'primary_storage_size')}
                 elif current and any(current[key] != expected[key] for key in
-                                     ('publication_id', 'document_revision', 'source_revision')):
+                                     expected):
                     raise CatalogConflict("Cleanup catalog facts changed after execution began; inspect the plan")
                 elif current is None and item['phase'] != CLEANUP_PHASE_DATABASE:
                     raise CatalogConflict("Cleanup document disappeared before the database phase")
+                if current is not None:
+                    for key in ('primary_storage_revision', 'document_url', 'primary_storage_size'):
+                        evidence['execution_document'].setdefault(key, current[key])
                 if item['reason'] == 'duplicate_isbn':
                     review_id = integer(evidence.get('review_id'), 'review_id')
                     review = conn.execute(text("SELECT status,keep_md5s_json,candidates_json FROM library_isbn_duplicate_reviews WHERE review_id=:id"),
@@ -124,7 +129,10 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
                         raise CatalogConflict("ISBN cleanup requires a current decided review excluding this file")
                     if item['md5'] not in {candidate['md5'] for candidate in review['candidates_json']}:
                         raise CatalogConflict("ISBN cleanup file is outside the decided review")
-            phase = CLEANUP_PHASE_YANDEX if item['phase'] == 'planned' else item['phase']
+            initial_phase = (CLEANUP_PHASE_STORAGE if item['scope'] == 'document'
+                             and not item['source_path'] and item['reason'] not in PRESERVED_DOCUMENT_REASONS
+                             else CLEANUP_PHASE_YANDEX)
+            phase = initial_phase if item['phase'] == 'planned' else item['phase']
             if phase not in CLEANUP_EXECUTION_PHASES:
                 raise CatalogConflict(f"Unknown cleanup phase {phase}; inspect the plan")
             claimed = dict(conn.execute(text("""UPDATE document_cleanup_queue SET status='running',
@@ -155,13 +163,17 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
                 {"cleanup_id": cleanup_id, "phase": phase},
             )
 
+    def cleanup_document_snapshot(self, md5):
+        with self.engine.connect() as conn:
+            return self.catalog._snapshot(conn, md5)
+
     def validate_cleanup_document(self, item: Mapping[str, Any]) -> None:
         """Revalidate the saved file facts before removing managed derivatives."""
         with self.engine.connect() as conn:
             current = self.catalog._snapshot(conn, item['md5'])
         expected = item['evidence_json']['execution_document']
         if current is None or any(current[key] != expected[key] for key in
-                                  ('publication_id', 'document_revision', 'source_revision')):
+                                  expected):
             raise CatalogConflict('Cleanup file facts changed before storage cleanup; inspect the plan')
 
     def mark_cleanup_completed(self, cleanup_id: int) -> None:

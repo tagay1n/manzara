@@ -22,7 +22,8 @@ def resource_meta(yadisk: Any, path: str):
 
 
 def cleanup_source_meta(yadisk: Any, item):
-    return _resource_meta(yadisk, cleanup_source_path(item))
+    path = cleanup_source_path(item)
+    return _resource_meta(yadisk, path) if path else None
 
 
 def _resource_meta(yadisk: Any, path: str):

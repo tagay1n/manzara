@@ -28,7 +28,7 @@ _DOCUMENTS = """
            y.source_path AS ya_path, y.resource_id AS ya_resource_id,
            y.public_url AS ya_public_url, y.public_key AS ya_public_key,
            y.revision AS source_revision, y.size AS source_size,
-           s.locator AS document_url, s.size AS primary_storage_size,
+           s.locator AS document_url, s.revision AS primary_storage_revision, s.size AS primary_storage_size,
            s.etag AS primary_storage_etag, s.verified_at AS primary_storage_verified_at,
            state.verified_source_mime
     FROM catalog_documents d
@@ -258,7 +258,7 @@ class DocumentSyncStore:
         self._lock_publication_topology(conn)
         before = self._lock(conn, md5)
         current = self._snapshot(conn, md5)
-        if current and (expected is None or any(current[key] != expected[key] for key in _SNAPSHOT_FIELDS)):
+        if current and (expected is None or any(current[key] != value for key, value in expected.items())):
             raise CatalogConflict(f"Document {md5} changed before cleanup; inspect the plan")
         conn.execute(text("DELETE FROM library_upstream_metadata WHERE md5=:md5"), {"md5": md5})
         if not before:

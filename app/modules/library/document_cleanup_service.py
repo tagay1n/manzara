@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Mapping
 
-from app.document_cleanup_paths import cleanup_target_path
+from app.document_cleanup_contracts import PRESERVED_DOCUMENT_REASONS
+from app.document_cleanup_paths import cleanup_target_path, document_cleanup_target
 from app.document_operation_lock import DocumentOperationBusy
 from app.modules.library.document_cleanup import (
     build_isbn_cleanup_decisions,
@@ -27,7 +28,7 @@ def prepare_document_cleanup(
     documents = repository.list_documents_for_planning()
     counters = {
         "scanned": 0,
-        "skipped_missing_source": 0,
+        "skipped_invalid_md5": 0,
         "plans_created": 0,
         "plans_reused": 0,
         "plans_suppressed": 0,
@@ -56,9 +57,9 @@ def prepare_document_cleanup(
         counters["scanned"] += 1
         md5 = str(document.get("md5") or "").strip().lower()
         source_path = str(document.get("ya_path") or "").strip()
-        if not md5 or not source_path:
-            counters["skipped_missing_source"] += 1
-            log(f"cleanup skipped md5={md5} reason=missing_source_path")
+        if not md5:
+            counters["skipped_invalid_md5"] += 1
+            log(f"cleanup skipped md5={md5} reason=invalid_md5")
             continue
         by_md5[md5] = dict(document)
         reasons = cleanup_reasons(
@@ -70,16 +71,16 @@ def prepare_document_cleanup(
             reason = reasons[0]
             payload = {
                 "scope": "document",
-                "action": "move",
+                "action": "move" if source_path or reason in PRESERVED_DOCUMENT_REASONS else "delete",
                 "reason": reason,
                 "md5": md5,
                 "source_resource_id": document.get("ya_resource_id") or None,
                 "source_path": source_path,
-                "target_path": cleanup_target_path(
+                "target_path": document_cleanup_target(
                     filtered_out_path,
                     reason=reason,
                     source_root_path=source_root_path,
-                    source_path=source_path,
+                    source=source_path, md5=md5, mime_type=document.get("mime_type"),
                 ),
                 "evidence": {"reasons": reasons, **{key: document.get(key) for key in
                     ("publication_id", "document_revision", "publication_revision", "source_revision")}},
@@ -208,11 +209,11 @@ def _queue_review_decision(repository, conn, review_id, keep_md5s, expected_snap
                 "md5": md5,
                 "source_resource_id": candidate.get("source_resource_id"),
                 "source_path": source_path,
-                "target_path": cleanup_target_path(
+                "target_path": document_cleanup_target(
                     filtered_out_path,
                     reason="duplicate_isbn",
                     source_root_path=source_root_path,
-                    source_path=source_path,
+                    source=source_path, md5=md5, mime_type=candidate.get("mime_type"),
                 ),
                 "evidence": {
                     "isbn": decision["isbn"],

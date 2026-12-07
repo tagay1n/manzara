@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from contextlib import ExitStack
 from pathlib import PurePosixPath
 from typing import Any, Iterable, Mapping
@@ -16,6 +17,7 @@ from app.document_cleanup_contracts import (
     CLEANUP_PHASE_DATABASE,
     CLEANUP_PHASE_STORAGE,
     CLEANUP_PHASE_YANDEX,
+    PRESERVED_DOCUMENT_REASONS,
 )
 from app.document_cleanup_paths import (
     cleanup_source_path,
@@ -36,6 +38,10 @@ from app.document_resources import (
 )
 from app.document_storage import (
     DocumentStorageSettings,
+    download_cached_primary_document,
+    find_valid_cache_file,
+    normalized_extension,
+    verify_primary_document_object,
     load_document_storage_settings,
     remove_cached_document,
 )
@@ -164,13 +170,58 @@ def _apply_remote_cleanup(item: Mapping[str, Any], *, yadisk: Any) -> None:
         verify_resource(resource_meta(yadisk, canonical), md5=item['md5'])
 
 
+def _verify_archive(item, *, yadisk, expected_size=None):
+    if expected_size is None:
+        expected_size = item['evidence_json'].get('execution_document', {}).get('primary_storage_size')
+    meta = resource_meta(yadisk, item['target_path'])
+    # An S3 restoration has a new resource ID, so only verify content identity.
+    verify_resource(meta, md5=item['md5'])
+    if expected_size is not None and resource_value(meta, 'size') != expected_size:
+        raise RuntimeError('Yandex archive size differs from the primary document')
+
+
+def _preserve_document(item, *, repository, yadisk, primary_s3, settings, context, operation_connection):
+    target = resource_meta(yadisk, item['target_path'])
+    if target is not None:
+        _verify_archive(item, yadisk=yadisk)
+        if cleanup_source_meta(yadisk, item) is not None:
+            raise RuntimeError('Cleanup source and archive both exist; inspect the plan')
+        context.log(f"cleanup archive reused cleanup_id={item['cleanup_id']}")
+        return 'reused'
+    if cleanup_source_meta(yadisk, item) is not None:
+        _apply_remote_cleanup(item, yadisk=yadisk)
+        _verify_archive(item, yadisk=yadisk)
+        return 'moved'
+    row = repository.cleanup_document_snapshot(item['md5'])
+    if row is None:
+        raise RuntimeError('No document remains from which to restore the missing archive')
+    repository.validate_cleanup_document(item)
+    location = verify_primary_document_object(settings=settings, s3=primary_s3,
+        document_url=row['document_url'], expected_size=row['primary_storage_size'])
+    size = int(primary_s3.head_object(Bucket=location[0], Key=location[1])['ContentLength'])
+    settings.cache_path.mkdir(parents=True, exist_ok=True)
+    if (find_valid_cache_file(settings.cache_path, item['md5']) is None
+            and shutil.disk_usage(settings.cache_path).free < size + 1024**3):
+        raise RuntimeError('Insufficient local space to archive document; need file size plus 1 GiB')
+    local = download_cached_primary_document(settings=settings, s3=primary_s3,
+        document_url=row['document_url'], expected_md5=item['md5'], expected_size=size,
+        extension=normalized_extension(location[1], row['mime_type']))
+    _ensure_yandex_directory(yadisk, str(PurePosixPath(item['target_path']).parent))
+    repository.validate_cleanup_document(item)
+    check_document_operation(operation_connection)
+    yadisk.upload(str(local), item['target_path'], overwrite=False)
+    _verify_archive(item, yadisk=yadisk, expected_size=size)
+    context.log(f"cleanup archive uploaded cleanup_id={item['cleanup_id']}")
+    return 'uploaded'
+
+
 def _apply_cleanup(item: Mapping[str, Any], *, repository: MonocorpusSyncRepository, yadisk: Any,
-                   primary_s3: Any, settings: DocumentStorageSettings, context: RunContext) -> tuple[int, str]:
+                   primary_s3: Any, settings: DocumentStorageSettings, context: RunContext, counters=None) -> tuple[int, str]:
     try:
         with repository.cleanup_operation(item['cleanup_id']) as conn:
             return _apply_cleanup_owned(item, repository=repository, yadisk=yadisk,
                                         primary_s3=primary_s3, settings=settings, context=context,
-                                        operation_connection=conn)
+                                        operation_connection=conn, counters=counters)
     except DocumentOperationBusy as exc:
         context.log(f"cleanup deferred cleanup_id={item['cleanup_id']} error={exc}")
         return 0, 'deferred'
@@ -183,7 +234,7 @@ def _apply_cleanup(item: Mapping[str, Any], *, repository: MonocorpusSyncReposit
 
 def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncRepository, yadisk: Any,
                          primary_s3: Any, settings: DocumentStorageSettings, context: RunContext,
-                         operation_connection) -> tuple[int, str]:
+                         operation_connection, counters=None) -> tuple[int, str]:
     cleanup_id = integer(item['cleanup_id'], 'cleanup_id')
     removed = 0
     try:
@@ -193,14 +244,24 @@ def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncR
             return 0, 'canceled'
         item = claimed
         context.log(f"cleanup start cleanup_id={cleanup_id} md5={item['md5']} phase={item['phase']}")
-        # Recheck completed remote work on resume, without repeating it.
+        preserve = item['scope'] == 'document' and item['reason'] in PRESERVED_DOCUMENT_REASONS
         if item['phase'] == CLEANUP_PHASE_YANDEX:
-            if item['action'] == 'move' and cleanup_source_meta(yadisk, item) is None and resource_meta(yadisk, item['target_path']) is None:
-                repository.mark_cleanup_canceled(cleanup_id, 'Cleanup source and target are both missing')
-                context.log(f'cleanup canceled cleanup_id={cleanup_id} reason=source and target missing')
-                return 0, 'canceled'
             check_document_operation(operation_connection)
-            _apply_remote_cleanup(item, yadisk=yadisk)
+            if preserve:
+                outcome = _preserve_document(item, repository=repository, yadisk=yadisk,
+                    primary_s3=primary_s3, settings=settings, context=context,
+                    operation_connection=operation_connection)
+                if counters is not None and outcome in {'uploaded', 'reused'}:
+                    counters[f'archives_{outcome}'] += 1
+            elif item['scope'] == 'document' and cleanup_source_meta(yadisk, item) is None:
+                target = resource_meta(yadisk, item['target_path']) if item.get('target_path') else None
+                if target is not None:
+                    verify_resource(target, md5=item['md5'], resource_id=item.get('source_resource_id'))
+            else:
+                if item['action'] == 'move' and cleanup_source_meta(yadisk, item) is None and resource_meta(yadisk, item['target_path']) is None:
+                    repository.mark_cleanup_canceled(cleanup_id, 'Cleanup source and target are both missing')
+                    return 0, 'canceled'
+                _apply_remote_cleanup(item, yadisk=yadisk)
             if item['scope'] == 'document':
                 repository.mark_cleanup_phase(cleanup_id, CLEANUP_PHASE_STORAGE)
                 item['phase'] = CLEANUP_PHASE_STORAGE
@@ -208,12 +269,17 @@ def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncR
             if cleanup_source_meta(yadisk, item) is not None:
                 raise RuntimeError('Cleanup source reappeared after the remote phase; inspect the plan')
             if item['action'] == 'move':
-                verify_resource(resource_meta(yadisk, item['target_path']), md5=item['md5'],
-                                resource_id=item.get('source_resource_id'))
+                target = resource_meta(yadisk, item['target_path'])
+                if preserve:
+                    _verify_archive(item, yadisk=yadisk)
+                elif item['scope'] != 'document' or target is not None:
+                    verify_resource(target, md5=item['md5'], resource_id=item.get('source_resource_id'))
         if item['scope'] == 'document':
             if item['phase'] == CLEANUP_PHASE_STORAGE:
                 repository.validate_cleanup_document(item)
             # Database-phase retries also purge history left by earlier cleanup.
+            if preserve:
+                _verify_archive(item, yadisk=yadisk)
             check_document_operation(operation_connection)
             removed = _cleanup_managed_storage(item['md5'], primary_s3=primary_s3, settings=settings)
             cache = remove_cached_document(settings.cache_path, item['md5'])
@@ -398,7 +464,7 @@ def run_monocorpus_sync(*, repository: MonocorpusSyncRepository, yadisk: Any, pr
         'corrupted_zero_detected', 'corrupted_plans_created', 'corrupted_plans_reused', 'filtered',
         'cleanups_completed', 'cleanups_canceled', 'cleanups_failed', 'cleanups_deferred', 'objects_removed', 'failed',
         'catalog_planned', 'catalog_applied', 'catalog_pending', 'publications_pending',
-        'empty_publications_removed'), 0)
+        'empty_publications_removed', 'archives_uploaded', 'archives_reused'), 0)
     error = None
     planned = {}
     context.log(f'sync start run_id={context.run_id}')
@@ -411,7 +477,7 @@ def run_monocorpus_sync(*, repository: MonocorpusSyncRepository, yadisk: Any, pr
                 break
             _progress(context, counters, item['source_path'], stage='cleanup', current=number, total=len(items))
             removed, outcome = _apply_cleanup(item, repository=repository, yadisk=yadisk, primary_s3=primary_s3,
-                                             settings=settings, context=context)
+                                             settings=settings, context=context, counters=counters)
             counters['objects_removed'] += removed
             counters[f'cleanups_{outcome}'] += 1
             counters['failed'] += int(outcome in {'failed', 'deferred'})
@@ -434,7 +500,7 @@ def run_monocorpus_sync(*, repository: MonocorpusSyncRepository, yadisk: Any, pr
                 context.log(f'sync empty publication cleanup failed publication_id={publication_id} error={redact(exc)}')
         # Do not rediscover files whose pending or failed cleanup still owns them.
         active = repository.list_active_cleanup()
-        excluded_paths = {cleanup_source_path(item) for item in active}
+        excluded_paths = {cleanup_source_path(item) for item in active if item['source_path']}
         excluded_md5s = {item['md5'] for item in active if item['scope'] == 'document'}
         context.log('sync loading catalog document snapshot')
         existing = repository.list_documents()

@@ -13,6 +13,7 @@ from sqlalchemy import text
 from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
 from app.catalog.contracts import integer
 from app.catalog.isbn import equivalent_isbn_values
+from app.document_cleanup_paths import cleanup_source_path
 from app.document_operation_lock import lock_document_transaction
 from app.operational_state import configured_store
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
@@ -262,6 +263,7 @@ class DocumentCleanupRepository:
             """), parameters).mappings()]
 
     def enqueue_cleanup(self, payload: Mapping[str, Any], *, conn: Any = None) -> tuple[int, bool]:
+        cleanup_source_path({**payload, "evidence_json": payload.get("evidence") or {}})
         values = {
             **dict(payload),
             "evidence_json": json.dumps(
@@ -585,7 +587,7 @@ class DocumentCleanupRepository:
                     if document is None or any(candidate.get(key) != document.get(key) for key in
                         ("publication_id", "document_revision", "publication_revision", "source_revision")):
                         raise ValueError("ISBN candidates changed; rerun cleanup preparation before reviewing")
-                    if candidate.get("source_path") != document["ya_path"]:
+                    if (candidate.get("source_path") or "") != (document["ya_path"] or ""):
                         raise ValueError("ISBN source changed; rerun cleanup preparation")
                 remove = candidate_md5s - set(keep)
                 decided_reviews = conn.execute(

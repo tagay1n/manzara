@@ -4,7 +4,7 @@ Backblaze B2/S3 is primary document/derived storage under `documents.primary_sto
 
 ## Yandex catalog sync
 
-`maintenance.monocorpus_sync` traverses Yandex, discovers catalog files, publishes unrestricted links, and executes guarded cleanup. It never downloads/uploads document bytes.
+`maintenance.monocorpus_sync` traverses Yandex, discovers catalog files, publishes unrestricted links, and executes guarded cleanup. Discovery does not transfer document bytes. Cleanup may download verified primary S3 bytes and upload them to Yandex to preserve non-Tatar or reviewed duplicate-ISBN documents; see [cleanup](cleanup.md).
 
 - New MD5 creates publication/document/source atomically; preserve existing selection/bibliography/protected fields and never widen privacy. Unchanged facts do not advance revisions. Restricted documents persist null public URL/key even when remote/catalog links exist; Sync does not revoke Yandex publication.
 - Match MD5s against one normalized PostgreSQL snapshot; buffer ordinary commands until traversal completes. Virtual choices deduplicate new MD5s without changing membership. Stop/abort discards buffers, then reruns traverse again; cleanup is the persisted exception.

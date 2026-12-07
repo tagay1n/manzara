@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 import re
 
+from app.document_cleanup_contracts import PRESERVED_DOCUMENT_REASONS
+
 
 def source_path(value: str) -> str:
     """Validate an absolute Yandex file/directory path without traversal."""
@@ -35,6 +37,15 @@ def newline_repair_target(value: str) -> str:
 
 def cleanup_source_path(item) -> str:
     """A reviewed filename repair may address its original newline-bearing name."""
+    if item.get('source_path') == '':
+        if (item.get('scope') != 'document' or item.get('source_resource_id') is not None
+                or item.get('action') != ('move' if item.get('reason') in PRESERVED_DOCUMENT_REASONS else 'delete')):
+            raise ValueError('Invalid source-less document cleanup plan')
+        if item.get('action') == 'move':
+            source_path(item.get('target_path'))
+        elif item.get('target_path') is not None:
+            raise ValueError('Source-less deletion cannot have a Yandex target')
+        return ''
     if item.get('reason') != 'filename_newlines':
         return source_path(item.get('source_path'))
     evidence = item.get('evidence_json') or {}
@@ -77,4 +88,21 @@ def cleanup_target_path(
     return str(root / reason_path / relative)
 
 
-__all__ = ["cleanup_source_path", "cleanup_target_path", "newline_repair_target", "source_path"]
+def document_cleanup_target(
+    filtered_out_path: str, *, reason: str, source_root_path: str, source: str,
+    md5: str, mime_type: str | None,
+) -> str | None:
+    """Use a deterministic archive name when no Yandex hierarchy exists."""
+    if not source and reason not in PRESERVED_DOCUMENT_REASONS:
+        return None
+    if not source:
+        from app.document_storage import document_object_key
+        source = source_root_path.rstrip('/') + '/s3_only/' + document_object_key(md5, '', mime_type)
+    return cleanup_target_path(filtered_out_path, reason=reason,
+                               source_root_path=source_root_path, source_path=source)
+
+
+__all__ = [
+    "cleanup_source_path", "cleanup_target_path", "document_cleanup_target",
+    "newline_repair_target", "source_path",
+]

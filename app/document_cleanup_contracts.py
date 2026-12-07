@@ -11,3 +11,6 @@ CLEANUP_ACTIONS_BY_SCOPE = {
     'duplicate_resource': frozenset({'delete'}),
     'source_resource': frozenset({'move'}),
 }
+
+# These decisions retain recoverable bytes outside the active catalog.
+PRESERVED_DOCUMENT_REASONS = frozenset({'non_tatar', 'duplicate_isbn'})
