@@ -38,9 +38,9 @@ class Picker:
                     for command in COMMANDS if command.name.startswith(query)]
         query = self.search.text.casefold()
         if mode == "task":
-            return [(task, f"{task.title} · {task.group}")
+            return [(task, f"{task.name} · {task.group}")
                     for task in self._descriptors()
-                    if query in f"{task.title} {task.task_id} {task.group}".casefold()]
+                    if query in f"{task.name} {task.title} {task.task_id} {task.group}".casefold()]
         if mode == "history":
             return [(run, f"Run {run['run_id']} · {status(run)} · {elapsed(run)} · {run['started_at']}")
                     for run in self._history_rows()

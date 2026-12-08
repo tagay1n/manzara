@@ -5,7 +5,7 @@ Search this file by task ID or concern, for example `rg -n -F 'maintenance.monoc
 | Concern | Owner / guidance |
 | --- | --- |
 | YAML settings/provisioning | `app/runtime_config.py`, `app/settings.py`, `scripts/prepare_workflow_config.py`, `.github/config/`; [configuration](operations.md#runtime-configuration) |
-| CLI composition/interaction | `app/__main__.py`, `app/cli/`; `task_registry.py` composes flow-owned typed registrations and supported options for CLI and scheduled stages; `app/task_runtime/contracts.py` validates options before run creation |
+| CLI composition/interaction | `app/__main__.py`, `app/cli/`; `task_registry.py` composes flow-owned typed registrations, unique short names, and supported options for CLI and scheduled stages; `app/cli/__init__.py` resolves `--task` names to stable IDs and supplies task listing/argcomplete before runtime initialization; `app/task_runtime/contracts.py` validates options before run creation |
 | CLI picker/settings presentation | `app/cli/picker.py`, `app/cli/settings_form.py`; `app/cli/terminal.py` owns interaction/settings, `app/cli/lifecycle.py` owns foreground start/stop/finalization through output drain |
 | CLI selection/command persistence | `app/cli/state.py` owns records in the existing local operational store; [local runtime state](operations.md#local-runtime-state) |
 | CLI saved task defaults | `app/cli/settings.py` owns editable fields and input parsing. `app/task_settings.py` owns task-specific paths, fields and validation. `app/runtime_config.py` owns private-YAML snapshots and atomic writes. [Saved task defaults](operations.md#saved-task-defaults) |

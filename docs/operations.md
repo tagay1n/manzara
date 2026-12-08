@@ -28,6 +28,8 @@ base64 -w 0 < ~/.manzara/private/credentials/maintenance/actions.yaml > ~/.manza
 
 `/settings` saves defaults for the selected idle task in the same private YAML. Candidate limits live under `terminal.task_limits`. An omitted or null entry means unlimited. Complete-inventory tasks require an unlimited setting. `--limit` takes precedence at launch. A successful save applies the selected task's saved defaults to its next run and subsequent launches, replacing its launch limit. Cohort and retry flags stay session-specific and survive saving defaults.
 
+`--task NAME` starts one run automatically using these saved defaults and any launch overrides, then exits with its outcome as described in [launch behavior](../README.md#setup-and-launch). `--list-tasks` lists the available short names. YAML task settings remain keyed by internal task IDs. Launch without `--task` waits for `/run`, even when restoring a remembered selection.
+
 Numeric fields and validation live in [task settings](../app/task_settings.py). Task contracts describe the editable [metadata evidence settings](../app/modules/library/guidance/metadata.md#evidence-settings) and [personality response deadline](personality-normalization.md#response-deadline).
 
 Saving validates inputs and atomically replaces YAML off the UI loop while preserving comments, unrelated values, and file permissions. A failed save keeps the form open and the previous options active. Reopen the form after an external edit to take a fresh snapshot. Cancel discards the form's edits. YAML owns the saved defaults.

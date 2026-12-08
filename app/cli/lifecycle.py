@@ -14,7 +14,7 @@ from app.task_runtime.logging import redact
 
 class ForegroundLifecycle:
     def __init__(self, *, get_runner, get_db, is_closing, output_failure,
-                 say, spawn, drain, signal_completion, emergency_notice, clear_message):
+                 say, spawn, drain, signal_completion, emergency_notice, clear_message, run_finished):
         self.get_runner = get_runner
         self.get_db = get_db
         self.is_closing = is_closing
@@ -25,6 +25,7 @@ class ForegroundLifecycle:
         self._signal_completion = signal_completion
         self._show_emergency_notice = emergency_notice
         self.clear_message = clear_message
+        self.run_finished = run_finished
         self.stopping = False
         self.starting = False
         self.finalizing = False
@@ -55,7 +56,7 @@ class ForegroundLifecycle:
                 await self._say(f"Stopped · {task.title} · start cancelled before execution.")
                 await self._drain()
                 await self._signal_completion({"status": TASK_RUN_STATUS_STOPPED})
-                self._release_foreground()
+                self._release_foreground({"status": TASK_RUN_STATUS_STOPPED})
                 return
             result = await asyncio.to_thread(self.get_runner().start_task, task.task_id, options=options)
             self.foreground_run_id = result["run"]["run_id"]
@@ -69,7 +70,7 @@ class ForegroundLifecycle:
             if self.foreground_run_id is None:
                 await self._drain()
                 await self._signal_completion(None, failure=redact(exc) or type(exc).__name__)
-                self._release_foreground()
+                self._release_foreground(None, failure=redact(exc) or type(exc).__name__)
         finally:
             self.starting = False
 
@@ -119,7 +120,7 @@ class ForegroundLifecycle:
             await self._say(summary_text(run, self.foreground.title, completion=True, failure=failure))
             await self._drain()
         await self._signal_completion(run, failure=failure)
-        self._release_foreground()
+        self._release_foreground(run, failure=failure)
 
     async def finish_without_snapshot(self, read_failure):
         await self._drain()
@@ -134,10 +135,10 @@ class ForegroundLifecycle:
             await self._say(text)
             await self._drain()
         await self._signal_completion(None, failure=failure or read_failure)
-        self._release_foreground()
+        self._release_foreground(None, failure=failure or read_failure)
         self.runtime_error = read_failure
 
-    def _release_foreground(self):
+    def _release_foreground(self, run, *, failure=None):
         self.foreground = None
         self.foreground_run_id = None
         self.foreground_snapshot = None
@@ -146,6 +147,7 @@ class ForegroundLifecycle:
         self.runtime_error = None
         if not self.is_closing():
             self.clear_message()
+        self.run_finished(run, failure=failure)
 
 
     async def poll(self) -> bool | None:

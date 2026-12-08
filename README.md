@@ -12,22 +12,41 @@ python3 -m venv .venv
 .venv/bin/python -m app
 ```
 
-Execution requires a terminal. `--help` needs no configuration. Launch restores the last selected task, including tasks selected without running them. `--task TASK_ID` overrides and updates the selection. YAML `terminal.initial_task` supplies the default when there's no saved registered task. Launch waits for `/run`. [Saved task defaults](docs/operations.md#saved-task-defaults) explains how launch flags and saved settings interact.
+Execution requires a terminal. `--help` and `--list-tasks` need no configuration. Launch without `--task` restores the last selected task, including tasks selected without running them, and waits for `/run`. YAML `terminal.initial_task` supplies the default when there's no saved registered task. `--task NAME` overrides and updates the selection, automatically starts that task after initialization, then exits after worker finalization and output drain. Completed runs, including an empty queue, exit 0; failed/deferred runs or startup failures exit 1; safely stopped runs exit 130. Interactive runs started with `/run` stay open after completion. [Saved task defaults](docs/operations.md#saved-task-defaults) explains how launch flags and saved settings interact.
 
-| Interactive task ID | Contract / controls |
+```bash
+python -m app --list-tasks
+python -m app --task extract_metadata
+python -m app --task extract_metadata --limit 100
+```
+
+| Task name | Contract / controls |
 | --- | --- |
-| `library.normalize_personalities` | [Personality normalization](docs/personality-normalization.md) |
-| `library.extract_non_pdf` | [Documents](app/modules/library/guidance/documents.md#extraction-and-publication); `--per-mime-limit`, repeated `--only-md5`, `--retry-known-failures` |
-| `library.generate_book_previews` | [Previews](app/modules/library/guidance/documents.md#sources-and-previews); repeated `--only-md5`, `--retry-known-failures` |
-| `library.site_export` | [Static export](app/modules/library/guidance/site-export.md); complete inventory |
-| `library.suggest_publisher_merges` | [Publisher proposals](app/modules/library/guidance/publisher-merges.md); complete inventory, subscription-authenticated Codex |
-| `library.collection_detect` | [Collection proposals](app/modules/library/guidance/collections.md); complete inventory, deterministic |
-| `library.metadata_extract` | [Metadata](app/modules/library/guidance/metadata.md); extracts publications without metadata and finishes when no runnable work remains; admin-validated metadata is protected; limit counts publications |
-| `maintenance.monocorpus_meta_evaluate` | [Metadata](app/modules/library/guidance/metadata.md); pending file inclusion/classification, one SQL query per batch of up to 200 files; limit counts files |
+| `normalize_personalities` | [Personality normalization](docs/personality-normalization.md) |
+| `extract_non_pdf` | [Documents](app/modules/library/guidance/documents.md#extraction-and-publication); `--per-mime-limit`, repeated `--only-md5`, `--retry-known-failures` |
+| `book_previews` | [Previews](app/modules/library/guidance/documents.md#sources-and-previews); repeated `--only-md5`, `--retry-known-failures` |
+| `export_library` | [Static export](app/modules/library/guidance/site-export.md); complete inventory |
+| `cluster_publishers` | [Publisher proposals](app/modules/library/guidance/publisher-merges.md); complete inventory, subscription-authenticated Codex |
+| `find_collections` | [Collection proposals](app/modules/library/guidance/collections.md); complete inventory, deterministic |
+| `extract_metadata` | [Metadata](app/modules/library/guidance/metadata.md); extracts publications without metadata and finishes when no runnable work remains; admin-validated metadata is protected; limit counts publications |
+| `evaluate_metadata` | [Metadata](app/modules/library/guidance/metadata.md); pending file inclusion/classification, one SQL query per batch of up to 200 files; limit counts files |
+
+Task names are also shown in `/task`. Internal task IDs remain unchanged for saved YAML settings, history, checkpoints, and scheduled runners; `--task` also accepts those IDs.
+
+For Bash (4.2+) or Zsh, enable [argcomplete](https://kislyuk.github.io/argcomplete/) in the current shell after installing requirements:
+
+```bash
+source .venv/bin/activate
+eval "$(activate-global-python-argcomplete --dest=-)"
+# Bash: override any previously loaded Python completion rule.
+complete -o default -o bashdefault -F _python_argcomplete_global python python3
+```
+
+For Zsh, initialize its completion system first with `autoload -Uz compinit && compinit` and omit the Bash-only `complete` command. Then type `python -m app --task extract_` and press Tab to complete task names. Shell completion and task listing read only code registrations; they do not load private YAML, initialize runtime stores, apply migrations, or start tasks. Repeat the activation in each new shell where completion is wanted. If adding the hook to `.bashrc`, place the explicit `complete` registration after it and after other completion setup; activate the project virtual environment before completing CLI arguments.
 
 Complete-inventory tasks reject candidate limits. Publisher and collection tasks generate proposals; review/apply commands are unavailable.
 
-Unlimited Extract metadata checks again from the start after a pass with a successful save or review proposal. A pass without either ends the task and returns the CLI to idle; it does not wait for new documents or deferred retries to become eligible. Temporary rate limits during processing retain shared cooldowns and resume automatically; a per-item retry budget defers that publication while others continue. A positive candidate limit and evaluation retain a single pass.
+Unlimited Extract metadata checks again from the start after a pass with a successful save or review proposal. A pass without either ends the task; it does not wait for new documents or deferred retries to become eligible. The CLI returns to idle for interactive runs or exits for `--task` runs. Temporary rate limits during processing retain shared cooldowns and resume automatically; a per-item retry budget defers that publication while others continue. A positive candidate limit and evaluation retain a single pass.
 
 Daily cleanup preparation and Yandex Sync use `python scripts/run_daily_maintenance.py`. Backblaze transfer uses its separate GitHub workflow. Neither is an interactive task. See [scheduled operations](docs/operations.md#scheduled-sync-and-cleanup) and [cleanup review commands](docs/document-cleanup.md).
 

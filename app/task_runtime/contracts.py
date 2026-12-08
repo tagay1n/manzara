@@ -71,6 +71,7 @@ class TaskRegistration:
     """Code-owned metadata and a handler resolved by the composition boundary."""
 
     task_id: str
+    name: str
     title: str
     group: str
     group_id: str
@@ -86,6 +87,7 @@ class TaskRegistration:
 @dataclass(frozen=True)
 class TaskDescriptor:
     task_id: str
+    name: str
     title: str
     group: str
     group_id: str

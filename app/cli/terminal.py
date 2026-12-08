@@ -59,7 +59,7 @@ from app.runtime_states import TASK_RUN_ACTIVE_STATUSES, TASK_RUN_STATUS_STARTIN
 from app.settings import load_settings
 from app.task_runtime.contracts import RunOptions, validate_task_options
 from app.task_runtime.logging import redact
-from app.task_runtime.reporting import COMPLETION_BELL_INTERVAL_SECONDS, completion_bell_count
+from app.task_runtime.reporting import COMPLETION_BELL_INTERVAL_SECONDS, completion_bell_count, run_outcome
 from app.task_runtime.session import SessionLock
 from app.tasks import TaskRunner
 
@@ -82,6 +82,7 @@ class Terminal:
         self.ready = False
         self.startup_finished = False
         self.closing = False
+        self.exit_code = 1 if arguments.task is not None else 0
         self.output = TerminalOutput()
         self.display = TerminalDisplay.from_pty(
             sys.stdout, term=get_term_environment_variable(),
@@ -93,6 +94,7 @@ class Terminal:
             say=self._say, spawn=self._spawn, drain=self._drain,
             signal_completion=self._signal_completion, emergency_notice=self._show_emergency_notice,
             clear_message=self._clear_message,
+            run_finished=self._run_finished,
         )
         self._consumer_finished = False
         self._terminal_attributes = None
@@ -521,6 +523,13 @@ class Terminal:
             self.lifecycle.stopping = True
         self._spawn(self._stop_for_exit())
 
+    def _run_finished(self, run, *, failure=None):
+        if self.arguments.task is None:
+            return
+        outcome = run_outcome(run, failure=failure)
+        self.exit_code = 0 if outcome == "completed" else (130 if outcome == "stopped" else 1)
+        self._request_exit()
+
     async def _stop_for_exit(self):
         if self.runner:
             try:
@@ -651,14 +660,22 @@ class Terminal:
             self._spawn(self._persist_cli_state("selection", {"task_id": self.selected_id}))
             if changed:
                 self._spawn(self._persist_cli_state("commands", {"entries": list(self._command_history)}))
-            self.ready = True
             self.message = ""
-            await self._say(f"Manzara · {self.task.title} selected. /task to change, /settings to edit, /run to start.")
+            if self.arguments.task is None:
+                await self._say(f"Manzara · {self.task.title} selected. /task to change, /settings to edit, /run to start.")
+            self.ready = True
             if self.closing:
                 await asyncio.to_thread(self.runner.request_shutdown)
+            elif self.arguments.task is not None:
+                await self._start("")
         except Exception as exc:
-            self.message = "Startup failed: " + redact(exc) + " · /quit to exit"
+            self.ready = False
+            self.message = "Startup failed: " + redact(exc)
+            if self.arguments.task is None:
+                self.message += " · /quit to exit"
             await self._say(self.message)
+            if self.arguments.task is not None:
+                self._request_exit()
         finally:
             self.startup_finished = True
 
@@ -723,4 +740,4 @@ class Terminal:
                                 for signum, handler in previous_handlers.items():
                                     loop.remove_signal_handler(signum)
                                     signal.signal(signum, handler)
-        return 1 if self.output.failure or not self.ready else 0
+        return 1 if self.output.failure or not self.ready else self.exit_code

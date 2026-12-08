@@ -14,7 +14,7 @@ def collection_task_definitions() -> list[TaskRegistration]:
     """Return registrations for Python task handlers."""
     return [
         TaskRegistration(
-            task_id=COLLECTION_DETECT_TASK_ID, title="Discover collections",
+            task_id=COLLECTION_DETECT_TASK_ID, name="find_collections", title="Find collections",
             group="Library", group_id=COLLECTIONS_PANEL_ID,
             handler_module="app.modules.library.runtime.run_collection_detect",
             supported_options=frozenset(),

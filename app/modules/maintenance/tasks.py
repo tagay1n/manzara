@@ -13,19 +13,19 @@ def maintenance_task_definitions() -> list[TaskRegistration]:
     """Return registrations for Python task handlers."""
     return [
         TaskRegistration(
-            task_id=MAINTENANCE_MONOCORPUS_SYNC_TASK_ID, title="Sync",
+            task_id=MAINTENANCE_MONOCORPUS_SYNC_TASK_ID, name="sync", title="Sync",
             group="Maintenance", group_id="maintenance",
             handler_module="app.modules.maintenance.runtime.sync_monocorpus",
             supported_options=frozenset(), interactive=False,
         ),
         TaskRegistration(
-            task_id=MAINTENANCE_DOCUMENT_S3_SYNC_TASK_ID, title="Upload to Backblaze S3",
+            task_id=MAINTENANCE_DOCUMENT_S3_SYNC_TASK_ID, name="upload_s3", title="Upload to Backblaze S3",
             group="Maintenance", group_id="maintenance",
             handler_module="app.modules.maintenance.runtime.sync_documents_s3",
             supported_options=frozenset(), interactive=False,
         ),
         TaskRegistration(
-            task_id=MONOCORPUS_META_EVALUATE_TASK_ID, title="Evaluate metadata",
+            task_id=MONOCORPUS_META_EVALUATE_TASK_ID, name="evaluate_metadata", title="Evaluate metadata",
             group="Maintenance", group_id="metadata",
             handler_module="app.modules.library.runtime.run_meta_evaluate",
         ),

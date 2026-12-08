@@ -19,6 +19,8 @@ Interactive startup migration application was reviewed through source inspection
 Pending CLI acceptance covers:
 
 - Idle launch, task/options selection, command/history pickers, settings validation, narrow-terminal resizing, and command recall. Saved task defaults need acceptance for YAML preservation, external-edit/write failures, cancel/save behavior, and restart restoration.
+- Automatic `--task` startup after initialization, saved defaults/launch overrides, empty and productive completion with exit 0, failure/deferral with exit 1, safe stop with exit 130, and final output drain before exit. Launch without `--task` must remain idle until `/run`.
+- Short task-name resolution to stable IDs, task-list/picker agreement, and Bash/Zsh Tab completion (including `--task=NAME`). Listing, help, and shell completion must remain independent of private YAML and runtime/database initialization.
 - Exclusive foreground ownership through finalization/output drain; history preserves that identity.
 - Redacted scrollback, responsive input, honest progress/provider waits, and invalidation after runtime-read failure.
 - Safe stop/restart, quit, repeated Ctrl-C exit 130, terminal restoration, and interrupted-run recovery.
