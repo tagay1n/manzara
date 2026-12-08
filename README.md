@@ -22,12 +22,12 @@ Execution requires a terminal. `--help` needs no configuration. Launch restores 
 | `library.site_export` | [Static export](app/modules/library/guidance/site-export.md); complete inventory |
 | `library.suggest_publisher_merges` | [Publisher proposals](app/modules/library/guidance/publisher-merges.md); complete inventory, subscription-authenticated Codex |
 | `library.collection_detect` | [Collection proposals](app/modules/library/guidance/collections.md); complete inventory, deterministic |
-| `library.metadata_extract` | [Metadata](app/modules/library/guidance/metadata.md); extracts publications without metadata and polls for new candidates when unlimited; admin-validated metadata is protected; limit counts publications |
+| `library.metadata_extract` | [Metadata](app/modules/library/guidance/metadata.md); extracts publications without metadata and finishes when no runnable work remains; admin-validated metadata is protected; limit counts publications |
 | `maintenance.monocorpus_meta_evaluate` | [Metadata](app/modules/library/guidance/metadata.md); pending file inclusion/classification, one SQL query per batch of up to 200 files; limit counts files |
 
 Complete-inventory tasks reject candidate limits. Publisher and collection tasks generate proposals; review/apply commands are unavailable.
 
-Unlimited Extract metadata keeps checking for publications without metadata until `/stop`, a fatal error, or confirmed global Gemini exhaustion. Temporary rate limits retain shared cooldowns and resume automatically; a per-item retry budget defers that publication while others continue. An idle queue is checked again after YAML `metadata.idle_poll_seconds`. A positive candidate limit retains a single bounded pass. Evaluation remains a single pass.
+Unlimited Extract metadata checks again from the start after a pass with a successful save or review proposal. A pass without either ends the task and returns the CLI to idle; it does not wait for new documents or deferred retries to become eligible. Temporary rate limits during processing retain shared cooldowns and resume automatically; a per-item retry budget defers that publication while others continue. A positive candidate limit and evaluation retain a single pass.
 
 Daily cleanup preparation and Yandex Sync use `python scripts/run_daily_maintenance.py`. Backblaze transfer uses its separate GitHub workflow. Neither is an interactive task. See [scheduled operations](docs/operations.md#scheduled-sync-and-cleanup) and [cleanup review commands](docs/document-cleanup.md).
 

@@ -469,27 +469,21 @@ def _process_batches(processor, skipped, discovery):
 
 
 def _process_queue(processor, skipped, discovery):
-    continuous = processor.mode == 'extract' and processor.context.options.limit is None
-    idle_poll = (required_integer(processor.config, 'metadata', 'idle_poll_seconds')
-                 if continuous else None)
+    recheck = processor.mode == 'extract' and processor.context.options.limit is None
     while not processor.stopped():
         discovery['inventory_exhausted'] = False
         completed_before = processor.progress.counters['succeeded'] + processor.progress.counters['review_required']
         _process_batches(processor, skipped, discovery)
         if discovery['inventory_exhausted']:
             discovery['passes_completed'] += 1
-        if not continuous or processor.stopped():
+        if not recheck or processor.stopped():
             return
         completed_after = processor.progress.counters['succeeded'] + processor.progress.counters['review_required']
         if completed_after > completed_before:
             processor.log('Metadata extraction: queue pass complete; checking for publications without metadata')
             continue
-        processor.log(f'Metadata extraction: no runnable publications; checking again in {idle_poll}s')
-        processor.context.progress({'phase': 'waiting for metadata candidates',
-            'current': processor.progress.current, 'scanned': discovery['scanned'],
-            'passes_completed': discovery['passes_completed']}, force=True)
-        if processor.context.stop_event.wait(idle_poll):
-            return
+        processor.log('Metadata extraction: no runnable publications; finishing task')
+        return
 
 
 def execute(context, *, mode):
