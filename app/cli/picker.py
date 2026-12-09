@@ -8,6 +8,7 @@ from prompt_toolkit.widgets import TextArea
 
 from app.cli.commands import COMMANDS
 from app.cli.presentation import elapsed, status
+from app.cli.styles import outcome_style
 from app.task_runtime.logging import redact
 
 
@@ -59,7 +60,7 @@ class Picker:
         items = self.items()
         if items:
             title += f" · {min(self.index, len(items) - 1) + 1} of {len(items)}"
-        return [("", title)]
+        return [("class:heading", title)]
 
     def _text(self):
         items = self.items()
@@ -67,12 +68,20 @@ class Picker:
             return [("class:disabled", "No matches")]
         self.index = min(self.index, len(items) - 1)
         rows = []
-        for index, (_, label) in enumerate(items):
+        for index, (item, label) in enumerate(items):
             if index:
                 rows.append(("", "\n"))
             if index == self.index:
                 # Keep the selected row visible at viewport edges.
                 rows.append(("[SetCursorPosition]", ""))
             style = "class:selected" if index == self.index else ""
-            rows.append((style, f"{'›' if index == self.index else ' '} {redact(label)}"))
+            marker = "›" if index == self.index else " "
+            if self._mode() == "history":
+                rows.extend([
+                    (style, f"{marker} Run {item['run_id']} · "),
+                    (style + " " + outcome_style(status(item)), redact(status(item))),
+                    (style, f" · {elapsed(item)} · {redact(item['started_at'])}"),
+                ])
+            else:
+                rows.append((style, f"{marker} {redact(label)}"))
         return rows

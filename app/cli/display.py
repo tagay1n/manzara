@@ -10,6 +10,7 @@ from prompt_toolkit.application import Application
 from prompt_toolkit.output.vt100 import Vt100_Output
 
 from app.cli.output import OutputFailure
+from app.cli.styles import transcript_fragments
 from app.runtime_config import config_integer
 from app.task_runtime.logging import redact
 
@@ -159,8 +160,7 @@ class InlineApplication(Application):
         try:
             if self.is_running:
                 self.renderer.erase()
-            self.output.write(text)
-            self.output.flush()
+            self.print_text(transcript_fragments(text))
             if self.is_running:
                 self._request_absolute_cursor_position()
                 self._redraw()

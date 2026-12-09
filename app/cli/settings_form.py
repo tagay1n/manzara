@@ -42,13 +42,13 @@ class SettingsForm:
                 HSplit([Label(field.label), control]) if self._columns() < 55
                 else VSplit([Label(field.label, width=29), control], padding=2)))
         self._body = HSplit([
-            Label(f"Settings · {task.title}"),
+            Label(f"Settings · {task.title}", style="class:heading"),
             Label("Saved defaults · apply to future runs and survive restarts"),
             Window(FormattedTextControl(lambda: [("class:disabled", "Config: " + redact(str(config_path)))]),
                    height=Dimension(min=1, max=2), wrap_lines=True),
             *rows,
             Window(FormattedTextControl(self._hint), height=Dimension(min=1, max=3), wrap_lines=True),
-            ConditionalContainer(Window(FormattedTextControl(lambda: [("class:warning", self.error)]),
+            ConditionalContainer(Window(FormattedTextControl(lambda: [("class:error", redact(self.error))]),
                                         height=Dimension(min=1, max=3), wrap_lines=True),
                                  filter=Condition(lambda: bool(self.error))),
             VSplit([self.save_button, self.cancel_button] if self.fields else [self.cancel_button], padding=2),

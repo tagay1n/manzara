@@ -22,7 +22,6 @@ from prompt_toolkit.layout.containers import (
 from prompt_toolkit.layout.controls import FormattedTextControl
 from prompt_toolkit.layout.dimension import Dimension
 from prompt_toolkit.output import ColorDepth
-from prompt_toolkit.styles import Style
 from prompt_toolkit.utils import (
     get_bell_environment_variable,
     get_term_environment_variable,
@@ -43,6 +42,7 @@ from app.cli.presentation import (
 from app.cli.state import CLIStateStore, append_command
 from app.cli.settings import configured_task_limit, launch_options
 from app.cli.settings_form import SettingsForm
+from app.cli.styles import CLI_STYLE
 from app.task_settings import configured_task_options
 from app.db import Database
 from app.gemini_config import load_gemini_keys, load_required_gemini_model_pool
@@ -135,8 +135,7 @@ class Terminal:
             output=self.display,
             layout=self.layout, key_bindings=self._keys(), full_screen=False,
             refresh_interval=0.2, min_redraw_interval=0.05,
-            style=Style.from_dict({"selected": "bold ansicyan", "disabled": "ansibrightblack",
-                                  "warning": "ansiyellow", "activity": "ansigreen", "setting": "bg:ansibrightblack"}),
+            style=CLI_STYLE,
         )
 
     def _clear_message(self):
@@ -193,7 +192,7 @@ class Terminal:
     def _activity_text(self):
         if self.lifecycle.foreground is None:
             title = self.task.title if self.task else "Manzara"
-            return [("", f"  Idle · {redact(title)}")]
+            return [("class:disabled", "  Idle · "), ("class:heading", redact(title))]
         spinner = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[int(time.monotonic() * 5) % 10]
         run = self.lifecycle.foreground_snapshot
         if self.lifecycle.finalizing or (run and run.get("status") not in TASK_RUN_ACTIVE_STATUSES):
@@ -205,17 +204,22 @@ class Terminal:
         else:
             phase = "Running"
         elapsed_text = duration(max(0, int(time.monotonic() - self.lifecycle.foreground_started)))
-        parts = [f"  {spinner} {phase} · {redact(self.lifecycle.foreground.title)}"]
+        phase_style = "class:warning" if phase == "Stopping" else "class:activity"
+        parts = [(phase_style, f"  {spinner} {phase}"),
+                 ("class:heading", redact(self.lifecycle.foreground.title))]
         if self.lifecycle.runtime_error:
-            parts.append("progress unavailable · runtime read failed")
+            parts.append(("class:error", "progress unavailable · runtime read failed"))
         elif run and phase == "Running":
-            parts.append(redact(progress_text(run, self.app.output.get_size().columns)))
-        parts.append(elapsed_text)
+            parts.append(("class:activity", redact(progress_text(run, self.app.output.get_size().columns))))
+        parts.append(("class:disabled", elapsed_text))
         if not self.lifecycle.runtime_error and run:
             wait = provider_wait(run.get("provider_wait") or {})
             if wait:
-                parts.append(redact(wait))
-        return [("class:warning" if self.lifecycle.runtime_error else "class:activity", "  ·  ".join(parts))]
+                parts.append(("class:warning", redact(wait)))
+        fragments = [parts[0]]
+        for part in parts[1:]:
+            fragments.extend([("class:disabled", "  ·  "), part])
+        return fragments
 
     def _hint_text(self):
         if self.mode == "settings":
