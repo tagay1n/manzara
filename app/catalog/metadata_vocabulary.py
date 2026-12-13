@@ -6,6 +6,8 @@ WorkType = Literal[
     "Article", "Book", "CreativeWork", "HowTo", "Legislation", "NewsArticle",
     "Newspaper", "PublicationIssue", "Report", "ScholarlyArticle", "Thesis",
 ]
+HostWorkType = Literal["Newspaper", "Periodical", "Book", "Collection", "CreativeWork"]
+HOST_WORK_TYPES = frozenset(get_args(HostWorkType))
 AccessMode = Literal["auditory", "tactile", "textual", "visual"]
 
 SUPPORTED_TYPES = frozenset(get_args(WorkType))
@@ -21,5 +23,5 @@ SCALARS = {
 RELATIONS = frozenset({*STANDARD_ROLE_PROPERTIES, "publisher", "contributor"})
 FIELDS = frozenset(SCALARS) | RELATIONS | {
     "@context", "inLanguage", "isbn", "about", "genre", "audience", "accessMode",
-    "accessModeSufficient", "isBasedOn",
+    "accessModeSufficient", "isBasedOn", "isPartOf",
 }

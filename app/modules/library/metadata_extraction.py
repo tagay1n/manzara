@@ -32,7 +32,7 @@ from app.modules.library.metadata_prompt import (
 from app.modules.library.metadata_schema import Book
 from app.modules.library.upstream_metadata import sanitize_upstream_metadata
 
-PROMPT_VERSION = "prompt.v14"
+PROMPT_VERSION = "prompt.v15"
 _SUPPORTING_METADATA_FIELDS = (
     "author",
     "contributor",
@@ -48,6 +48,7 @@ _SUPPORTING_METADATA_FIELDS = (
     "audience",
     "suggestedMinAge",
     "isBasedOn",
+    "isPartOf",
 )
 
 

@@ -92,4 +92,6 @@ def compose_export_metadata(publication, md5, lists, *, credits, path: Classific
         'access_modes': lists['access_modes'][md5],
         'sufficient_modes': lists['sufficient_modes'][md5],
         'based_on': lists['references'].get(key),
+        'part_of': ({'@type': publication['host_type'], 'name': publication['host_name']}
+                    if publication['host_type'] is not None else None),
     }, path)

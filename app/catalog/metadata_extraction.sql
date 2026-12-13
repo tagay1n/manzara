@@ -7,6 +7,7 @@ WITH candidates AS MATERIALIZED (
 SELECT p.*, source_batch.sources
 FROM candidates p
 LEFT JOIN catalog_classifications classification ON classification.classification_id=p.classification_id
+LEFT JOIN catalog_publication_hosts host ON host.publication_id=p.publication_id
 LEFT JOIN LATERAL (
     SELECT jsonb_agg(language ORDER BY position) AS value
     FROM catalog_publication_languages WHERE publication_id=p.publication_id
@@ -80,7 +81,9 @@ JOIN LATERAL (
             'audiences', COALESCE(audiences.value, '[]'::jsonb), 'audience_array', p.audience_array,
             'access_modes', COALESCE(access_modes.value, '[]'::jsonb),
             'sufficient_modes', COALESCE(sufficient_modes.value, '[]'::jsonb),
-            'based_on', reference_metadata.value),
+            'based_on', reference_metadata.value,
+            'part_of', CASE WHEN host.publication_id IS NOT NULL
+                THEN jsonb_build_object('@type', host.work_type, 'name', host.name) END),
         'classification_path', CASE WHEN classification.node_id IS NOT NULL
             THEN catalog_path(classification.node_id) END,
         'publication_protections', COALESCE((

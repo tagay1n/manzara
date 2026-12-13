@@ -24,6 +24,7 @@ def _collect_patch_fields(schema_org: dict | str | None) -> list[str]:
         "name",
         "author",
         "publisher",
+        "isPartOf",
         "genre",
         "description",
     ]
@@ -99,6 +100,9 @@ def _normalize_metadata_patch(
     if "publisher" in patchable_fields:
         if publisher := _normalize_publisher(raw_patch.get("publisher")):
             patch["publisher"] = publisher
+
+    if "isPartOf" in patchable_fields and raw_patch.get("isPartOf") is not None:
+        patch["isPartOf"] = raw_patch["isPartOf"]
 
     if "genre" in patchable_fields:
         if genre := _normalize_genre(raw_patch.get("genre")):

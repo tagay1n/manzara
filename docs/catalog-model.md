@@ -10,7 +10,7 @@ Retained schema history starts at `20261008_0062`; forward migrations extend tha
 
 | Object | Responsibility |
 | --- | --- |
-| Publication | Edition/translation/issue; bibliography, languages, identifiers, subjects/audiences, credits, one source-work reference, classification, and primary collection |
+| Publication | Edition/translation/issue, bibliography, languages, identifiers, subjects/audiences, credits, optional host and source-work references, classification, and primary collection |
 | Document | Stable MD5 file identity; library inclusion/evaluation, selection, completeness, restrictions, MIME, accessibility, locations |
 | Entity / name / alias / contribution | People/organizations, observed spellings, identity aliases, contextual credit resolution |
 | Classification | Parent-child taxonomy, stable classification IDs, generated paths/DDC |
@@ -51,8 +51,11 @@ The baseline omits `library_collection_document_features`, `library_metadata_qua
 | `catalog_document_access_modes` | Document + position: accessibility mode |
 | `catalog_sufficient_modes` / `catalog_sufficient_mode_items` | Document + group position, ordered child modes |
 | `catalog_reference_urls` | Reference + position: URL |
+| `catalog_publication_hosts` | One optional containing work per publication, represented by `isPartOf` with its type and title |
 | `catalog_credit_groups` | Publication + role + outer position: group and label |
 | `catalog_contributions` | Stable ID, unique nested group position: observed/resolved credit |
+
+Host titles retain the source script and spelling. They describe where an item appeared, independently of `isBasedOn`, publisher credits and curated collection membership. The catalog protects the host type and name together under `part_of`. A title alone makes no identity claim about another catalog record.
 
 Preserve order, repeated values, empty sufficient-mode groups, and absent versus empty URL lists (`urls_present`). `has_metadata` and `metadata_present` differ. Reference authors belong to `catalog_references`; deletion/publication-key changes cascade. Constraints protect credit slots, proposal membership, states, confirmed targets, ages, self-reference/merge status, URL presence, taxonomy/merge cycles, and shared DDC rules.
 

@@ -187,6 +187,15 @@ BEGIN
                 (value->>'suggestedMinAge')::integer,(value->>'suggestedMaxAge')::integer
             FROM jsonb_array_elements(desired->'audiences') WITH ORDINALITY;
     END IF;
+    IF plan->'relations' ? 'part_of' THEN
+        IF desired->'part_of' = 'null'::jsonb THEN
+            DELETE FROM catalog_publication_hosts WHERE publication_id=publication_key;
+        ELSE
+            INSERT INTO catalog_publication_hosts(publication_id,work_type,name)
+                VALUES(publication_key,desired->'part_of'->>'@type',desired->'part_of'->>'name')
+                ON CONFLICT (publication_id) DO UPDATE SET work_type=excluded.work_type,name=excluded.name;
+        END IF;
+    END IF;
     IF plan->'relations' ? 'based_on' THEN
         DELETE FROM catalog_references WHERE publication_id=publication_key;
         reference := desired->'based_on';

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from app.modules.library.metadata_prompt import BIBLIOGRAPHIC_CREDIT_RULES
+from app.modules.library.metadata_prompt import BIBLIOGRAPHIC_CREDIT_RULES, HOST_WORK_RULES
 
 
 LIBRARY_APPLICABILITY_TASK_TEXT = (
@@ -68,6 +68,7 @@ MISSING_FIELD_REQUESTS = {
     "name": "Please add `name` (document title) or return null.",
     "author": "Please add `author` (schema.org Person/Organization list) or return null.",
     "publisher": "Please add `publisher` (one schema.org Person or Organization) or return null.",
+    "isPartOf": "Please add `isPartOf` only for an evidenced host publication or return null.",
     "genre": "Please normalize `genre` (array) from evidence, or return null if unknown.",
     "description": "Please add `description` (1-3 concise sentences) or return null.",
 }
@@ -97,6 +98,8 @@ def _build_missing_fields_text(missing_fields: list[str]) -> str:
     lines = []
     if "author" in items or "publisher" in items:
         lines.append(BIBLIOGRAPHIC_CREDIT_RULES)
+    if "isPartOf" in items:
+        lines.append(HOST_WORK_RULES)
     lines.append("Missing metadata fields to fill (value or null):")
     for field in items:
         lines.append(f"- {MISSING_FIELD_REQUESTS[field]}")

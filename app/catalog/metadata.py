@@ -63,6 +63,7 @@ def decompose_metadata(source: dict) -> dict:
         "access_modes": items(source.get("accessMode")),
         "sufficient_modes": [item["itemListElement"] for item in items(source.get("accessModeSufficient"))],
         "based_on": deepcopy(source.get("isBasedOn")),
+        "part_of": deepcopy(source.get("isPartOf")),
     }
 
 
@@ -93,4 +94,6 @@ def compose_metadata(record: dict) -> dict:
         result["accessModeSufficient"] = [{"@type": "ItemList", "itemListElement": modes} for modes in record["sufficient_modes"]]
     if record.get("based_on") is not None:
         result["isBasedOn"] = deepcopy(record["based_on"])
+    if record.get("part_of") is not None:
+        result["isPartOf"] = deepcopy(record["part_of"])
     return result

@@ -37,6 +37,7 @@ class NormalizedMetadata(TypedDict):
     access_modes: list[str]
     sufficient_modes: list[list[str]]
     based_on: JSONRecord | None
+    part_of: JSONRecord | None
 
 
 class ClassificationPath(TypedDict):

@@ -16,4 +16,6 @@ Stable member order: `manifest.json`, `documents.jsonl`, `entities.jsonl`, `coll
 
 Documents use `work` for JSON-LD and `file`/`relations`/`facets`/optional `preview` for build data. IDs are opaque namespaced strings; stable MD5/short suffix distinguish paths. Contributor/publisher routes remain role projections of `catalog_entities`; contributor role never changes organization kind. Only confirmed active entities plus confirmed contributions receive canonical names/entity relations; unresolved credits retain observed names. Alias lists contain confirmed aliases and never resolve credits by spelling. At most one collection/classification per document. Latest successful public previews survive failed regeneration.
 
+When known, `work.isPartOf` carries the [host publication](../../../../docs/catalog-model.md#relations-and-constraints) title and type. It creates no entity route or collection membership.
+
 Additive optional fields/ignorable records are compatible; removed fields/semantic changes require a new version. `site_export_bundle.py:verify_export_bundle` verifies an existing bundle without database/storage/site build access.

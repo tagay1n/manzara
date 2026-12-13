@@ -124,6 +124,7 @@ Editable lists are stored in child rows, not inside a master JSON document. Pres
 | `catalog_subjects` / `(publication_id, position)` | Defined term: `name`, `term_code`, `set_name`, `set_url`, `set_is_url`. |
 | `catalog_audiences` / `(publication_id, position)` | `kind`, `audience_type`, `min_age`, `max_age`; ages are nonnegative and minimum cannot exceed maximum. Publication `audience_array` preserves envelope shape. |
 | `catalog_references` / `publication_id` | At most one supporting/source-work record: `work_type`, `name`, `language`, `urls_present`. This is not a foreign key claiming another publication is the same work. |
+| `catalog_publication_hosts` / `publication_id` | Optional `isPartOf` record with a nonblank `name` and `work_type` of `Newspaper`, `Periodical`, `Book`, `Collection` or `CreativeWork`. Deleting the publication cascades to its host record. |
 | `catalog_reference_urls` / `(publication_id, position)` | Reference `url`; requires `urls_present=true`. Empty URLs with presence true and absent URLs with presence false are distinct. |
 | `catalog_reference_authors` / `(publication_id, position)` | Reference-author `kind`, `name`; owned by the reference, not the main publication's credit list. |
 | `catalog_document_access_modes` / `(md5, position)` | `mode`: `auditory`, `tactile`, `textual`, or `visual`. |

@@ -51,7 +51,7 @@ from app.runtime_states import resolve_task_outcome
 from app.s3_transfer import create_s3_client
 from app.task_runtime.logging import format_result_json, redact
 
-EVALUATION_PROMPT_VERSION = 'prompt.v12/bibliographic-credits'
+EVALUATION_PROMPT_VERSION = 'prompt.v13/host-publication'
 FLOWS = {'extract': 'library.metadata_extract.catalog.v1', 'evaluate': 'library.metadata_evaluate.catalog.v1'}
 DISCOVERY_RETRY_DELAYS = (1, 2, 4)
 

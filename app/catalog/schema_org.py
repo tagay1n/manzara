@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 from app.catalog.languages import LEGACY_ZAMANALIF_LANGUAGE_TAGS, ZAMANALIF_LANGUAGE_TAG
 from app.catalog.metadata_vocabulary import (
-    ACCESS_MODES, BOOK_ONLY_FIELDS, FIELDS, PUBLICATION_YEAR_PATTERN, SCHEMA_CONTEXT,
+    ACCESS_MODES, BOOK_ONLY_FIELDS, FIELDS, HOST_WORK_TYPES, PUBLICATION_YEAR_PATTERN, SCHEMA_CONTEXT,
     STANDARD_ROLE_PROPERTIES, SUPPORTED_TYPES,
 )
 
@@ -373,6 +373,20 @@ def metadata_contract_issues(schema_org: Any) -> list[dict[str, str]]:
     publisher = schema_org.get("publisher")
     if publisher is not None:
         issues.extend(_validate_entity(publisher, path="$.publisher", allow_role=False))
+
+    host = schema_org.get("isPartOf")
+    if host is not None and (
+        not isinstance(host, Mapping)
+        or set(host) != {"@type", "name"}
+        or not isinstance(host["@type"], str)
+        or host["@type"] not in HOST_WORK_TYPES
+        or not isinstance(host["name"], str)
+        or not host["name"].strip()
+    ):
+        issues.append(_issue(
+            "host_work_shape", "$.isPartOf",
+            "isPartOf requires a supported host type and a nonblank title",
+        ))
 
     date_published = schema_org.get("datePublished")
     if date_published is not None and (

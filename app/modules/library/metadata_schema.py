@@ -2,10 +2,10 @@
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 from app.catalog.languages import ZAMANALIF_LANGUAGE_TAG
-from app.catalog.metadata_vocabulary import AccessMode, PUBLICATION_YEAR_PATTERN, WorkType
+from app.catalog.metadata_vocabulary import AccessMode, HostWorkType, PUBLICATION_YEAR_PATTERN, WorkType
 
 
 class PersonOrOrganization(BaseModel):
@@ -71,6 +71,23 @@ class AccessModeItemList(BaseModel):
     description: Optional[str] = None
 
 
+class HostWork(BaseModel):
+    """Title of the publication containing this item."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    type: HostWorkType = Field(alias="@type")
+    name: str = Field(min_length=1)
+
+    @field_validator("name")
+    @classmethod
+    def clean_title(cls, value: str) -> str:
+        title = " ".join(value.split())
+        if not title:
+            raise ValueError("Host publication title cannot be blank")
+        return title
+
+
 class CreativeWork(BaseModel):
     """Schema.org CreativeWork reference."""
 
@@ -130,6 +147,7 @@ class Book(BaseModel):
     accessMode: Optional[list[AccessMode]] = None
     accessModeSufficient: Optional[list[AccessModeItemList]] = None
     isBasedOn: Optional[CreativeWork] = None
+    isPartOf: Optional[HostWork] = None
 
 
 class MetadataPatch(Book):

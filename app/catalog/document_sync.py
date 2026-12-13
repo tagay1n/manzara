@@ -85,6 +85,7 @@ class DocumentSyncStore:
         """Inspect the deployed schema before any storage or catalog mutation."""
         required = {
             "catalog_publications": {"publication_id", "has_metadata", "metadata_present", "revision"},
+            "catalog_publication_hosts": {"publication_id", "work_type", "name"},
             "catalog_documents": {"md5", "publication_id", "mime_type", "complete", "restricted", "selected", "inclusion", "revision", "updated_at"},
             "catalog_locations": {"location_id", "md5", "provider", "purpose", "source_path", "resource_id", "public_url", "public_key", "locator", "size", "etag", "verified_at", "revision", "updated_at"},
             "catalog_protections": {"record_kind", "record_key", "field"},
@@ -99,7 +100,7 @@ class DocumentSyncStore:
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             inspector = inspect(conn)
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261012_0067", operation="Sync")
+                                 minimum_revision="20261213_0072", operation="Sync")
             pk = inspector.get_pk_constraint("catalog_documents", schema=self.schema)
             if pk['constrained_columns'] != ['md5']:
                 raise RuntimeError("Sync requires an unambiguous document MD5 primary key")
@@ -115,7 +116,8 @@ class DocumentSyncStore:
                            and item['options'].get('ondelete') == 'CASCADE' for item in foreign_keys):
                     raise RuntimeError(f"Sync requires file-owned cascade for {relation}")
             for relation in ("catalog_publication_languages", "catalog_identifiers", "catalog_subjects",
-                             "catalog_genres", "catalog_audiences", "catalog_credit_groups", "catalog_references"):
+                             "catalog_genres", "catalog_audiences", "catalog_credit_groups", "catalog_references",
+                             "catalog_publication_hosts"):
                 foreign_keys = inspector.get_foreign_keys(relation, schema=self.schema)
                 if not any(item['referred_table'] == 'catalog_publications'
                            and item['constrained_columns'] == ['publication_id']

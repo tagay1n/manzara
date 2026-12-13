@@ -75,6 +75,7 @@ def prepare_evaluation_request(candidate, schema_org, *, workspace, storage, pri
     flat = extract_flat_fields(schema_org)
     payload = _drop_none_values({
         'title': flat['title'], 'author': flat['author'], 'publisher': flat['publisher'],
+        'isPartOf': schema_org.get('isPartOf'),
         'genre': flat['genre'], 'publish_year': flat['publish_year'], 'isbn': flat['isbn'],
         'page_count': schema_org.get('numberOfPages'), 'inLanguage': schema_org.get('inLanguage'),
         'upstream_metadata': sanitize_upstream_metadata(candidate.upstream_metadata),

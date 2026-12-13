@@ -54,6 +54,21 @@ supported by the actual document evidence.
 """.strip()
 
 
+HOST_WORK_RULES = """
+Use `isPartOf` only when the evidence identifies a larger publication containing this
+item. Return one object with `@type` and `name`. Preserve the host title in its original
+script and spelling, separate from the item's own title, issue number, dates and pages.
+Use Newspaper for a newspaper, Periodical for a journal or magazine, Book for a chapter's
+book, Collection for an anthology, or CreativeWork for a clearly named host of unclear type.
+For example, an article explicitly published in «Тормыш» has
+`"isPartOf": {"@type": "Newspaper", "name": "Тормыш"}`.
+An issue can belong to a named periodical. A standalone work has no host. Never use
+the work itself as its own host or infer one from a publisher credit, website, cited
+work, translation source or library grouping. Publisher and author credits require
+independent evidence.
+""".strip()
+
+
 DEFINE_META_PROMPT_BODY = """
 ## 🔒 Rules
 - Only use verifiable information present in the input text.
@@ -64,10 +79,10 @@ DEFINE_META_PROMPT_BODY = """
 - Omit any property that is not found — do not include nulls, placeholders, or default values.
 - Include all supported values for array fields such as ISBNs and authors.
 
-""" + BIBLIOGRAPHIC_CREDIT_RULES + """
+""" + BIBLIOGRAPHIC_CREDIT_RULES + "\n\n" + HOST_WORK_RULES + """
 
 ## 📘 Metadata Format
-Use the `Book` schema where appropriate, but apply a more specific `@type` if a different one fits better. Here are the allowed types and examples:
+Choose the top-level `@type` for the item itself. The host has its own type in `isPartOf`.
 
 ### `@type` Reference:
 | Type                      | `@type`               | Examples                                                   |
@@ -86,6 +101,8 @@ Use the `Book` schema where appropriate, but apply a more specific `@type` if a 
 | Thesis / dissertation     | `Thesis`               | Master's or PhD theses                                     |
 | Newspaper article         | `NewsArticle`          | Daily press                                                |
 | Magazine article          | `Article`              | Journalism and interviews                                  |
+| Complete issue            | `PublicationIssue`     | One issue of a newspaper, magazine or journal               |
+| Newspaper                 | `Newspaper`            | The newspaper as a whole                                   |
 | User manual / how-to      | `HowTo` or `Book`      | Instructions or practical guides                           |
 | Memoir or autobiography   | `Book`                 | Personal recollections\x20\x20\x20\x20\x20\x20\x20\x20\x20
 
@@ -189,6 +206,7 @@ variant. Do not translate or modernize a Latin-script Tatar description into Cyr
 
 __all__ = [
     "BIBLIOGRAPHIC_CREDIT_RULES",
+    "HOST_WORK_RULES",
     "DEFINE_META_PROMPT_PDF_HEADER",
     "DEFINE_META_PROMPT_NON_PDF_HEADER",
     "DEFINE_META_PROMPT_BODY",

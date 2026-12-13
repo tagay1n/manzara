@@ -35,9 +35,11 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
                 FROM {catalog}catalog_documents
             """)]
             publications = {row["publication_id"]: dict(row) for row in rows("""
-                SELECT publication_id, classification_id, has_metadata, metadata_present,
-                       work_type, name, description, edition, date_published, page_count, audience_array
-                FROM {catalog}catalog_publications
+                SELECT p.publication_id, p.classification_id, p.has_metadata, p.metadata_present,
+                       p.work_type, p.name, p.description, p.edition, p.date_published, p.page_count, p.audience_array,
+                       host.work_type AS host_type, host.name AS host_name
+                FROM {catalog}catalog_publications p
+                LEFT JOIN {catalog}catalog_publication_hosts host USING(publication_id)
             """)}
             locations = {(row["md5"], row["provider"], row["purpose"]): dict(row) for row in rows("""
                 SELECT md5, provider, purpose, locator, source_path, public_url, size

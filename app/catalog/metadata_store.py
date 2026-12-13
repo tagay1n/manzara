@@ -6,7 +6,7 @@ from app.catalog.metadata import SCALARS
 
 
 
-RELATIONAL_FIELDS = {"credits", "identifiers", "genres", "subjects", "audiences", "based_on"}
+RELATIONAL_FIELDS = {"credits", "identifiers", "genres", "subjects", "audiences", "based_on", "part_of"}
 
 
 def comparable_credits(credits):
@@ -77,6 +77,8 @@ class MetadataStore:
             sufficient.append(list(conn.execute(select(mode_items.c.mode).where(
                 mode_items.c.md5 == md5, mode_items.c.group_position == position,
             ).order_by(mode_items.c.position)).scalars()))
+        hosts = self.table("publication_hosts")
+        host = conn.execute(select(hosts).where(hosts.c.publication_id == publication_id)).mappings().one_or_none()
         refs = self.table("references")
         ref = conn.execute(select(refs).where(refs.c.publication_id == publication_id)).mappings().first()
         based_on = None
@@ -102,4 +104,5 @@ class MetadataStore:
             "access_modes": list(conn.execute(select(access.c.mode).where(access.c.md5 == md5).order_by(access.c.position)).scalars()),
             "sufficient_modes": sufficient,
             "based_on": based_on,
+            "part_of": {"@type": host["work_type"], "name": host["name"]} if host else None,
         }

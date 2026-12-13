@@ -51,6 +51,7 @@ _REQUIRED = {
     "catalog_sufficient_modes": {"md5", "position"},
     "catalog_sufficient_mode_items": {"md5", "group_position", "position", "mode"},
     "catalog_references": {"publication_id", "work_type", "name", "language", "urls_present"},
+    "catalog_publication_hosts": {"publication_id", "work_type", "name"},
     "catalog_reference_urls": {"publication_id", "position", "url"},
     "catalog_reference_authors": {"publication_id", "position", "kind", "name"},
     "catalog_preview_requests": {"request_id", "md5", "status", "private", "source_page_count"},
@@ -61,12 +62,14 @@ _CANDIDATES = """
     SELECT d.md5,d.publication_id,d.mime_type,d.complete,d.restricted,d.selected,d.inclusion,
            p.has_metadata,p.metadata_present,p.work_type,p.name,p.description,p.edition,
            p.date_published,p.page_count,p.audience_array,p.classification_id,p.collection_id,
+           host.work_type AS host_type,host.name AS host_name,
            s.locator AS document_url,s.size AS primary_storage_size,
            s.verified_at AS primary_storage_verified_at,
            content.locator AS content_url,content.verified_at AS content_verified_at,
            collection.title AS collection_title,collection.include_in_library AS collection_include,
            """ + active_document_cleanup_sql(table_sql="{catalog}document_cleanup_queue") + """ AS has_active_cleanup
     FROM export_documents d JOIN export_publications p USING(publication_id)
+    LEFT JOIN {catalog}catalog_publication_hosts host USING(publication_id)
     LEFT JOIN {catalog}catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
     LEFT JOIN {catalog}catalog_locations content ON content.md5=d.md5 AND content.provider='s3' AND content.purpose='content'
     LEFT JOIN {catalog}catalog_collections collection ON collection.collection_id=p.collection_id
@@ -210,7 +213,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261012_0067", operation="Static Library export")
+                             minimum_revision="20261213_0072", operation="Static Library export")
 
     def load_snapshot(self, *, should_stop=lambda: False, log=lambda _message: None):
         """Read normalized facts and exact identities without any catalog mutation."""

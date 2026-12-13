@@ -8,6 +8,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from app.catalog.metadata_vocabulary import HOST_WORK_TYPES
+
 
 def build_metadata(schema: str) -> MetaData:
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", schema):
@@ -166,6 +168,12 @@ def build_metadata(schema: str) -> MetaData:
               name="fk_catalog_sufficient_mode_group", ondelete="CASCADE", onupdate="CASCADE"),
           CheckConstraint("group_position >= 0 AND position >= 0", name="ck_catalog_sufficient_mode_positions"),
           CheckConstraint("mode IN ('auditory','tactile','textual','visual')", name="ck_catalog_sufficient_mode_value"))
+    hosts = table("publication_hosts", foreign("publication_id", "publications.publication_id", ondelete="CASCADE"),
+                  Column("work_type", Text, nullable=False), Column("name", Text, nullable=False),
+                  PrimaryKeyConstraint("publication_id"),
+                  CheckConstraint("name ~ '[^[:space:]]'", name="ck_catalog_host_title"))
+    hosts.append_constraint(CheckConstraint(hosts.c.work_type.in_(sorted(HOST_WORK_TYPES)),
+                                            name="ck_catalog_host_type"))
     table("references", foreign("publication_id", "publications.publication_id", ondelete="CASCADE"),
           Column("work_type", Text), Column("name", Text), Column("language", Text),
           Column("urls_present", Boolean, nullable=False, server_default="false"), PrimaryKeyConstraint("publication_id"),
