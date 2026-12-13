@@ -2,7 +2,7 @@
 
 ## Backup contract
 
-[nightly-postgres-backup.yml](../.github/workflows/nightly-postgres-backup.yml) runs at 01:27 UTC or manual dispatch. `scripts/backup_postgres_to_b2.py` creates independent custom-format dumps with YAML `backup.postgres_image`, covering `database_schema`, `public`, and `pg_trgm`, without ownership/privileges. Validate via `pg_restore --list`, record SHA-256, upload sequentially with SSE-B2 AES-256, and verify remote size/checksum/encryption.
+[nightly-postgres-backup.yml](../.github/workflows/nightly-postgres-backup.yml) runs at 01:27 UTC or manual dispatch. `scripts/backup_postgres_to_b2.py` creates independent custom-format dumps with YAML `backup.postgres_image`. Each dump includes `database_schema` (`monocorpus` in Actions), `public`, `ingestion`, and the `pg_trgm` extension. Ownership and privileges are excluded. The dump fails if any selected schema or extension is missing. Validate via `pg_restore --list`, record SHA-256, upload sequentially with SSE-B2 AES-256, and verify remote size/checksum/encryption.
 
 | Tier | Object key | Lifecycle |
 | --- | --- | --- |
@@ -31,6 +31,6 @@ docker run --rm --volume=/tmp/manzara-restore.dump:/backup/manzara.dump:ro \
   postgres:18 pg_restore --list /backup/manzara.dump
 ```
 
-Compare SHA-256 with metadata. Restore directly into an empty isolated PostgreSQL database using private libpq service settings and `pg_restore --no-owner --no-privileges`; never production or a precreated baseline. Verify Alembic revision, catalog/checkpoint counts, constraints/indexes, representative reads. Older-than-`20261008_0062` dumps require historical code/reviewed upgrades under [database tools](operations.md#database-tools), never restamping. Worker readiness remains separate.
+Compare SHA-256 with metadata and check the archive listing for the expected schemas. Restore directly into an empty isolated PostgreSQL database using private libpq service settings and `pg_restore --no-owner --no-privileges`; never production or a precreated baseline. Verify Alembic revision, catalog/checkpoint counts, constraints/indexes, representative reads, and representative `ingestion` tables. Older-than-`20261008_0062` dumps require historical code/reviewed upgrades under [database tools](operations.md#database-tools), never restamping. Worker readiness remains separate.
 
 Enable Actions failure notifications, periodically verify recovery points, and update client major before server upgrades beyond PostgreSQL 18. A scheduled/listed archive does not prove successful backup or restore.

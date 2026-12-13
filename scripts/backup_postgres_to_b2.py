@@ -168,6 +168,10 @@ def backup_keys(now: datetime) -> BackupKeys:
     )
 
 
+def _backup_schemas() -> tuple[str, ...]:
+    return tuple(dict.fromkeys((configured_schema("database_schema"), "public", "ingestion")))
+
+
 def postgres_commands(
     workdir: Path,
     *,
@@ -190,8 +194,8 @@ def postgres_commands(
         "--format=custom",
         "--no-owner",
         "--no-privileges",
-        f"--schema={configured_schema("database_schema")}",
-        "--schema=public",
+        "--strict-names",
+        *(f'--schema="{schema}"' for schema in _backup_schemas()),
         "--extension=pg_trgm",
         f"--file={CONTAINER_DUMP_FILE}",
     ]
@@ -302,7 +306,7 @@ def _upload_one(
         "created-at": created_at,
         "git-sha": git_sha or "unknown",
         "format": "pg_dump-custom",
-        "schemas": f"{configured_schema("database_schema")},public",
+        "schemas": ",".join(_backup_schemas()),
     }
     client.upload_file(
         str(dump_path),
