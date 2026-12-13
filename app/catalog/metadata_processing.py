@@ -134,7 +134,7 @@ class MetadataProcessingStore:
                  'contributions', 'names', 'entities', 'identifiers', 'genres', 'subjects', 'audiences',
                  'document_access_modes', 'sufficient_modes', 'sufficient_mode_items', 'references',
                  'reference_urls', 'reference_authors', 'publication_hosts', 'protections', 'proposals',
-                 'evidence', 'classifications', 'classification_nodes')
+                 'classifications', 'classification_nodes')
         with self.engine.begin() as conn:
             conn.execute(text('SET TRANSACTION READ ONLY'))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
@@ -143,7 +143,7 @@ class MetadataProcessingStore:
             required.update(library_upstream_metadata={'md5', 'payload_json'},
                             document_cleanup_queue={'md5', 'scope', 'status'})
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261213_0072", operation="Metadata processing")
+                                 minimum_revision="20261213_0073", operation="Metadata processing")
             for name, key in (('catalog_documents', ['md5']), ('catalog_publications', ['publication_id'])):
                 if inspector.get_pk_constraint(name, schema=self.schema)['constrained_columns'] != key:
                     raise RuntimeError(f'Metadata processing requires the {name} primary key {key}')

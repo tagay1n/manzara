@@ -187,9 +187,6 @@ def build_metadata(schema: str) -> MetaData:
     table("reference_authors", foreign("publication_id", "references.publication_id", ondelete="CASCADE", onupdate="CASCADE",
           constraint_name="fk_catalog_reference_authors_reference"),
           Column("kind", Text), Column("name", Text), Column("position", Integer, nullable=False), PrimaryKeyConstraint("publication_id", "position"))
-    table("evidence", identifier("evidence_id"), Column("md5", Text), Column("record_kind", Text, nullable=False),
-          Column("record_key", Text, nullable=False), Column("source", Text, nullable=False), Column("payload", JSONB, nullable=False),
-          Column("created_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")))
     table("protections", Column("record_kind", Text, primary_key=True), Column("record_key", Text, primary_key=True),
           Column("field", Text, primary_key=True), Column("actor", Text, nullable=False))
     table("proposals", identifier("proposal_id"), Column("kind", Text, nullable=False),

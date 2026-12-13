@@ -233,12 +233,6 @@ BEGIN
         UPDATE catalog_documents SET revision=revision+1,updated_at=clock_timestamp()
             WHERE md5=document_key;
     END IF;
-    INSERT INTO catalog_evidence(md5,record_kind,record_key,source,payload)
-        VALUES(document_key,'publication',publication_key::text,actor_name,request->'schema_org')
-        ON CONFLICT (record_key) WHERE record_kind='publication'
-            AND source IN ('library.metadata_extract', 'library.metadata_extract.reassessment')
-        DO UPDATE SET md5=excluded.md5, source=excluded.source,
-            payload=excluded.payload, created_at=excluded.created_at;
     UPDATE catalog_publications SET
         work_type=desired->'scalars'->>'work_type', name=desired->'scalars'->>'name',
         description=desired->'scalars'->>'description', edition=desired->'scalars'->>'edition',
@@ -290,8 +284,6 @@ BEGIN
                 'inclusion',CASE WHEN (evaluation->>'applicable')::boolean THEN 'included' ELSE 'excluded' END,
                 'classification_id',classification_key,'evaluation_method',request->>'method');
         END IF;
-        INSERT INTO catalog_evidence(md5,record_kind,record_key,source,payload)
-            VALUES(document_key,'document',document_key,actor_name,evaluation);
         validation_key := CASE WHEN decision_retained THEN 'retained' ELSE 'accepted' END;
         IF jsonb_array_length(request->'evaluation_validation'->validation_key)>0
                 AND jsonb_array_length(proposals)=0 THEN

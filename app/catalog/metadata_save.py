@@ -118,7 +118,7 @@ def _evaluation(evaluation):
     if evaluation is None:
         return None
     applicable = boolean(evaluation['applicable'], 'applicable')
-    reason = nonblank(evaluation['reason'], 'evaluation reason')
+    nonblank(evaluation['reason'], 'evaluation reason')
     ddc, path = evaluation['ddc'], evaluation['path']
     if applicable:
         if not isinstance(ddc, str) or not re.fullmatch(r'\d{3}(?:\.\d+)?', ddc):
@@ -127,7 +127,7 @@ def _evaluation(evaluation):
             raise ValueError('Applicable evaluation requires a valid category path')
     elif ddc is not None or path is not None:
         raise ValueError('Excluded evaluation requires null DDC and category path')
-    return {'applicable': applicable, 'reason': reason, 'ddc': ddc, 'path': deepcopy(path)}
+    return {'applicable': applicable, 'ddc': ddc, 'path': deepcopy(path)}
 
 
 def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
@@ -169,7 +169,7 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
         'snapshot': saved, 'md5': document_md5(source['md5']),
         'actor': nonblank(actor, 'actor'), 'method': nonblank(method, 'method'),
         'task_review_actors': METADATA_TASK_ACTORS,
-        'schema_org': schema_org, 'expected': comparable_record(merged), 'plan': plan,
+        'expected': comparable_record(merged), 'plan': plan,
         'expected_classification_path': path, 'evaluation': evaluation, 'evaluation_validation': validation,
     }
 

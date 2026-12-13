@@ -89,7 +89,7 @@ class CatalogRepository(MetadataStore, PersonalityNormalizationStore):
         from sqlalchemy import text
 
         integer(publication_id, 'publication_id')
-        actor = nonblank(actor, 'admin actor')
+        nonblank(actor, 'admin actor')
         with self.engine.begin() as conn:
             conn.execute(text(configured_timeout_sql('lock_timeout', 'lock_timeout_seconds')))
             publication = self._record(conn, 'publication', publication_id, revision=revision)
@@ -113,8 +113,4 @@ class CatalogRepository(MetadataStore, PersonalityNormalizationStore):
                     raise CatalogConflict('Publication metadata does not satisfy the metadata contract')
             if publication['metadata_review_order'] == -1:
                 return publication
-            result = self._update(conn, 'publication', publication_id, publication, {'metadata_review_order': -1})
-            conn.execute(self.table('evidence').insert().values(record_kind='publication',
-                record_key=str(publication_id), source=actor,
-                payload={'operation': 'admin_metadata_validation', 'revision': result['revision']}))
-            return result
+            return self._update(conn, 'publication', publication_id, publication, {'metadata_review_order': -1})

@@ -16,7 +16,7 @@ Retained schema history starts at `20261008_0062`; forward migrations extend tha
 | Classification | Parent-child taxonomy, stable classification IDs, generated paths/DDC |
 | Collection | Grouping and independent publication switch |
 | Preview request / page | Intent, leases, successful generations, selected assets |
-| Evidence / proposal | Source/review snapshots and pending changes |
+| Proposal | Pending changes and their review context |
 
 Sync creates one publication and a pending file per new MD5 (restricted files start excluded) and preserves existing membership; it never infers edition equivalence. Multiple files may share a publication; cleanup deletes the publication and its owned bibliography when its last file is deleted. Sync also removes existing empty publications under the [cleanup contract](../app/modules/maintenance/guidance/cleanup.md). ISBN equality requires review, not automatic grouping. File inclusion never overrides privacy/completeness; unknown privacy fails closed. Publications have no stored inclusion decision: they are included exactly when at least one member file is included.
 
@@ -24,7 +24,7 @@ The file inclusion, derived publication status, and legacy `metadata.lib` adapte
 
 Human confirmation is distinct from active/merged status and AI success. One spelling may belong to multiple identities; linking an alias never resolves all matching mentions. Contributions identify reviewed occurrences. Publisher types derive from publisher mentions, then aliases.
 
-Editable facts live in normalized relations; Schema.org is generated transport. JSONB holds evidence, snapshots, proposals, and manifests. Sparse import evidence plus external backup preserves provenance without duplicating all source payloads. Revision counters remain optimistic concurrency controls; the owner retired per-change audit snapshots and legacy normalization/collection event logs in revision `20261011_0065`.
+Editable facts live in normalized relations; Schema.org is generated transport. JSONB holds proposals, operational checkpoints and manifests. The catalog keeps current extraction and evaluation methods without a separate archive of model responses. Revision counters remain optimistic concurrency controls; the owner retired per-change audit snapshots and legacy normalization/collection event logs in revision `20261011_0065`.
 
 ## Store ownership
 
@@ -36,7 +36,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | Non-PDF | Outputs, unsupported decisions, verified MIME/recipes | Attempts/errors/deferrals |
 | Cleanup | Plans, reviews, phases, cancellation/completion | Counts, run IDs, errors |
 | Previews | Requests, leases, generations/pages | Attempts/errors |
-| Metadata | Normalized facts, reviews, evidence | AI attempts/errors/deferrals/exclusions |
+| Metadata | Normalized facts, methods, protections and reviews | AI attempts/errors/deferrals/exclusions |
 | Publisher / collection | Catalog proposals; publisher response checkpoints | Run/progress; collection features rebuilt in memory |
 
 No fallback or dual-write. Retired physical `document`, `metadata`, `classification`, `normalization_canonicals`, `normalization_aliases`, `library_collections`, and `library_collection_items` are adapter views. They store no duplicate rows; legacy upserts require strict `catalog_upsert` because views have no unique indexes.
@@ -65,7 +65,7 @@ Read projections `catalog_publication_metadata`, `catalog_document_metadata`, `c
 
 ## Mutations and privacy
 
-Schema owners are Alembic frozen SQL and `app/catalog/schema.py`; Python metadata alone is incomplete. Shared commands live in `app/catalog/`. Mutations check source/reviewed revisions and commit domain facts, review evidence, and checkpoints transactionally; stale snapshots raise `CatalogConflict`. Metadata needs publication/document revisions and preserves protected fields and confirmed contributions. Protected publication changes become review proposals; file/privacy/collection conflicts require explicit resolution. No general admin or metadata-proposal review CLI exists. Backend metadata validation permanently sets publication `metadata_review_order=-1`; automatic metadata saves preserve the whole validated bibliography and classification. The nonnegative review-order values remain for compatibility. Extraction selects by metadata presence and excludes admin-validated publications. See the [metadata contract](../app/modules/library/guidance/metadata.md).
+Schema owners are Alembic frozen SQL and `app/catalog/schema.py`; Python metadata alone is incomplete. Shared commands live in `app/catalog/`. Mutations check source/reviewed revisions and commit domain facts, proposals and checkpoints transactionally; stale snapshots raise `CatalogConflict`. Metadata needs publication/document revisions and preserves protected fields and confirmed contributions. Protected publication changes become review proposals; file/privacy/collection conflicts require explicit resolution. No general admin or metadata-proposal review CLI exists. Backend metadata validation permanently sets publication `metadata_review_order=-1`; automatic metadata saves preserve the whole validated bibliography and classification. The nonnegative review-order values remain for compatibility. Extraction selects by metadata presence and excludes admin-validated publications. See the [metadata contract](../app/modules/library/guidance/metadata.md).
 
 Preview leases/claim tokens are durable; expired claims recover and failed regeneration retains prior success. Restricted outputs require private storage/authenticated delivery. Restricted files lose public preview eligibility; old object deletion remains guarded Maintenance work. Public automatic previews and static export follow [document](../app/modules/library/guidance/documents.md) and [bundle](../app/modules/library/guidance/site-export.md) contracts.
 
