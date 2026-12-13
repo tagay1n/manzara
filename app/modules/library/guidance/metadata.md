@@ -53,7 +53,8 @@ The 1–900 second deadline covers generation and the full stream after preparat
 ## Extraction evidence and validation
 
 - The [shared evidence module](../metadata_evidence.py) verifies primary storage before reading extracted text and fills MD5-verified cache misses for visual evidence from primary Backblaze. Evidence preparation leaves storage URLs and remote metadata ZIPs intact.
-- Preserve extraction prompt, Schema.org contract, PDF edge slicing, and normalization. Sanitize database-owned `library_upstream_metadata` in text/visual requests.
+- Preserve the Schema.org contract and PDF edge slicing. Sanitize database-owned `library_upstream_metadata` in text/visual requests.
+- Extraction and evaluation share [credit rules](../metadata_prompt.py). Require evidence of authorship and of responsibility for issuing this edition independently. A host title, affiliation, printing credit or digital source alone establishes neither. Preserve source spellings and scripts and retain the publisher's `Person` or `Organization` type. Extraction omits unsupported credits. Evaluation requests null for unsupported gaps and only fills requested fields.
 - Absent title requires another bibliographic/content signal and valid `inLanguage`. Extraction fills absent publication metadata and requires valid language evidence.
 - Strict JSON-LD validation precedes writes. Genre/audience/classification/role facets are English; descriptions follow `inLanguage`. Never truncate fractional page/age counts.
 - Extraction and evaluation request publisher names without double quotation marks. Both response paths remove `" « » “ ” „ ‟ 「 」 『 』 ＂` throughout the name before validation, collapse whitespace, and trim; empty results are omitted. Existing unknown-value handling is retained. Apostrophes and square brackets remain. The shared publisher-name normalizer owns this repair; other names and prose retain their punctuation.

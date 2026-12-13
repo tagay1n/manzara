@@ -18,7 +18,43 @@ You are an expert in extracting bibliographic metadata using Schema.org in compa
 You are given the **first {n} characters** of the extracted text from a book or document in Markdown format. This may include the title page, legal page, preface, table of contents, or other early parts of the book.
 """
 
-DEFINE_META_PROMPT_BODY="""
+BIBLIOGRAPHIC_CREDIT_RULES = """
+## Bibliographic credits
+- Identify the work and edition being described. Assign each role independently from
+  the supplied evidence for that item. A person or organization can hold several roles
+  when each is supported. A missing publisher is valid.
+- Credit the person or organization responsible for creating the content as author.
+  Editing, translation and illustration alone establish only those specific roles.
+  Never move an uncertain credit into author, publisher or contributor as a fallback.
+- Credit a publisher only when a publication statement, title-page imprint, colophon
+  or equivalent evidence identifies who issued this edition. An imprint can establish
+  this even without the word "publisher". Ignore imprints of cited works or earlier editions.
+- A logo, letterhead, watermark, filename, copyright notice, sponsorship, supervision,
+  affiliation, printing credit or place of printing alone cannot establish publication.
+  A website, archive or project credited only for hosting, digitizing or supplying a
+  copy provides source information only. A periodical title identifies where an article
+  appeared. Never expand it into an editorial office or assume the editors issued it.
+- Preserve names in their original script, historical spelling and abbreviations,
+  including Yanalif. Do not translate names or substitute normalized library names.
+  In publisher names only, remove double quotation marks throughout (" « » “ ” „ ‟ 「 」 『 』 ＂).
+  Preserve apostrophes and square brackets.
+
+Use these examples only to distinguish roles. Return only requested fields and names
+supported by the actual document evidence.
+- A lesson credits a teacher as its author and lists their school as employer.
+  Credit the teacher as author. The school is an affiliation only.
+- For a signed article in «Тормыш», credit the writer as author.
+  The newspaper title alone establishes neither authorship nor publisher.
+- A translation credits Yakub Ibn Nugman as translator and Tanzil.net as source.
+  Neither credit establishes an author or publisher.
+- A title-page imprint naming Татарстан китап нәшрияты identifies it as publisher
+  (Organization). If the only credit is for printing, the publisher is unknown.
+- A ministry that explicitly wrote and issued a report is both author and publisher.
+  An author explicitly self-publishing a book holds both roles as a Person.
+""".strip()
+
+
+DEFINE_META_PROMPT_BODY = """
 ## 🔒 Rules
 - Only use verifiable information present in the input text.
 - If any field is missing or uncertain, do not guess — leave it out.
@@ -26,7 +62,9 @@ DEFINE_META_PROMPT_BODY="""
 - Use UTF-8 characters.
 - Dehyphenate words broken across lines in the extracted output.
 - Omit any property that is not found — do not include nulls, placeholders, or default values.
-- **If multiple values** are present (e.g. several ISBNs or authors), include all explicitly present ones as arrays.
+- Include all supported values for array fields such as ISBNs and authors.
+
+""" + BIBLIOGRAPHIC_CREDIT_RULES + """
 
 ## 📘 Metadata Format
 Use the `Book` schema where appropriate, but apply a more specific `@type` if a different one fits better. Here are the allowed types and examples:
@@ -63,10 +101,8 @@ Use the `Book` schema where appropriate, but apply a more specific `@type` if a 
 - `datePublished`: Return only the four-digit publication year as text: `"YYYY"`.
   If the source gives a month or full date, discard the month and day, e.g.
   `2024-05-17` becomes `"2024"`. Never include month/day information in this field.
-- `publisher`: `"@type": "Organization"` if identified
-  Return the publisher name without any double quotation marks anywhere in it:
-  remove straight quotes, guillemets, curly quotes, corner quotes, and fullwidth quotes
-  (`"`, `« »`, `“ ” „ ‟`, `「 」 『 』`, `＂`). Preserve apostrophes and square brackets.
+- `publisher`: One object with `@type` (Person or Organization) and `name`.
+  Omit the field if the evidence does not establish a publisher.
 - `isbn`: array of ISBN numbers if available
 - `numberOfPages`: If identified
 - `about`: Use schema.org `DefinedTerm` items for auxiliary metadata previously placed in `additionalProperty`
@@ -152,6 +188,7 @@ variant. Do not translate or modernize a Latin-script Tatar description into Cyr
 
 
 __all__ = [
+    "BIBLIOGRAPHIC_CREDIT_RULES",
     "DEFINE_META_PROMPT_PDF_HEADER",
     "DEFINE_META_PROMPT_NON_PDF_HEADER",
     "DEFINE_META_PROMPT_BODY",

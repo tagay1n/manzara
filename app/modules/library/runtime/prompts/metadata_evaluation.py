@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from app.modules.library.metadata_prompt import BIBLIOGRAPHIC_CREDIT_RULES
+
 
 LIBRARY_APPLICABILITY_TASK_TEXT = (
     "You are helping build a high-quality digital library of Tatar-language documents. "
@@ -22,7 +24,7 @@ METADATA_GAP_FILL_RULES_TEXT = (
     "Metadata gap filling rules (apply first): "
     "only use verifiable information from provided evidence; if uncertain do not guess; "
     "do not fabricate metadata; keep UTF-8; "
-    "when multiple values are explicitly present include all as arrays. "
+    "include all supported values for array fields such as ISBNs and authors. "
     "For each requested field, put either extracted/normalized value or null in metadata_patch."
 )
 
@@ -65,11 +67,7 @@ MISSING_FIELD_REQUESTS = {
     "numberOfPages": "Please add `numberOfPages` (integer) or return null.",
     "name": "Please add `name` (document title) or return null.",
     "author": "Please add `author` (schema.org Person/Organization list) or return null.",
-    "publisher": (
-        "Please add `publisher` (schema.org Organization) or return null. "
-        'Remove all double quotation marks anywhere in the publisher name: " « » “ ” „ ‟ 「 」 『 』 ＂. '
-        "Preserve apostrophes and square brackets."
-    ),
+    "publisher": "Please add `publisher` (one schema.org Person or Organization) or return null.",
     "genre": "Please normalize `genre` (array) from evidence, or return null if unknown.",
     "description": "Please add `description` (1-3 concise sentences) or return null.",
 }
@@ -96,7 +94,10 @@ def _build_missing_fields_text(missing_fields: list[str]) -> str:
     items = missing_fields
     if not items:
         return "No metadata gaps are requested in this run; metadata_patch must be null."
-    lines = ["Missing metadata fields to fill (value or null):"]
+    lines = []
+    if "author" in items or "publisher" in items:
+        lines.append(BIBLIOGRAPHIC_CREDIT_RULES)
+    lines.append("Missing metadata fields to fill (value or null):")
     for field in items:
         lines.append(f"- {MISSING_FIELD_REQUESTS[field]}")
     return "\n".join(lines)
@@ -120,7 +121,7 @@ def _build_metadata_patch_shape_text(
     if "author" in fields:
         text += " Use author=[{'@type':'Person'|'Organization','name':...}]."
     if "publisher" in fields:
-        text += " Use publisher={'@type':'Organization','name':...}."
+        text += " Use publisher={'@type':'Person'|'Organization','name':...}."
     if "description" in fields:
         text += (
             " Keep description in the same language and script as inLanguage; "

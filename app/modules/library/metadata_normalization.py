@@ -333,14 +333,17 @@ def _termset_name(value) -> str:
     return str(value or "")
 
 
-def _normalize_publisher(value):
+def _normalize_publisher(value) -> dict[str, str] | None:
     if isinstance(value, dict):
-        name = _clean_text(normalize_publisher_name(value.get("name")), max_len=400)
+        kind = value.get("@type", "Organization")
+        raw_name = value.get("name")
     else:
-        name = _clean_text(normalize_publisher_name(value), max_len=400)
-    if not name:
+        kind = "Organization"
+        raw_name = value
+    if not isinstance(raw_name, str) or kind not in ("Person", "Organization"):
         return None
-    return {"@type": "Organization", "name": name}
+    name = _clean_text(normalize_publisher_name(raw_name), max_len=400)
+    return {"@type": kind, "name": name} if name else None
 
 
 def normalize_publisher_name(value):
