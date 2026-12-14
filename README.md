@@ -29,7 +29,7 @@ python -m app --task extract_metadata --limit 100
 | `cluster_publishers` | [Publisher proposals](app/modules/library/guidance/publisher-merges.md); complete inventory, subscription-authenticated Codex |
 | `find_collections` | [Collection proposals](app/modules/library/guidance/collections.md); complete inventory, deterministic |
 | `extract_metadata` | [Metadata](app/modules/library/guidance/metadata.md); extracts publications without metadata and finishes when no runnable work remains; admin-validated metadata is protected; limit counts publications |
-| `evaluate_metadata` | [Metadata](app/modules/library/guidance/metadata.md); pending file inclusion/classification, one SQL query per batch of up to 200 files; limit counts files |
+| `evaluate_metadata` | [Library selection](app/modules/library/guidance/metadata.md#evaluation-evidence-and-validation) uses extracted and upstream metadata for pending decisions and missing classifications. The limit counts files. |
 
 Task names are also shown in `/task`. Internal task IDs remain unchanged for saved YAML settings, history, checkpoints, and scheduled runners; `--task` also accepts those IDs.
 

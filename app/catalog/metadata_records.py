@@ -69,13 +69,13 @@ class DiscoveredMetadataSource(TypedDict):
     revision: int
     mime_type: str
     selected: bool
-    primary_revision: int
-    source_revision: int | None
-    content_revision: int | None
-    document_url: str
-    primary_storage_size: int
-    content_url: str | None
-    source_path: str | None
+    primary_revision: NotRequired[int]
+    source_revision: NotRequired[int | None]
+    content_revision: NotRequired[int | None]
+    document_url: NotRequired[str]
+    primary_storage_size: NotRequired[int]
+    content_url: NotRequired[str | None]
+    source_path: NotRequired[str | None]
     upstream_metadata: JSONRecord | None
     inclusion: str
     evaluation_method: str | None

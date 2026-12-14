@@ -205,8 +205,6 @@ metadata:
   response_timeout_seconds: 900
   first_pages: 4
   last_pages: 4
-  evaluation_excerpt_chars: 500
-  evaluation_excerpt_parts: 3
   # Evaluate metadata: independent timeout edited in /settings.
   evaluation_response_timeout_seconds: 900
   content_connect_timeout_seconds: 15

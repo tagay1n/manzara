@@ -61,12 +61,12 @@ def _decision(document, protected):
     return changes, {}
 
 
-def _merge(snapshot: MetadataSaveSnapshot, incoming, *, reset_evaluation):
+def _merge_extraction(snapshot: MetadataSaveSnapshot, incoming):
     source = snapshot['source']
     before = source['metadata_record']
     protected = set(source['publication_protections'])
     doc_protected = set(source['document_protections'])
-    decision, decision_proposal = _decision(source, doc_protected) if reset_evaluation else ({}, {})
+    decision, decision_proposal = _decision(source, doc_protected)
     prior = {(row['role'], row['position'], row['nested_position']): row for row in before['credits']}
     for credit in incoming['credits']:
         old = prior.get((credit['role'], credit['position'], credit['nested_position']))
@@ -106,7 +106,10 @@ def _merge(snapshot: MetadataSaveSnapshot, incoming, *, reset_evaluation):
         merged['audience_array'] = incoming['audience_array']
     for field in file_changes - doc_protected:
         merged[field] = incoming[field]
+    prior_ids = {credit_signature(row): row['contribution_id'] for row in before['credits']}
     return merged, {
+        'retained_credits': [prior_ids[credit_signature(row)] for row in merged['credits']
+                             if credit_signature(row) in prior_ids],
         'relations': sorted(changed - protected),
         'languages_changed': 'languages' in scalars and 'languages' not in protected,
         'file_changes': sorted(file_changes - doc_protected),
@@ -135,18 +138,20 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
         raise CatalogConflict('Metadata save snapshot is missing; resume with a fresh batch')
     saved = source['save_snapshot']
     evaluation = _evaluation(evaluation)
-    incoming = decompose_metadata(deepcopy(schema_org))
-    incoming['subjects'] = unmanaged_subjects(incoming['subjects'])
     locked = saved['publication']['metadata_review_order'] == -1
-    if evaluation is None and (locked or saved['publication']['metadata_present']):
-        raise CatalogConflict('Extraction requires unprotected publication metadata to be absent')
-    if locked and evaluation is not None:
-        incoming = deepcopy(saved['source']['metadata_record'])
-    merged, plan = _merge(saved, incoming, reset_evaluation=evaluation is None)
-    merged = _projected_record(merged)
     path = saved['source']['classification_path']
     validation = {}
-    if evaluation is not None:
+    if evaluation is None:
+        if locked or saved['publication']['metadata_present']:
+            raise CatalogConflict('Extraction requires unprotected publication metadata to be absent')
+        incoming = decompose_metadata(deepcopy(schema_org))
+        incoming['subjects'] = unmanaged_subjects(incoming['subjects'])
+        merged, plan = _merge_extraction(saved, incoming)
+        merged = _projected_record(merged)
+        issues = sorted({issue['code'] for issue in metadata_contract_issues(compose_classified_metadata(merged, path))})
+        review_possible = bool(plan['blocked'] or plan['decision_proposal'])
+    else:
+        merged, plan = saved['source']['metadata_record'], None
         # The server resolves taxonomy IDs and decides whether protections retain
         # the old decision. Validate both resulting envelopes before that request.
         accepted = {'ddc': evaluation['ddc'], 'path_en': evaluation['path']} if evaluation['applicable'] and not locked else path
@@ -155,16 +160,10 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
         decision_protected = bool(set(source['publication_protections']) & {'classification_id'}
                                   or set(source['document_protections']) & {'inclusion', 'evaluation_method'})
         issues = validation['accepted']
-        review_possible = bool(plan['blocked']) or decision_protected
-    else:
-        issues = sorted({issue['code'] for issue in metadata_contract_issues(compose_classified_metadata(merged, path))})
-        review_possible = bool(plan['blocked'] or plan['decision_proposal'])
+        review_possible = decision_protected
     if issues and not review_possible:
         raise CatalogConflict('Protected or retained metadata requires review: ' +
                               ', '.join(issues))
-    prior = {credit_signature(row): row['contribution_id'] for row in saved['source']['metadata_record']['credits']}
-    plan['retained_credits'] = [prior[credit_signature(row)] for row in merged['credits']
-                               if credit_signature(row) in prior]
     return {
         'snapshot': saved, 'md5': document_md5(source['md5']),
         'actor': nonblank(actor, 'actor'), 'method': nonblank(method, 'method'),

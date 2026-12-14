@@ -9,7 +9,8 @@ DECLARE
     document_key text := request->>'md5';
     actor_name text := request->>'actor';
     task_review_actors text[] := ARRAY(SELECT jsonb_array_elements_text(request->'task_review_actors'));
-    plan jsonb := request->'plan';
+    -- Only extraction supplies a plan for normalized metadata changes.
+    plan jsonb := NULLIF(request->'plan', 'null'::jsonb);
     desired jsonb := request->'expected';
     evaluation jsonb := NULLIF(request->'evaluation', 'null'::jsonb);
     expected_path jsonb := request->'expected_classification_path';
@@ -22,7 +23,6 @@ DECLARE
     taxonomy_label text;
     validation_key text;
     old_publication jsonb;
-    new_publication jsonb;
     old_document jsonb;
     fresh jsonb;
     metadata_after jsonb;
@@ -233,19 +233,18 @@ BEGIN
         UPDATE catalog_documents SET revision=revision+1,updated_at=clock_timestamp()
             WHERE md5=document_key;
     END IF;
-    UPDATE catalog_publications SET
-        work_type=desired->'scalars'->>'work_type', name=desired->'scalars'->>'name',
-        description=desired->'scalars'->>'description', edition=desired->'scalars'->>'edition',
-        date_published=desired->'scalars'->>'date_published', page_count=(desired->'scalars'->>'page_count')::integer,
-        audience_array=(desired->>'audience_array')::boolean,
-        has_metadata=true,metadata_present=true,
-        metadata_review_order=CASE WHEN evaluation IS NULL THEN nextval('catalog_metadata_review_order_seq') ELSE metadata_review_order END,revision=revision+1,updated_at=clock_timestamp()
-        WHERE publication_id=publication_key RETURNING to_jsonb(catalog_publications) INTO new_publication;
     IF evaluation IS NULL THEN
+        UPDATE catalog_publications SET
+            work_type=desired->'scalars'->>'work_type', name=desired->'scalars'->>'name',
+            description=desired->'scalars'->>'description', edition=desired->'scalars'->>'edition',
+            date_published=desired->'scalars'->>'date_published', page_count=(desired->'scalars'->>'page_count')::integer,
+            audience_array=(desired->>'audience_array')::boolean,
+            has_metadata=true,metadata_present=true,
+            metadata_review_order=nextval('catalog_metadata_review_order_seq'),revision=revision+1,updated_at=clock_timestamp()
+            WHERE publication_id=publication_key;
         UPDATE catalog_documents SET meta_extraction_method=request->>'method',revision=revision+1,updated_at=clock_timestamp()
             WHERE md5=document_key;
     ELSE
-        old_publication := new_publication;
         IF (old_publication->>'metadata_review_order')::bigint=-1 THEN
             classification_key := (old_publication->>'classification_id')::bigint;
         END IF;

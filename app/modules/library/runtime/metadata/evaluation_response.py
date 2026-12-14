@@ -1,116 +1,96 @@
-"""Evaluation response validation and merged JSON-LD contract checks."""
+"""Validate factual evidence and apply the library's ordered selection rules."""
 
-from __future__ import annotations
+from typing import Literal
 
-import json
-from typing import Any
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.gemini_model_pool import GeminiModelResponseError
-from app.catalog.schema_org import (
-    CONTRACT_VERSION,
-    metadata_contract_issues,
-)
-from app.modules.library.metadata_normalization import normalize_publisher_name
+from app.task_runtime.logging import redact
 
-from .evaluation_classification import _normalize_library_classification
-from .evaluation_patch import (
-    _apply_metadata_patch,
-    _normalize_date_published,
-    _normalize_metadata_patch,
-    _sanitize_schema_urls,
-)
-from .evaluation_terms import _sync_auxiliary_terms_in_about
-from .evaluation_text import _clean_text
-from .evaluation_types import Evaluation, EvaluationTask
+from .evaluation_classification import normalize_library_classification
+
+TITLE_OR_DESCRIPTION = {
+    "name", "description", "upstream.title", "upstream.summary",
+    "upstream.integrated_description",
+}
+ISBN_FIELDS = {"isbn", "upstream.isbn"}
 
 
-def _parse_evaluation_response(
-    raw_response: str,
-    *,
-    doc: EvaluationTask,
-    config: dict,
-) -> Evaluation:
-    """Validate one response before it can become an evaluation result."""
-    if not str(raw_response or "").strip():
-        raise GeminiModelResponseError("metadata evaluation response is empty")
+class Evaluation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    purpose: Literal[
+        "legislation", "administration", "independent_work", "independent_learning",
+        "classroom_activity", "ephemera", "unclear", "conflict",
+    ]
+    isbn_status: Literal["absent", "this_work", "other_work", "uncertain"]
+    publication: Literal["complete_issue", "professional_publisher", "neither", "uncertain"]
+    reason: str
+    evidence_fields: list[str]
+    library_ddc: str | None
+    library_path: list[str] | None
+
+    @property
+    def decision(self) -> tuple[str, bool | None]:
+        """Return the controlling rule and inclusion, with None reserved for deferral."""
+        if self.purpose in {"legislation", "administration"}:
+            return self.purpose, False
+        if self.purpose == "conflict":
+            return "conflict", None
+        if self.isbn_status == "this_work":
+            return "isbn", True
+        if self.publication in {"complete_issue", "professional_publisher"}:
+            return self.publication, True
+        if self.purpose in {"independent_work", "independent_learning"}:
+            return self.purpose, True
+        if self.purpose == "unclear" or self.isbn_status == "uncertain" or self.publication == "uncertain":
+            return "insufficient_evidence", None
+        return self.purpose, False
+
+    def report(self) -> dict:
+        rule, applicable = self.decision
+        return {**self.model_dump(mode="json"), "rule": rule, "applicable": applicable}
+
+
+def _validate_evidence(result: Evaluation, metadata: dict) -> None:
+    fields = set(result.evidence_fields)
+    if not fields or fields - metadata.keys():
+        raise GeminiModelResponseError("Cite the supplied metadata fields supporting the decision")
+    if ISBN_FIELDS & metadata.keys():
+        if result.isbn_status == "absent" or not fields & ISBN_FIELDS:
+            raise GeminiModelResponseError("Cite and assess the supplied ISBN")
+    elif result.isbn_status != "absent":
+        raise GeminiModelResponseError("No validated ISBN was supplied")
+
+    if result.publication == "professional_publisher":
+        publisher = metadata.get("publisher") or {}
+        organization = "publisher" in fields and publisher.get("@type") == "Organization"
+        if not organization and not fields & {"upstream.publisher", "upstream.integrated_description"}:
+            raise GeminiModelResponseError("Cite the issuing publisher's organizational credit or imprint")
+    if result.publication == "complete_issue" and not fields & TITLE_OR_DESCRIPTION:
+        raise GeminiModelResponseError("Cite the title or description identifying a whole issue")
+
+    rule, applicable = result.decision
+    if applicable is None or rule in {"isbn", "complete_issue", "professional_publisher"}:
+        return
+    corroborated = "genre" in fields and fields & {"isPartOf", "audience", "author", "editor"}
+    if not (fields & TITLE_OR_DESCRIPTION or "about" in fields or corroborated):
+        raise GeminiModelResponseError("Cite the work's title, description, subject or corroborated genre")
+
+
+def parse_evaluation_response(raw_response: str, *, metadata: dict) -> Evaluation:
     try:
-        decoded = json.loads(raw_response)
-        patch = decoded.get("metadata_patch") if isinstance(decoded, dict) else None
-        publisher = patch.get("publisher") if isinstance(patch, dict) else None
-        if isinstance(publisher, dict) and isinstance(publisher.get("name"), str):
-            publisher["name"] = normalize_publisher_name(publisher["name"]) or ""
-        if isinstance(patch, dict) and "datePublished" in patch:
-            year = _normalize_date_published(patch["datePublished"])
-            if year is None:
-                patch.pop("datePublished")
-            else:
-                patch["datePublished"] = year
-        evaluation = Evaluation.model_validate(decoded)
-    except Exception as exc:  # noqa: BLE001
-        raise GeminiModelResponseError(
-            f"metadata evaluation response is invalid: {exc}"
-        ) from exc
-    evaluation.metadata_patch = _normalize_metadata_patch(
-        evaluation.metadata_patch,
-        doc,
-        config,
-    )
-    normalized_ddc, normalized_path = _normalize_library_classification(
-        evaluation.library_ddc,
-        evaluation.library_path,
-        applicable=evaluation.applicable,
-    )
-    evaluation.library_ddc = normalized_ddc
-    evaluation.library_path = normalized_path
-    evaluation.reason = _clean_text(evaluation.reason, max_len=300)
-    if not evaluation.reason:
-        raise GeminiModelResponseError(
-            "metadata evaluation has no usable decision reason"
+        result = Evaluation.model_validate_json(raw_response)
+    except ValidationError as exc:
+        raise GeminiModelResponseError(f"Invalid metadata evaluation: {exc}") from exc
+    result.reason = " ".join(redact(result.reason).split())
+    if not result.reason or len(result.reason) > 300:
+        raise GeminiModelResponseError("Evaluation needs a reason of 1 to 300 characters")
+    _validate_evidence(result, metadata)
+    if result.decision[1]:
+        result.library_ddc, result.library_path = normalize_library_classification(
+            result.library_ddc, result.library_path,
         )
-    if evaluation.applicable and evaluation.content_status != "sufficient":
-        raise GeminiModelResponseError(
-            "applicable metadata evaluation requires sufficient content evidence"
-        )
-    if evaluation.applicable and (
-        not evaluation.library_ddc or not evaluation.library_path
-    ):
-        raise GeminiModelResponseError(
-            "applicable metadata evaluation has no usable classification"
-        )
-    merged = _schema_after_evaluation(doc.schema_org, evaluation)
-    if issues := metadata_contract_issues(merged):
-        issue_pairs = ", ".join(
-            f"{code}@{path}"
-            for code, path in sorted(
-                {
-                    (str(item.get("code") or "unknown"), str(item.get("path") or "$"))
-                    for item in issues
-                }
-            )
-        )
-        raise GeminiModelResponseError(
-            f"metadata evaluation violates {CONTRACT_VERSION}: {issue_pairs}"
-        )
-    return evaluation
-
-
-def _schema_after_evaluation(
-    existing: dict | str | None,
-    evaluation: Evaluation,
-) -> dict[str, Any]:
-    schema_org = dict(existing) if isinstance(existing, dict) else {}
-    if evaluation.metadata_patch:
-        patch_payload = json.loads(
-            evaluation.metadata_patch.model_dump_json(
-                by_alias=True, exclude_none=True, ensure_ascii=False
-            )
-        )
-        schema_org, _ = _apply_metadata_patch(schema_org, patch_payload)
-    schema_org, _ = _sync_auxiliary_terms_in_about(
-        schema_org=schema_org,
-        applicable=evaluation.applicable,
-        ddc=evaluation.library_ddc,
-        path=evaluation.library_path,
-    )
-    schema_org, _ = _sanitize_schema_urls(schema_org)
-    return schema_org
+    elif result.library_ddc is not None or result.library_path is not None:
+        raise GeminiModelResponseError("Excluded or uncertain evaluation requires null classification")
+    return result

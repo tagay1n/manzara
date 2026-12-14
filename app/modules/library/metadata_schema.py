@@ -148,10 +148,3 @@ class Book(BaseModel):
     accessModeSufficient: Optional[list[AccessModeItemList]] = None
     isBasedOn: Optional[CreativeWork] = None
     isPartOf: Optional[HostWork] = None
-
-
-class MetadataPatch(Book):
-    """Partial schema.org payload used for metadata patching."""
-
-    context: Optional[str] = Field(alias="@context", default=None)
-    type: Optional[str] = Field(alias="@type", default=None)

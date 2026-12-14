@@ -1,56 +1,20 @@
-"""Classification normalization and durable classification lookup."""
-
-from __future__ import annotations
+"""Normalize the taxonomy of an included library work."""
 
 import re
-from typing import Any
 
 from app.catalog.schema_org import is_english_facet
-
-from .evaluation_text import _clean_text
-
-DDC_RE = re.compile(r"^\d{3}(?:\.\d+)?$")
+from app.gemini_model_pool import GeminiModelResponseError
 
 
-def _normalize_library_classification(
-    raw_ddc: Any,
-    raw_path: Any,
-    applicable: bool,
-) -> tuple[str | None, list[str] | None]:
-    if not applicable:
-        return None, None
-
-    ddc = _normalize_ddc(raw_ddc)
-    path = _normalize_classification_path(raw_path)
-    if not ddc or not path:
-        return None, None
+def normalize_library_classification(
+    raw_ddc: str | None, raw_path: list[str] | None,
+) -> tuple[str, list[str]]:
+    ddc = (raw_ddc or "").strip()
+    if len(ddc) > 32 or not re.fullmatch(r"[0-9]{3}(?:\.[0-9]+)?", ddc):
+        raise GeminiModelResponseError("Inclusion requires a valid DDC")
+    path = [" ".join(label.split()) for label in raw_path or []]
+    if not 2 <= len(path) <= 8 or any(
+        not label or len(label) > 180 or not is_english_facet(label) for label in path
+    ):
+        raise GeminiModelResponseError("Inclusion requires a path of 2 to 8 English labels")
     return ddc, path
-
-
-def _normalize_ddc(value: Any) -> str | None:
-    text = _clean_text(value, max_len=32)
-    if not text:
-        return None
-    text = text.replace(" ", "")
-    return text if DDC_RE.fullmatch(text) else None
-
-
-def _normalize_classification_path(value: Any) -> list[str] | None:
-    if isinstance(value, str):
-        values = [v.strip() for v in value.split("->")]
-    elif isinstance(value, list):
-        values = [str(v).strip() for v in value]
-    else:
-        return None
-    cleaned: list[str] = []
-    for item in values:
-        text = _clean_text(item, max_len=180)
-        if not text:
-            continue
-        # Classification labels are expected in English for stable taxonomy keys.
-        if not is_english_facet(text):
-            return None
-        cleaned.append(text)
-    if len(cleaned) < 2 or len(cleaned) > 8:
-        return None
-    return cleaned

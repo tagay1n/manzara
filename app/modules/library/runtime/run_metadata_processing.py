@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from collections import Counter
 from datetime import datetime, timedelta, timezone
-from functools import partial
 
 from sqlalchemy.exc import DBAPIError
 
@@ -36,10 +35,10 @@ from app.modules.library.metadata_extraction import (
     PROMPT_VERSION,
     metadata_quality_issue,
 )
-from app.modules.library.runtime.metadata.processing_request import prepare_processing_request
-from app.modules.library.runtime.metadata.evaluation_response import (
-    _schema_after_evaluation,
+from app.modules.library.runtime.metadata.processing_request import (
+    prepare_evaluation_request, prepare_extraction_request,
 )
+from app.modules.library.runtime.prompts.metadata_evaluation import EVALUATION_PROMPT_VERSION
 from app.postgres_engine import get_postgres_engine, is_transient_postgres_error
 from app.repositories.document_cleanup import DocumentCleanupRepository
 from app.runtime_config import (
@@ -51,7 +50,6 @@ from app.runtime_states import resolve_task_outcome
 from app.s3_transfer import create_s3_client
 from app.task_runtime.logging import format_result_json, redact
 
-EVALUATION_PROMPT_VERSION = 'prompt.v13/host-publication'
 FLOWS = {'extract': 'library.metadata_extract.catalog.v1', 'evaluate': 'library.metadata_evaluate.catalog.v1'}
 DISCOVERY_RETRY_DELAYS = (1, 2, 4)
 
@@ -108,7 +106,7 @@ class Progress:
     def complete(self, outcome, model=None):
         self.current += 1
         self.counters[outcome] += 1
-        if model:
+        if model and outcome in {'succeeded', 'review_required'}:
             self.successes[model] += 1
         self.publish()
 
@@ -144,7 +142,7 @@ class Processor:
         self.checkpoints.record_deferral(**self._checkpoint_args(source),
             retry_after=retry_at.isoformat(), error=redact(error))
 
-    def finish(self, publication, outcome, *, source=None, model=None, proposals=None, error=None):
+    def finish(self, publication, outcome, *, source=None, model=None, proposals=None, error=None, evaluation=None):
         record = {'publication_id': publication['publication_id'], 'outcome': outcome}
         if self.mode == 'extract':
             record['operation'] = 'extract'
@@ -152,6 +150,9 @@ class Processor:
             record['md5'] = source['md5']
         if model:
             record['model'] = model
+        if evaluation is not None:
+            record.update(previous_inclusion=source['inclusion'], previous_method=source['evaluation_method'],
+                          contract=self.version, evaluation=evaluation.report())
         if proposals:
             record['proposal_ids'] = proposals
         if error:
@@ -189,13 +190,14 @@ class Processor:
         if self.stopped():
             return
         if not publication['sources']:
-            self.finish(publication, 'source_deferred', error='No complete, unrestricted evidence file with verified primary storage')
+            self.finish(publication, 'source_deferred', error='No eligible file in the metadata snapshot')
             return
         primary_s3 = None
         completed_before = self.progress.current
         try:
-            primary_s3 = create_s3_client(self.storage.primary, profile="metadata")
-            self._process_sources(publication, self.manager, primary_s3)
+            if self.mode == 'extract':
+                primary_s3 = create_s3_client(self.storage.primary, profile="metadata")
+            self._process_sources(publication, primary_s3)
         except BaseException as exc:
             self.abort = True
             if self.progress.current == completed_before:
@@ -205,34 +207,25 @@ class Processor:
             if primary_s3 is not None:
                 primary_s3.close()
 
-    def _recheck_evaluation(self, publication, source, candidate, prepared, result, prepare, send):
-        if result.value.content_status == 'sufficient':
-            return result
-        if candidate.mime_type in {'application/pdf', 'image/vnd.djvu'}:
-            for supplemental in (False, True):
-                if self.stopped():
-                    return None
-                if prepared.sample and (not supplemental or prepared.sample.is_complete):
-                    continue
-                try:
-                    prepared = prepare(force_visual=True, supplemental=supplemental)
-                except Exception as exc:
-                    self.defer(source, exc)
-                    self.finish(publication, 'source_deferred', source=source, error=exc)
-                    return None
-                if self.stopped():
-                    return None
-                result = send(prepared)
-                if result.value.content_status == 'sufficient':
-                    return result
-            if result.value.content_status == 'cover_only_or_blank':
-                return result
-        error = f'Evaluation needs clearer content evidence: {result.value.reason}'
-        self.defer(source, error)
-        self.finish(publication, 'source_deferred', source=source, error=error)
-        return None
+    def _send(self, publication, source, evidence, *, already_attempted):
+        def request(model, api_key, _lease):
+            self.log(f'Gemini request publication_id={publication["publication_id"]} md5={source["md5"]} model={model}')
+            self.progress.attempt(model)
+            return generate_structured_json(api_key=api_key, model_name=model, contents=evidence.contents,
+                response_schema=evidence.response_schema, files=evidence.files,
+                timeout_seconds=config_integer("gemini", "request", "metadata_timeout_seconds"),
+                response_timeout_seconds=self.metadata_settings['response_timeout_seconds'])
 
-    def _process_sources(self, publication, manager, primary_s3):
+        def failure(model_name, kind, error):
+            self.checkpoints.record_failure(**self._checkpoint_args(source), model_name=model_name,
+                kind=kind, error=redact(error))
+            self.log(f'Model failure md5={source["md5"]} model={model_name} kind={kind} error={error}')
+
+        return run_ordered_model_pool(manager=self.manager, models=self.models, request=request, parse=evidence.parse,
+            record_failure=failure, run_id=self.context.run_id, yield_on_timeout=True,
+            already_attempted=already_attempted)
+
+    def _process_sources(self, publication, primary_s3):
         last_error = None
         terminal = 0
         for source in publication['sources']:
@@ -242,64 +235,49 @@ class Processor:
             if not _can_retry(state, version=self.version, models=self.models):
                 terminal += int(bool(state and state['status'] == 'terminal'))
                 continue
-            candidate = _candidate(source)
             self.log(f'Metadata item start publication_id={publication["publication_id"]} md5={source["md5"]}')
-            prepare = partial(prepare_processing_request, candidate, source, primary_s3,
-                mode=self.mode, workspace=self.workspace, storage=self.storage,
-                settings=self.metadata_settings, known=self.known, log=self.log, config=self.config)
-            try:
-                prepared = prepare()
-            except Exception as exc:
-                if isinstance(exc, CorruptDocumentError):
-                    try:
-                        self._plan_corruption(publication, source, candidate, exc)
-                    except CatalogConflict as conflict:
-                        self.finish(publication, 'checkpoint_raced', source=source, error=conflict)
+            if self.mode == 'evaluate':
+                prepared = prepare_evaluation_request(source, self.known)
+            else:
+                candidate = _candidate(source)
+                try:
+                    prepared = prepare_extraction_request(candidate, primary_s3, workspace=self.workspace,
+                        storage=self.storage, settings=self.metadata_settings)
+                except Exception as exc:
+                    if isinstance(exc, CorruptDocumentError):
+                        try:
+                            self._plan_corruption(publication, source, candidate, exc)
+                        except CatalogConflict as conflict:
+                            self.finish(publication, 'checkpoint_raced', source=source, error=conflict)
+                            return
+                    if isinstance(exc, CatalogConflict):
+                        self.finish(publication, 'checkpoint_raced', source=source, error=exc)
                         return
-                if isinstance(exc, CatalogConflict):
-                    self.finish(publication, 'checkpoint_raced', source=source, error=exc)
-                    return
-                last_error = exc
-                self.defer(source, exc)
-                self.log(f'Source preparation deferred md5={source["md5"]}: {exc}; trying another eligible file')
-                continue
+                    last_error = exc
+                    self.defer(source, exc)
+                    self.log(f'Source preparation deferred md5={source["md5"]}: {exc}; trying another eligible file')
+                    continue
             if self.stopped():
                 return
 
-            def send(evidence, *, already_attempted=None):
-                def request(model, api_key, _lease):
-                    self.log(f'Gemini request publication_id={publication["publication_id"]} md5={source["md5"]} model={model}')
-                    self.progress.attempt(model)
-                    return generate_structured_json(api_key=api_key, model_name=model, contents=evidence.contents,
-                        response_schema=evidence.response_schema, files=evidence.files,
-                        timeout_seconds=config_integer("gemini", "request", "metadata_timeout_seconds"),
-                        response_timeout_seconds=self.metadata_settings['response_timeout_seconds'])
-
-                def failure(model_name, kind, error):
-                    # Recheck failures do not exclude a model from the initial request on resume.
-                    if already_attempted is not None:
-                        self.checkpoints.record_failure(**self._checkpoint_args(source), model_name=model_name,
-                            kind=kind, error=redact(error))
-                    self.log(f'Model failure md5={source["md5"]} model={model_name} kind={kind} error={error}')
-
-                return run_ordered_model_pool(manager=manager, models=self.models, request=request, parse=evidence.parse,
-                    record_failure=failure, run_id=self.context.run_id, yield_on_timeout=True,
-                    already_attempted=already_attempted or ())
-
             attempts = (state.get('attempts') or []) if state and state['contract_version'] == self.version else []
             try:
-                result = send(prepared, already_attempted={row['model'] for row in attempts})
-                if self.mode == 'evaluate' and not self.stopped():
-                    result = self._recheck_evaluation(publication, source, candidate, prepared, result, prepare, send)
-                    if result is None:
-                        return
+                result = self._send(publication, source, prepared,
+                                    already_attempted={row['model'] for row in attempts})
                 if self.stopped():
                     return
                 evaluation = None
                 schema = result.value
                 if self.mode == 'evaluate':
-                    schema = _schema_after_evaluation(source['schema_org'], result.value)
-                    evaluation = {'applicable': result.value.applicable, 'reason': result.value.reason,
+                    _, applicable = result.value.decision
+                    if applicable is None:
+                        error = f'Insufficient metadata: {result.value.reason}'
+                        self.defer(source, error)
+                        self.finish(publication, 'source_deferred', source=source, error=error,
+                                    model=result.model_name, evaluation=result.value)
+                        return
+                    schema = source['schema_org']
+                    evaluation = {'applicable': applicable, 'reason': result.value.reason,
                                   'ddc': result.value.library_ddc, 'path': result.value.library_path}
                 if self.mode == 'extract':
                     self.log(f'Extracted metadata publication_id={publication["publication_id"]} '
@@ -308,7 +286,7 @@ class Processor:
                 else:
                     self.log(f'Evaluated metadata publication_id={publication["publication_id"]} '
                              f'md5={source["md5"]} model={result.model_name}\n'
-                             + format_result_json(result.value.model_dump(mode='json', by_alias=True)))
+                             + format_result_json(result.value.report()))
                 proposals = self.store.save(publication, source, schema, actor=self.context.task_id,
                     method=f'{result.model_name}/{self.version}', evaluation=evaluation)
                 for prior in publication['sources']:
@@ -316,7 +294,8 @@ class Processor:
                 if self.mode == 'extract':
                     self.progress.counters['initial_extracted'] += 1
                 self.finish(publication, 'review_required' if proposals else 'succeeded', source=source,
-                            model=result.model_name, proposals=proposals)
+                            model=result.model_name, proposals=proposals,
+                            evaluation=result.value if self.mode == 'evaluate' else None)
                 return
             except GeminiLocationUnsupportedError as exc:
                 self.stop_reason = str(exc)
@@ -492,7 +471,7 @@ def execute(context, *, mode):
     if context.should_stop():
         return {**summary, 'outcome': 'stopped', 'stopped': True}
     store = MetadataProcessingStore(get_postgres_engine(context.db.database_url, schema=context.db.schema), schema=context.db.schema)
-    store.preflight()
+    store.preflight(evaluate=mode == 'evaluate')
     config = load_runtime_config()
     cooldown = _cooldown(config)
     models = load_required_gemini_model_pool()
@@ -501,12 +480,13 @@ def execute(context, *, mode):
     if mode == 'extract':
         version += f'/review-queue-v1/pages-{metadata_settings["first_pages"]}-{metadata_settings["last_pages"]}'
     summary['extraction_settings' if mode == 'extract' else 'evaluation_settings'] = metadata_settings
-    storage = load_document_storage_settings(config)
+    storage = load_document_storage_settings(config) if mode == 'extract' else None
     checkpoints = AIItemCheckpointStore(context.db.local_state_path)
     skipped = Counter()
     discovery = {'scanned': 0, 'inventory_exhausted': False, 'passes_completed': 0}
     progress = Progress(context, 0)
-    prune_document_cache(storage.cache_path, max_bytes=storage.cache_max_bytes)
+    if storage is not None:
+        prune_document_cache(storage.cache_path, max_bytes=storage.cache_max_bytes)
     processor = Processor(context, mode, store, config, storage, models, version, checkpoints, progress, cooldown, [],
                           metadata_settings)
     context.artifact({'kind': 'library.metadata_item_results', 'items_path': str(processor.items_path)})

@@ -27,13 +27,20 @@ SOURCE_FROM = """
  JOIN catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
  LEFT JOIN catalog_locations c ON c.md5=d.md5 AND c.provider='s3' AND c.purpose='content'
 """
-SOURCE_WHERE = f"""
+DOCUMENT_WHERE = f"""
  WHERE d.complete IS TRUE AND d.restricted IS FALSE
+   AND NOT {active_document_cleanup_sql()}
+"""
+EVALUATION_SOURCES = """
+ SELECT d.*, u.payload_json AS upstream_metadata
+ FROM catalog_documents d
+ LEFT JOIN library_upstream_metadata u ON u.md5=d.md5
+""" + DOCUMENT_WHERE
+SOURCE_WHERE = DOCUMENT_WHERE + """
    AND NULLIF(BTRIM(s.locator),'') IS NOT NULL
    AND s.size IS NOT NULL AND s.verified_at IS NOT NULL
    AND (NULLIF(BTRIM(c.locator),'') IS NOT NULL
         OR LOWER(BTRIM(d.mime_type)) IN ('application/pdf','image/vnd.djvu'))
-   AND NOT {active_document_cleanup_sql()}
 """
 SOURCES = """
  SELECT d.*, s.locator AS document_url, s.size AS primary_storage_size,
@@ -67,9 +74,10 @@ EVALUATION_ELIGIBILITY = """p.merged_into_id IS NULL AND p.metadata_present IS T
    AND EXISTS (SELECT 1 FROM catalog_publication_languages language
        WHERE language.publication_id=p.publication_id AND language.language=ANY(:languages))
    AND """ + NO_PENDING_TASK_REVIEW
-EVALUATION_FILES = "SELECT p.*,d.md5 AS evidence_md5\n" + SOURCE_FROM + """
- JOIN catalog_publications p ON p.publication_id=d.publication_id
-""" + SOURCE_WHERE + """
+EVALUATION_FILES = """
+ SELECT p.*,d.md5 AS evidence_md5
+ FROM catalog_documents d JOIN catalog_publications p ON p.publication_id=d.publication_id
+""" + DOCUMENT_WHERE + """
    AND """ + EVALUATION_ELIGIBILITY + """
    AND d.md5>:after_md5
  ORDER BY d.md5 LIMIT :batch_size
@@ -87,8 +95,11 @@ def _render_query(template, **fragments):
     return query
 
 
-def _metadata_envelope(publications, *, sources=SOURCES, evaluate=False):
+def _metadata_envelope(publications, *, evaluate=False, for_save=False):
     """Share the metadata projection with explicit task-specific source guards."""
+    sources = EVALUATION_SOURCES if evaluate else SOURCES
+    if for_save:
+        sources += ' AND d.md5=document_key'
     return _render_query(METADATA_ENVELOPE_QUERY,
         publications=publications, sources=sources,
         source_eligibility=('AND d.md5 IN (SELECT evidence_md5 FROM candidates)' if evaluate
@@ -104,14 +115,19 @@ EVALUATION_BATCH_QUERY = _render_query(
     envelope=_metadata_envelope(EVALUATION_FILES, evaluate=True))
 SOURCE_FIELDS = (
     'md5', 'publication_id', 'revision', 'mime_type', 'selected',
+    'upstream_metadata', 'inclusion', 'evaluation_method',
+)
+STORAGE_FIELDS = (
     'primary_revision', 'source_revision', 'content_revision', 'document_url',
-    'primary_storage_size', 'content_url', 'source_path', 'upstream_metadata', 'inclusion', 'evaluation_method',
+    'primary_storage_size', 'content_url', 'source_path',
 )
 
 
 def checkpoint_identity(publication: MetadataPublication, source: MetadataSource) -> str:
     payload = {'publication_id': publication['publication_id'], 'revision': publication['revision'],
                'schema_org': source['schema_org'], **{key: source[key] for key in SOURCE_FIELDS}}
+    if 'document_url' in source:
+        payload.update({key: source[key] for key in STORAGE_FIELDS})
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     return f"{publication['publication_id']}:{digest}"
 
@@ -129,7 +145,7 @@ class MetadataProcessingStore:
         self.schema = schema
         self.catalog = CatalogRepository(engine, schema=schema)
 
-    def preflight(self):
+    def preflight(self, *, evaluate=False):
         names = ('publications', 'documents', 'locations', 'publication_languages', 'credit_groups',
                  'contributions', 'names', 'entities', 'identifiers', 'genres', 'subjects', 'audiences',
                  'document_access_modes', 'sufficient_modes', 'sufficient_mode_items', 'references',
@@ -150,7 +166,7 @@ class MetadataProcessingStore:
             unique = inspector.get_unique_constraints('catalog_locations', schema=self.schema)
             if not any(set(row['column_names']) == {'md5', 'provider', 'purpose'} for row in unique):
                 raise RuntimeError('Metadata processing requires unique document/provider/purpose locations')
-            conn.execute(text(SOURCES + ' ORDER BY d.md5 LIMIT 1')).mappings().all()
+            conn.execute(text((EVALUATION_SOURCES if evaluate else SOURCES) + ' ORDER BY d.md5 LIMIT 1')).mappings().all()
 
     def _schema(self, conn, source):
         record = self.catalog._metadata(conn, source['md5'], lock=False)
@@ -216,13 +232,13 @@ class MetadataProcessingStore:
         return self._publications(envelope['publications'], should_stop), envelope['known_classifications']
 
     def refresh_evaluation(self, md5, should_stop, *, languages) -> MetadataPublication | None:
-        """Refresh a sibling after this run changed their shared bibliography."""
+        """Refresh a sibling after a possible change to the shared classification."""
         document_md5(md5)
         languages = _evaluation_languages(languages)
         query = _metadata_envelope(
             "SELECT p.*,:md5 AS evidence_md5 FROM catalog_publications p "
-            "JOIN catalog_documents d USING(publication_id) WHERE d.md5=:md5 AND "
-            + EVALUATION_ELIGIBILITY, evaluate=True)
+            "JOIN catalog_documents d USING(publication_id)" + DOCUMENT_WHERE
+            + " AND d.md5=:md5 AND " + EVALUATION_ELIGIBILITY, evaluate=True)
         if should_stop():
             raise InterruptedError('Metadata discovery stopped')
         with self.engine.connect() as conn:
@@ -246,7 +262,7 @@ class MetadataProcessingStore:
             conn.execute(select(locations.c.location_id).where(locations.c.md5 == source['md5'])
                          .order_by(locations.c.location_id).with_for_update()).all()
             fresh = conn.execute(text(SOURCES + ' AND d.md5=:md5'), {'md5': source['md5']}).mappings().one_or_none()
-            if fresh is None or any(fresh[key] != source[key] for key in SOURCE_FIELDS):
+            if fresh is None or any(fresh[key] != source[key] for key in SOURCE_FIELDS + STORAGE_FIELDS):
                 raise CatalogConflict('Metadata source changed or became ineligible; resume with a fresh snapshot')
             if self._schema(conn, fresh) != source['schema_org']:
                 raise CatalogConflict('Metadata evidence changed; resume with a fresh snapshot')
@@ -260,6 +276,6 @@ class MetadataProcessingStore:
         if evaluation is not None:
             publication_query = "SELECT p.*,document_key AS evidence_md5 FROM catalog_publications p WHERE publication_id=publication_key"
         snapshot_query = _metadata_envelope(publication_query,
-            sources=SOURCES + ' AND d.md5=document_key', evaluate=evaluation is not None)
+            for_save=True, evaluate=evaluation is not None)
         return save_metadata_result(self.engine, self.schema, source, schema_org, actor=actor, method=method,
                                     evaluation=evaluation, snapshot_query=snapshot_query)
