@@ -14,17 +14,22 @@ TITLE_OR_DESCRIPTION = {
     "upstream.integrated_description",
 }
 ISBN_FIELDS = {"isbn", "upstream.isbn"}
+HISTORICAL_NEWSPAPERS = {"historical_newspaper_issue", "historical_newspaper_supplement"}
+WHOLE_EDITIONS = HISTORICAL_NEWSPAPERS | {"complete_issue"}
 
 
 class Evaluation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     purpose: Literal[
-        "legislation", "administration", "independent_work", "independent_learning",
+        "legislation", "administration", "historical_report", "independent_work", "independent_learning",
         "classroom_activity", "ephemera", "unclear", "conflict",
     ]
     isbn_status: Literal["absent", "this_work", "other_work", "uncertain"]
-    publication: Literal["complete_issue", "professional_publisher", "neither", "uncertain"]
+    publication: Literal[
+        "historical_newspaper_issue", "historical_newspaper_supplement",
+        "complete_issue", "professional_publisher", "neither", "uncertain",
+    ]
     reason: str
     evidence_fields: list[str]
     library_ddc: str | None
@@ -33,10 +38,14 @@ class Evaluation(BaseModel):
     @property
     def decision(self) -> tuple[str, bool | None]:
         """Return the controlling rule and inclusion, with None reserved for deferral."""
-        if self.purpose in {"legislation", "administration"}:
-            return self.purpose, False
         if self.purpose == "conflict":
             return "conflict", None
+        if self.publication in HISTORICAL_NEWSPAPERS:
+            return self.publication, True
+        if self.purpose == "historical_report":
+            return self.purpose, True
+        if self.purpose in {"legislation", "administration"}:
+            return self.purpose, False
         if self.isbn_status == "this_work":
             return "isbn", True
         if self.publication in {"complete_issue", "professional_publisher"}:
@@ -67,14 +76,16 @@ def _validate_evidence(result: Evaluation, metadata: dict) -> None:
         organization = "publisher" in fields and publisher.get("@type") == "Organization"
         if not organization and not fields & {"upstream.publisher", "upstream.integrated_description"}:
             raise GeminiModelResponseError("Cite the issuing publisher's organizational credit or imprint")
-    if result.publication == "complete_issue" and not fields & TITLE_OR_DESCRIPTION:
-        raise GeminiModelResponseError("Cite the title or description identifying a whole issue")
+    if result.publication in WHOLE_EDITIONS and not fields & TITLE_OR_DESCRIPTION:
+        raise GeminiModelResponseError("Cite the title or description identifying a whole issue or supplement")
+    if result.purpose == "historical_report" and not fields & TITLE_OR_DESCRIPTION:
+        raise GeminiModelResponseError("Cite the title or description supporting independent historical analysis")
 
     rule, applicable = result.decision
-    if applicable is None or rule in {"isbn", "complete_issue", "professional_publisher"}:
+    if applicable is None or rule in {"isbn", "professional_publisher"} or fields & TITLE_OR_DESCRIPTION:
         return
     corroborated = "genre" in fields and fields & {"isPartOf", "audience", "author", "editor"}
-    if not (fields & TITLE_OR_DESCRIPTION or "about" in fields or corroborated):
+    if not ("about" in fields or corroborated):
         raise GeminiModelResponseError("Cite the work's title, description, subject or corroborated genre")
 
 

@@ -75,14 +75,17 @@ The [selection prompt](../runtime/prompts/metadata_evaluation.py) receives extra
 
 Gemini identifies the primary purpose, ISBN attribution and publication evidence, gives a short English reason and cites fields supplied in the request. The [evaluator](../runtime/metadata/evaluation_response.py) applies the following rules in order.
 
-1. Exclude legislation and administrative records even if published or assigned an ISBN. Assess the work itself. A study of law, annotated history or journal covering government can qualify. Defer if conflicting evidence leaves the item's identity or official function unresolved.
-2. Include a work with its own valid ISBN. A cited textbook's identifier belongs to the textbook.
-3. Include every complete periodical issue, including school and workplace newspapers. Evaluate a detached article or listing on its own merits.
-4. Include works issued by a professional publishing organization. An affiliation, printer, host or organization label alone cannot establish that role.
-5. Include independent reading, cultural, research and reference works. A single poem, manuscript, local history or student study can qualify.
-6. Include educational resources that independently provide knowledge or substantial practice. A grammar explanation or reusable problem set qualifies.
-7. Exclude material primarily created to organize, deliver or assess a particular classroom activity or event, including individual lesson plans, tests, schedules and scripts. Exclude other transient notices, advertisements and fragments without independent reading value.
-8. Defer when insufficient evidence or unresolved attribution could change the decision. Record null applicability and `source_deferred` without a catalog write. Invalid stored metadata is skipped as `unusable_metadata` and requires correction.
+1. Establish the identity of the whole file. An upstream issue record can identify a newspaper whose extracted title describes only the lead article. Defer on unresolved conflict.
+2. Preserve complete historical newspaper issues and complete supplements, even separately cataloged supplements or editions entirely devoted to official acts or lists. The publication values `historical_newspaper_issue` and `historical_newspaper_supplement` override the official exclusion. Cite title or description evidence for the edition. A detached page, standalone act or newspaper credit alone cannot qualify.
+3. Include a published `historical_report` with substantial independent analysis, contextualized statistics or subject coverage, even if delivered to a public body or accompanied by a resolution. Cite title or description evidence of that content. Historical age alone never qualifies a work. No fixed age threshold applies.
+4. Exclude standalone legislation, administrative instructions, formal resolutions, routine institutional activity reports and other official business even if published or assigned an ISBN. Distinguish publications that promulgate acts from studies, speeches, debates and editorial reporting about them.
+5. Include a work with its own valid ISBN. A cited textbook's identifier belongs to the textbook.
+6. Include other complete periodical issues, including school and workplace newspapers and recurring editorial bulletins. Evaluate a detached article or listing on its own merits.
+7. Include works issued by a professional publishing organization. An affiliation, printer, host or organization label alone cannot establish that role.
+8. Include independent reading, cultural, research and reference works. A single poem, manuscript, local history or student study can qualify.
+9. Include educational resources that independently provide knowledge or substantial practice, including reusable exam papers, self-check exercises and teaching guides with substantive examples.
+10. Exclude material primarily created to organize, deliver or assess a particular classroom activity or event, including individual lesson plans, one-off tests, isolated answer keys and scripts. Exclude completed submissions where responses impede practice only when the metadata supports that finding. Exclude transient notices, advertisements and fragments without independent reading value.
+11. Defer when insufficient evidence or unresolved attribution could change the decision. Record null applicability and `source_deferred` without a catalog write. Invalid stored metadata is skipped as `unusable_metadata` and requires correction.
 
 Require a DDC and an English category path for inclusion and null classification fields otherwise. Validate accepted and retained envelopes before saving. An excluded file may share a publication classification with included siblings. Report file, skipped, terminal and deferred counts and per-model attempts and successes.
 

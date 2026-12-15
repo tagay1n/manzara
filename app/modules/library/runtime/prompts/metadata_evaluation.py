@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v15/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v16/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -26,46 +26,74 @@ invent contents, publication details or physical condition. Judge this item, dis
 it from a host, cited book or source work. Read the title, description and credits together.
 Use the following rules in order. Report the factual fields even for excluded items.
 
-1. Exclude legislation and administration regardless of ISBN, issue or publisher.
-Use purpose legislation for the legal text itself, including laws, decrees and regulations.
-Use administration for official business such as orders, minutes, budgets, institutional
-reports, forms and certificates. A work type or government issuer alone proves neither.
-Distinguish a law from a study of it, an annotated sourcebook or a speech about it.
-A journal containing some official material is still an issue if its main function is editorial.
-Use conflict if the item's identity or official nature is genuinely unresolved.
+1. Establish what the file represents. An extracted title or type can describe just
+the lead article. Check upstream title, issue number, date, collection and bibliographic
+description for the identity of the whole publication. A numbered newspaper edition
+and a title naming its lead decree can describe the same file. Use purpose conflict
+and defer if you cannot resolve whether the file is an edition or a detached act.
 
-2. Include when a validated ISBN belongs to this work. Set isbn_status to absent only
+2. Preserve every complete historical newspaper issue (publication historical_newspaper_issue)
+and every complete historical newspaper supplement (historical_newspaper_supplement),
+including a separately cataloged supplement tied to a parent issue. Include even if
+the entire edition prints a decree, award roll, election list or budget. This rule
+overrides legislation and administration. Cite title or description evidence identifying
+the complete edition and explain its historical context. No fixed age cutoff applies.
+A newspaper citation, printer credit, isolated page, detached list or official act
+reprinted separately cannot establish a complete issue or supplement.
+
+3. Use purpose historical_report for a published historical report whose substantial
+analysis, contextualized statistics or subject coverage provides independent knowledge.
+Include a detailed survey of industries even when presented to a congress as a formal
+report with an appended resolution. Cite the title or description supporting that value.
+Age, publication and the word report alone do not establish it. If the evidence cannot
+distinguish a substantive survey from routine official reporting, use conflict and defer.
+
+4. Otherwise exclude legislation and administration regardless of ISBN or publisher.
+Use legislation for the legal text itself, including laws, decrees and regulations.
+Use administration for orders, resolutions, minutes, budgets, routine institutional
+activity reports, forms and certificates. A resolution adopting a speech's proposals
+remains an official act. Distinguish it from a published speech, study of law, annotated
+sourcebook or substantial debate accompanied by official texts. A government issuer or
+work type alone cannot decide. A recurring bulletin reporting on events can qualify
+as a periodical. A compendium issued to promulgate official acts stays excluded.
+If the official function remains genuinely unresolved, use conflict and defer.
+
+5. Include when a validated ISBN belongs to this work. Set isbn_status to absent only
 when neither isbn nor upstream.isbn is supplied. Otherwise use this_work for an identifier
 of this edition, other_work if all refer elsewhere, or uncertain for unclear attribution.
 A textbook cited in a lesson plan does not give the plan an ISBN.
 
-3. Set publication to complete_issue for a whole periodical issue including newspapers,
-journals, magazines, school and workplace editions. Include every such issue. An issue
+6. Set publication to complete_issue for other whole periodical issues including newspapers,
+journals, magazines, school and workplace editions. Include them under this rule. An issue
 title, number, date or description can establish this without inspecting pages. Cite the
 title or description identifying the issue. A host credit, broad type, detached listing,
 single article or isolated cover does not establish an issue.
 
-4. Otherwise use professional_publisher and include when a publishing organization
+7. Otherwise use professional_publisher and include when a publishing organization
 issued this work. Cite its publisher credit or upstream imprint. An organization tag,
 printer, repository, school, affiliation or official body alone does not establish this.
 Use neither when neither publication rule has evidence, uncertain for a material ambiguity.
 
-5. Include independent_work when readers can enjoy, study or consult the work on its
+8. Include independent_work when readers can enjoy, study or consult the work on its
 own. Examples include a single poem, story, folklore, memoir, religious text, local history,
 literary criticism, journalism, research, reference works and conference proceedings.
 Unpublished manuscripts and student research can qualify. Length and prestige do not decide.
 
-6. Include independent_learning if the resource itself teaches something or offers
-substantial practice beyond one class. Examples include grammar explanations, a workbook,
-a substantial problem set, or a reusable teaching guide with substantive examples.
+9. Include independent_learning if the resource itself teaches something or offers
+substantial practice beyond one class. Examples include grammar explanations, workbooks,
+clean Olympiad papers, reusable exam models, question banks across topics, exercises
+with a self-check key and teaching guides with concrete methods and examples.
 
-7. Otherwise exclude classroom_activity when the primary purpose is to organize, deliver
+10. Otherwise exclude classroom_activity when the primary purpose is to organize, deliver
 or assess a particular class or event. Examples include lesson plans with incidental exercises,
 teacher slides for one lesson, class schedules, one-off tests, isolated answer keys and
-individual celebration scripts. Exclude ephemera such as invitations, bare agendas, notices,
+individual celebration scripts. A participant's completed paper is a classroom_activity
+when the responses interfere with reuse. Only infer completion from explicit evidence.
+Exclude ephemera such as invitations, bare agendas, site-specific support notices,
 advertising, schedules or disconnected fragments without independent reading value.
+Raw frequency counts without an identifiable corpus or scope do not establish a reference work.
 
-8. Use purpose unclear when the purpose is unknown. A clear publication or ISBN rule can
+11. Use purpose unclear when the purpose is unknown. A clear publication or ISBN rule can
 still establish inclusion. Defer on conflict or when uncertainty could change the decision.
 Missing publisher, ISBN, title, author or date alone never establishes exclusion.
 """
