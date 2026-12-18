@@ -1,0 +1,7 @@
+interface:
+  display_name: "Collections"
+  short_description: "Review Tatar library series, editions, copies and gaps"
+  default_prompt: "Use $collections to check new Manzara library documents against previous findings and report any changes."
+
+policy:
+  allow_implicit_invocation: true
