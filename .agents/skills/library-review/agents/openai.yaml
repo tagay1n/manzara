@@ -1,0 +1,7 @@
+interface:
+  display_name: "Library Review"
+  short_description: "Review library decisions and resume saved audits"
+  default_prompt: "Use $library-review to continue the next batch of library decisions and report proposed changes."
+
+policy:
+  allow_implicit_invocation: true

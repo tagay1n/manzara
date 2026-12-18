@@ -65,6 +65,7 @@ A **publication** is an edition, translation, or issue with shared bibliography.
 ```mermaid
 erDiagram
     catalog_publications ||--o{ catalog_documents : has_files
+    catalog_documents ||--o| catalog_library_reviews : editorial_review
     catalog_documents ||--o{ catalog_locations : stored_at
     catalog_collections o|--o{ catalog_publications : groups
     catalog_classifications o|--o{ catalog_publications : classifies
@@ -86,6 +87,7 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 | --- | --- |
 | `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_published`, `page_count`. Nullable links: `classification_id`, `collection_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), collection item title/timestamps, revision/timestamp. |
 | `catalog_documents` / `md5` | Required `publication_id`; `mime_type`, `complete`, `restricted`, `selected`, `inclusion`, `evaluation_method`, `content_extraction_method`, `meta_extraction_method`, revision/timestamp. Bibliographic title, ISBN, language, and credits belong to its publication. |
+| `catalog_library_reviews` / `md5` | Latest editorial outcome (confirmed, proposed_change, uncertain), binary `input_sha256` (32 bytes) and `evidence_batch` UUID. Deleting the document cascades. See [library review](../.agents/skills/library-review/SKILL.md). |
 | `catalog_locations` / `location_id` | File location and integrity checkpoint: `md5`, `provider`, `purpose`, `locator`, `source_path`, `resource_id`, `public_url`, `public_key`, `size`, `etag`, `verified_at`, revision/timestamp. Unique `(md5, provider, purpose)`; size is bytes and can be unknown. File bytes are outside PostgreSQL. |
 | `catalog_collections` / `collection_id` | `title`, `notes`, independent `include_in_library` boolean, derived `normalized_title`, `metadata_template_json` (JSON encoded as text), source/application timestamps, revision/timestamp. |
 | `catalog_classification_nodes` / `node_id` | Taxonomy tree: `parent_id`, `ddc`, `label_en`, `label_tt`, revision/timestamp. Triggers prevent cycles and enforce DDC consistency. |

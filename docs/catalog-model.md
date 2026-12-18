@@ -15,6 +15,7 @@ Retained schema history starts at `20261008_0062`; forward migrations extend tha
 | Entity / name / alias / contribution | People/organizations, observed spellings, identity aliases, contextual credit resolution |
 | Classification | Parent-child taxonomy, stable classification IDs, generated paths/DDC |
 | Collection | Grouping and independent publication switch |
+| [Library review](../.agents/skills/library-review/SKILL.md) | Latest editorial judgment per MD5, independent of file inclusion and publication classification |
 | Preview request / page | Intent, leases, successful generations, selected assets |
 | Proposal | Pending changes and their review context |
 

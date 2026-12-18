@@ -86,6 +86,8 @@ Revision `20261213_0072` creates an empty host publication table and updates the
 
 Revision `20261213_0073` removes the metadata adapter's history write and drops `catalog_evidence`, including prior extraction, evaluation, import and admin records. Stop older metadata workers before upgrading because they still write to this table. The migration preserves normalized facts, methods, protections, proposals and review status. Recovery of discarded history requires a pre-upgrade backup.
 
+Revision `20261218_0075` creates the empty [library review table](../.agents/skills/library-review/references/progress.md) with a brief foreign key lock on `catalog_documents`. Historical reconciliation runs separately. Retain `durable/library/applicability-review/` with the database backups.
+
 Manual Alembic commands remain available: `PYTHONPATH=. .venv/bin/alembic heads` inspects the code chain; `current` connects to the selected database. Use `upgrade head` to apply pending revisions without opening the interactive CLI.
 
 The single parentless baseline is `20261008_0062`, frozen in `alembic/sql/baseline_0062.sql`, including durable relations/views/functions/triggers/constraints and `pg_trgm` in `public`. Bootstrap requires PostgreSQL 18+, UTF-8, an empty catalog schema, and no existing `public.document`, `public.metadata`, `public.classification`, or `public.isbn_keep_many`. Configure URL/schema, then separately run `PYTHONPATH=. .venv/bin/alembic upgrade head`. Bootstrap is transactional, refuses domain objects, and creates no corpus/local rows. The role needs schema/extension creation rights, or an administrator must preinstall `pg_trgm` in `public`.
