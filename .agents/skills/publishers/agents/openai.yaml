@@ -1,7 +1,7 @@
 interface:
   display_name: "Publishers"
   short_description: "Review publisher names, aliases and credits"
-  default_prompt: "Use $publishers to resume publisher normalization or check new and changed records after library review."
+  default_prompt: "Use $publishers to resume publisher normalization or check unreviewed records after library review."
 
 policy:
   allow_implicit_invocation: true

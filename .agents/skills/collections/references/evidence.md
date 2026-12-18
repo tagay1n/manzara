@@ -17,4 +17,4 @@ Preserve original Tatar Cyrillic, Arabic and Latin spellings. Generate additiona
 
 Use **confirmed** for direct or converging evidence that distinguishes alternatives, **plausible** for a supported lead needing confirmation and **unresolved** for insufficient or contradictory evidence. Keep unconfirmed links out of confirmed totals. Record the observation, interpretation, competing explanation if material and a useful next check.
 
-For a proposed correction, preserve the publication ID, affected MD5, field, current value, proposed value, confidence and source locator. Keep the observed catalog value in the input fingerprint. Avoid silently treating a recommendation as an applied edit.
+For a proposed correction, preserve the publication ID, affected MD5, field, current value, proposed value, confidence and source locator. Avoid silently treating a recommendation as an applied edit.

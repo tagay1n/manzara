@@ -9,7 +9,7 @@ Review the owner's library as a bibliographer. Give the owner traceable findings
 
 ## Choose the task
 
-Read [progress](references/progress.md) first. **Only investigate included files with extracted publication metadata, recorded file evaluation and a current [$library-review](../library-review/SKILL.md) judgment on that same MD5.** Apply [file eligibility](references/eligibility.md) to targets and supporting files in every mode and immediately before saving. Use the owner's requested mode. For “continue”, resume the open review. For “new only”, limit investigation to newly eligible files and directly affected matches. For a status request, report saved coverage without starting a review.
+Read [progress](references/progress.md) first. **Only investigate included files with extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5.** Apply [file eligibility](references/eligibility.md) to targets and supporting files in every mode and immediately before saving. Use the owner's requested mode. For “continue”, resume the open review. For “new only”, limit investigation to newly eligible files and directly affected matches. For a status request, report saved coverage without starting a review.
 
 For investigations, check the [knowledge index](knowledge/index.md) and consult matching entries before repeating historical research. Use them to interpret the item, then follow [methodology](references/methodology.md). Screen each target for [duplicate copies](references/copies.md), including standalone works. Recommend one best copy per edition and file format when supported. Preserve useful alternatives and require separate authorization for cleanup. Consult [relationship rules](references/relationships.md) when assigning positions or assessing gaps, [evidence](references/evidence.md) when weighing sources, and [examples](references/examples.md) for ambiguous cases.
 
@@ -21,3 +21,5 @@ For investigations, check the [knowledge index](knowledge/index.md) and consult 
 - Preserve the original Tatar titles and scripts. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
 
 Close with coverage, changes since the previous checkpoint, copy recommendations, uncertainties, gaps worth searching for and links to the saved findings. State the next unfinished scope or that the selected review is complete.
+
+Metadata edits and normalization alone never reopen completed decisions. Reconsider specific cases only on owner request or concrete new evidence that challenges a finding. Record the reason and preserve prior evidence.

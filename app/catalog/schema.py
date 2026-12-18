@@ -6,7 +6,7 @@ from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, ForeignKeyConstraint, Index,
     Identity, Integer, MetaData, PrimaryKeyConstraint, Table, Text, UniqueConstraint, text,
 )
-from sqlalchemy.dialects.postgresql import BYTEA, JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.catalog.metadata_vocabulary import HOST_WORK_TYPES
 
@@ -74,18 +74,14 @@ def build_metadata(schema: str) -> MetaData:
           postgresql_where=docs.c.inclusion == "included")
     table("collection_reviews",
           Column("md5", Text, ForeignKey(docs.c.md5, ondelete="CASCADE"), primary_key=True),
-          Column("input_sha256", BYTEA, nullable=False),
           Column("outcome", Text, nullable=False),
           Column("evidence_batch", UUID, nullable=False),
           Column("reviewed_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
-          CheckConstraint("octet_length(input_sha256) = 32", name="ck_catalog_collection_review_digest"),
           CheckConstraint("outcome IN ('member', 'standalone', 'uncertain')", name="ck_catalog_collection_review_outcome"))
     table("library_reviews",
           Column("md5", Text, ForeignKey(docs.c.md5, ondelete="CASCADE"), primary_key=True),
-          Column("input_sha256", BYTEA, nullable=False),
           Column("outcome", Text, nullable=False),
           Column("evidence_batch", UUID, nullable=False),
-          CheckConstraint("octet_length(input_sha256) = 32", name="ck_catalog_library_review_digest"),
           CheckConstraint("outcome IN ('confirmed', 'proposed_change', 'uncertain')", name="ck_catalog_library_review_outcome"))
     table("locations", identifier("location_id"),
           Column("md5", Text, ForeignKey(docs.c.md5, ondelete="CASCADE"), nullable=False),
@@ -118,13 +114,11 @@ def build_metadata(schema: str) -> MetaData:
           foreign("name_id", "names.name_id", nullable=True, ondelete="CASCADE"),
           foreign("publication_id", "publications.publication_id", nullable=True, ondelete="CASCADE"),
           UniqueConstraint("entity_id"), UniqueConstraint("name_id"), UniqueConstraint("publication_id"),
-          Column("input_sha256", BYTEA, nullable=False),
           Column("outcome", Text, nullable=False),
           Column("evidence_batch", UUID, nullable=False),
           Column("reviewed_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
           CheckConstraint("num_nonnulls(entity_id, name_id, publication_id) = 1",
                           name="ck_catalog_publisher_review_subject"),
-          CheckConstraint("octet_length(input_sha256) = 32", name="ck_catalog_publisher_review_digest"),
           CheckConstraint("outcome IN ('confirmed', 'proposed_change', 'uncertain')",
                           name="ck_catalog_publisher_review_outcome"))
     table("aliases", identifier("alias_id"), foreign("name_id", "names.name_id"), foreign("entity_id", "entities.entity_id"),

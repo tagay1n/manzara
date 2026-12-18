@@ -1,6 +1,6 @@
 # Publisher investigation
 
-Apply the [same file gate](fingerprint.md) to all work, including older evidence. Load the [catalog contract](../../../../docs/catalog-model.md) and [configured database](../../../../docs/database-reference.md#how-to-connect) for catalog access. Do not mix eligible and ineligible files when a publication has several copies.
+Apply the [same file gate](eligibility.md) to all work, including older evidence. Load the [catalog contract](../../../../docs/catalog-model.md) and [configured database](../../../../docs/database-reference.md#how-to-connect) for catalog access. Do not mix eligible and ineligible files when a publication has several copies.
 
 ## Carry forward work
 
@@ -24,6 +24,6 @@ Use readable Tatar Cyrillic display names except established foreign names and b
 
 Recommendations stay in private evidence until explicitly selected. Progress authorization covers only publisher reviews. A request to review, continue, discuss or show a recommendation never authorizes catalog edits.
 
-1. Recheck the selected recommendations against the current gate, fingerprint, revisions and prior decisions. Follow [save and verification](../../../../docs/document-normalization.md#save-and-verify) and [administration writes](../../../../docs/database-reference.md#implementing-administration-writes). Check protections, pending work, separations and all references for wider impact. Inspect out-of-scope dependencies only as aggregate safety checks. Never review or edit ineligible files. Defer a shared or global change that would affect them. Prefer a scoped occurrence correction where supported and requested.
+1. Recheck the selected recommendations against the current gate, observed values, revisions and prior decisions. Follow [save and verification](../../../../docs/document-normalization.md#save-and-verify) and [administration writes](../../../../docs/database-reference.md#implementing-administration-writes). Check protections, pending work, separations and all references for wider impact. Inspect out-of-scope dependencies only as aggregate safety checks. Never review or edit ineligible files. Defer a shared or global change that would affect them. Prefer a scoped occurrence correction where supported and requested.
 2. Keep downloads and investigation outside locks. Use the catalog identity review lock for shared changes, ordered document operation locks for affected files, and stable row locks. Revalidate under lock and apply only the approved facts together. Preserve unrelated credits, aliases, protection and order. A conflict requires a fresh decision.
-3. Read back the resulting facts and check affected references. Refresh only resolved subjects using their resulting fingerprints when still eligible. A raw credit or host correction can stale the library fingerprint. In that case retain the application receipt in private evidence, suspend the affected coverage and wait for a fresh $library-review judgment. Never write that ledger. Reuse the receipt after eligibility returns if the correction still matches. Do not replay an applied change.
+3. Read back the resulting facts and check affected references. Save an application receipt in private evidence. Resolve only the selected recommendations. Keep other decisions and library judgments intact. Do not replay an applied change.

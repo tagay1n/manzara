@@ -98,6 +98,7 @@ A current database can pass the migration check read-only. Pending changes requi
 - **0072, hosts.** Apply before updated metadata, sync or export jobs. A missing host alone does not queue extraction or evaluation.
 - **0073, evidence removal.** Stop older metadata workers. Back up `catalog_evidence` before upgrading if you need its history. The migration drops that table and retains current facts, methods, protections, proposals and review status.
 - **0074–0076, reviews.** The [review tables](database-reference.md#primary-tables-and-fields) start empty. Foreign keys briefly lock documents for collection and library reviews, then entities, names and publications for publisher reviews. Reconcile historical evidence separately. Preserve [private evidence batches](postgres-backup-recovery.md#backup-contract) with backups.
+- **0078, persistent reviews.** Stop older skill writers before upgrading. The migration drops metadata fingerprints from all three review tables and preserves decisions and batch references. Resume existing scopes by subject key and batch UUID. Ignore obsolete metadata hashes in private artifacts. Metadata edits alone never reopen completed reviews.
 
 ### Bootstrap and historical recovery
 

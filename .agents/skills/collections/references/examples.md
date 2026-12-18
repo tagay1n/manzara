@@ -9,8 +9,8 @@ Use these cases to interpret evidence. Check the current inventory for actual ho
 
 ## Eligibility decisions
 
-- Two included formats share a publication. Only the PDF has a current library judgment. Review the PDF alone and defer comparison with the EPUB.
-- An indexed file still has a collection decision but its library digest is stale. Keep the historical decision and exclude the file from live work until library review catches up.
+- Two included formats share a publication. Only the PDF has a completed library judgment. Review the PDF alone and defer comparison with the EPUB.
+- An indexed file has normalized credits. Keep its membership and copy decisions. If inclusion is withdrawn, suspend active coverage and reuse decisions when eligible again.
 - A saved target enters active cleanup before commit. Roll back the affected batch, remove the file from active evidence and reconsider dependent decisions.
 
 ## Copy decisions

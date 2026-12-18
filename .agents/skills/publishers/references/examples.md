@@ -3,7 +3,7 @@
 | Situation | Decision |
 | --- | --- |
 | File A is included and evaluated. File B alone has a current library review. | Only B can qualify, and only if B independently meets every condition. Never use A's pages or claim review of A. |
-| An included file's library digest is stale. | Exclude it from every queue. A publisher checkpoint or earlier receipt cannot restore eligibility. |
+| An included file has a completed library review and corrected credits. | Keep its library judgment. Investigate only eligible unreviewed publisher keys or a specifically challenged decision. |
 | A new eligible book credits a known spelling of Татарстан китап нәшрияты with unchanged associations. | Investigate the new publication. Reuse the identity and spelling decisions. |
 | A new spelling suggests an existing press. | Compare it with that press, historical forms and explicit separations. Preserve the source text. Propose a link only when supported. |
 | The name Казан occurs in several contexts. | Resolve the occurrence using edition evidence. Keep distinct publishers separate. Do not assume a place name is a publisher. |
