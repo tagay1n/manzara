@@ -1,0 +1,29 @@
+# Publisher investigation
+
+Apply the [same file gate](fingerprint.md) to all work, including older evidence. Load the [catalog contract](../../../../docs/catalog-model.md) and [configured database](../../../../docs/database-reference.md#how-to-connect) for catalog access. Do not mix eligible and ineligible files when a publication has several copies.
+
+## Carry forward work
+
+Start with committed publisher reviews and their private evidence. For initial adoption, use existing owner decisions, application receipts and source notes from the local `publishers_normalization/` directory when available. It is an optional historical source, never the active checkpoint store. Do not run old scripts or commit that directory.
+
+Map each decision to its current subject. Check surviving IDs, raw spelling, assignment, approval, edition, eligibility and the effect of later corrections. Reuse an explicit decision only at the granularity supported. A display-name receipt supports the name alone. An applied merge may establish an identity and its listed aliases. Neither proves a publishing role. For publication decisions require matching eligible MD5s and inspected page evidence. Record the original source locator and any limitations. Migrate concise findings needed for future work into private batches. Leave unsupported gaps open. Flag conflicting decisions with the precise facts that disagree. Counts, screenings, proposals, a verified flag alone and absence from a candidate list never establish review.
+
+## Investigate three subjects independently
+
+| Subject | Decision |
+| --- | --- |
+| Identity (`entity_id`) | Assess active people and organizations reached from eligible publisher credits. Check canonical display, duplicate identities, succession, group boundaries and explicit separations. Include verified identities. |
+| Spelling (`name_id`) | Preserve the observed kind and text. Check actual alias associations, publisher alias reviews and contextual resolutions independently. Do not join the two alias tables by alias ID. |
+| Publication (`publication_id`) | Assess the issuer and host together, including publications with no publisher. Use only qualifying files. Conflicting editions or several legitimate issuers require review. |
+
+Follow [publisher normalization](../../../../docs/document-normalization.md#publisher-normalization). Use case, punctuation, OCR, script and transliteration variants for candidate discovery. Compare dates, location, original imprints and institutional history. Check against older candidate names and the new batch. Check explicit separation pairs even for spellings hidden under a canonical name. Keep a documented reason for rejected matches. A single observed spelling can have its own publisher. Shared words can require separate occurrence decisions.
+
+Use readable Tatar Cyrillic display names except established foreign names and brands. Preserve original aliases. Keep Мәгариф оешмалары and Совет чоры дәүләт һәм партия оешмалары as existing publisher groups. Check publishing role and group fit separately. For credits, use [shared inspection](evidence.md) before proposing a correction. For a merge, show the proposed survivor by name, redirected aliases, affected roles and distinct eligible publication count. Show uncertainty and wider effects separately.
+
+## Apply requested changes
+
+Recommendations stay in private evidence until explicitly selected. Progress authorization covers only publisher reviews. A request to review, continue, discuss or show a recommendation never authorizes catalog edits.
+
+1. Recheck the selected recommendations against the current gate, fingerprint, revisions and prior decisions. Follow [save and verification](../../../../docs/document-normalization.md#save-and-verify) and [administration writes](../../../../docs/database-reference.md#implementing-administration-writes). Check protections, pending work, separations and all references for wider impact. Inspect out-of-scope dependencies only as aggregate safety checks. Never review or edit ineligible files. Defer a shared or global change that would affect them. Prefer a scoped occurrence correction where supported and requested.
+2. Keep downloads and investigation outside locks. Use the catalog identity review lock for shared changes, ordered document operation locks for affected files, and stable row locks. Revalidate under lock and apply only the approved facts together. Preserve unrelated credits, aliases, protection and order. A conflict requires a fresh decision.
+3. Read back the resulting facts and check affected references. Refresh only resolved subjects using their resulting fingerprints when still eligible. A raw credit or host correction can stale the library fingerprint. In that case retain the application receipt in private evidence, suspend the affected coverage and wait for a fresh $library-review judgment. Never write that ledger. Reuse the receipt after eligibility returns if the correction still matches. Do not replay an applied change.

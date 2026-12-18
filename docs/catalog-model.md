@@ -39,6 +39,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | Previews | Requests, leases, generations/pages | Attempts/errors |
 | Metadata | Normalized facts, methods, protections and reviews | AI attempts/errors/deferrals/exclusions |
 | Publisher / collection | Catalog proposals; publisher response checkpoints | Run/progress; collection features rebuilt in memory |
+| [Publishers skill](../.agents/skills/publishers/SKILL.md) | Latest decision per publisher identity, observed name or publication, scoped through current library reviews | None |
 
 No fallback or dual-write. Retired physical `document`, `metadata`, `classification`, `normalization_canonicals`, `normalization_aliases`, `library_collections`, and `library_collection_items` are adapter views. They store no duplicate rows; legacy upserts require strict `catalog_upsert` because views have no unique indexes.
 

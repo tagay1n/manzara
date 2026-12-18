@@ -4,7 +4,7 @@ import re
 
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Column, DateTime, Float, ForeignKey, ForeignKeyConstraint, Index,
-    Integer, MetaData, PrimaryKeyConstraint, Table, Text, UniqueConstraint, text,
+    Identity, Integer, MetaData, PrimaryKeyConstraint, Table, Text, UniqueConstraint, text,
 )
 from sqlalchemy.dialects.postgresql import BYTEA, JSONB, UUID
 
@@ -113,6 +113,20 @@ def build_metadata(schema: str) -> MetaData:
     table("names", identifier("name_id"), Column("kind", Text, nullable=False), Column("raw_name", Text, nullable=False),
           UniqueConstraint("kind", "raw_name"),
           CheckConstraint("kind IN ('person','organization','unknown')", name="ck_catalog_name_kind"))
+    table("publisher_reviews", Column("review_id", BigInteger, Identity(always=True), primary_key=True),
+          foreign("entity_id", "entities.entity_id", nullable=True, ondelete="CASCADE"),
+          foreign("name_id", "names.name_id", nullable=True, ondelete="CASCADE"),
+          foreign("publication_id", "publications.publication_id", nullable=True, ondelete="CASCADE"),
+          UniqueConstraint("entity_id"), UniqueConstraint("name_id"), UniqueConstraint("publication_id"),
+          Column("input_sha256", BYTEA, nullable=False),
+          Column("outcome", Text, nullable=False),
+          Column("evidence_batch", UUID, nullable=False),
+          Column("reviewed_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+          CheckConstraint("num_nonnulls(entity_id, name_id, publication_id) = 1",
+                          name="ck_catalog_publisher_review_subject"),
+          CheckConstraint("octet_length(input_sha256) = 32", name="ck_catalog_publisher_review_digest"),
+          CheckConstraint("outcome IN ('confirmed', 'proposed_change', 'uncertain')",
+                          name="ck_catalog_publisher_review_outcome"))
     table("aliases", identifier("alias_id"), foreign("name_id", "names.name_id"), foreign("entity_id", "entities.entity_id"),
           Column("approval", Text, nullable=False, server_default="unconfirmed"),
           UniqueConstraint("name_id", "entity_id"),

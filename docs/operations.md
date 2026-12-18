@@ -88,6 +88,8 @@ Revision `20261213_0073` removes the metadata adapter's history write and drops 
 
 Revision `20261218_0075` creates the empty [library review table](../.agents/skills/library-review/references/progress.md) with a brief foreign key lock on `catalog_documents`. Historical reconciliation runs separately. Retain `durable/library/applicability-review/` with the database backups.
 
+Revision `20261218_0076` adds the empty [publisher review table](../.agents/skills/publishers/references/progress.md) with brief foreign key locks on entities, names and publications. The migration performs no backfill. Retain `durable/library/publishers/` with database backups. Use `$publishers start` for initial reconciliation, `continue` for an unfinished pass and `new` to discover changes.
+
 Manual Alembic commands remain available: `PYTHONPATH=. .venv/bin/alembic heads` inspects the code chain; `current` connects to the selected database. Use `upgrade head` to apply pending revisions without opening the interactive CLI.
 
 The single parentless baseline is `20261008_0062`, frozen in `alembic/sql/baseline_0062.sql`, including durable relations/views/functions/triggers/constraints and `pg_trgm` in `public`. Bootstrap requires PostgreSQL 18+, UTF-8, an empty catalog schema, and no existing `public.document`, `public.metadata`, `public.classification`, or `public.isbn_keep_many`. Configure URL/schema, then separately run `PYTHONPATH=. .venv/bin/alembic upgrade head`. Bootstrap is transactional, refuses domain objects, and creates no corpus/local rows. The role needs schema/extension creation rights, or an administrator must preinstall `pg_trgm` in `public`.
