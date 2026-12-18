@@ -26,7 +26,6 @@ python -m app --task extract_metadata --limit 100
 | `extract_non_pdf` | [Documents](app/modules/library/guidance/documents.md#extraction-and-publication); `--per-mime-limit`, repeated `--only-md5`, `--retry-known-failures` |
 | `book_previews` | [Previews](app/modules/library/guidance/documents.md#sources-and-previews); repeated `--only-md5`, `--retry-known-failures` |
 | `export_library` | [Static export](app/modules/library/guidance/site-export.md); complete inventory |
-| `cluster_publishers` | [Publisher proposals](app/modules/library/guidance/publisher-merges.md); complete inventory, subscription-authenticated Codex |
 | `find_collections` | [Collection proposals](app/modules/library/guidance/collections.md); complete inventory, deterministic |
 | `extract_metadata` | [Metadata](app/modules/library/guidance/metadata.md); extracts publications without metadata and finishes when no runnable work remains; admin-validated metadata is protected; limit counts publications |
 | `evaluate_metadata` | [Library selection](app/modules/library/guidance/metadata.md#evaluation-evidence-and-validation) uses extracted and upstream metadata for pending decisions and missing classifications. The limit counts files. |
@@ -44,7 +43,7 @@ complete -o default -o bashdefault -F _python_argcomplete_global python python3
 
 For Zsh, initialize its completion system first with `autoload -Uz compinit && compinit` and omit the Bash-only `complete` command. Then type `python -m app --task extract_` and press Tab to complete task names. Shell completion and task listing read only code registrations; they do not load private YAML, initialize runtime stores, apply migrations, or start tasks. Repeat the activation in each new shell where completion is wanted. If adding the hook to `.bashrc`, place the explicit `complete` registration after it and after other completion setup; activate the project virtual environment before completing CLI arguments.
 
-Complete-inventory tasks reject candidate limits. Publisher and collection tasks generate proposals; review/apply commands are unavailable.
+Complete-inventory tasks reject candidate limits. Collection discovery generates proposals; review/apply commands are unavailable.
 
 Unlimited Extract metadata checks again from the start after a pass with a successful save or review proposal. A pass without either ends the task; it does not wait for new documents or deferred retries to become eligible. The CLI returns to idle for interactive runs or exits for `--task` runs. Temporary rate limits during processing retain shared cooldowns and resume automatically; a per-item retry budget defers that publication while others continue. A positive candidate limit and evaluation retain a single pass.
 

@@ -114,6 +114,6 @@ Recheck revisions, eligibility, file membership, protections and pending reviews
 
 Read back the generated metadata and compare it with the intended change. Check the host, publisher, author and other credits, file inclusion and protections. After an identity change, verify the active publisher inventory and any affected alias reviews. Report distinct publications corrected separately from publisher identities merged or archived.
 
-The [catalog model](catalog-model.md) owns current facts. Keep review questions concise and avoid archiving model responses, duplicate metadata snapshots or fallback values. [Publisher clustering](../app/modules/library/guidance/publisher-merges.md#inventory-and-scope) can identify related names. It cannot establish who issued an individual work.
+The [catalog model](catalog-model.md) owns current facts. Keep review questions concise and avoid archiving model responses, duplicate metadata snapshots or fallback values.
 
 Follow the [publisher checkpoints](../.agents/skills/publishers/references/progress.md) for identity, spelling and credit decisions. Save [shared page findings](../.agents/skills/publishers/references/evidence.md) once per inspected source for reuse across tasks. Track which fields the evidence covers. A completed publisher check alone does not mean the whole document has been reviewed.

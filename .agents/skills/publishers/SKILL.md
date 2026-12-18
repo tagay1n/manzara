@@ -1,6 +1,6 @@
 ---
 name: publishers
-description: Normalize publisher identities, aliases and publication credits in Manzara’s Tatar library after library review. Use for new or changed publishers, mergers, host attribution, progress, recommendations and explicitly requested corrections. Skip general metadata extraction and development of the automated clustering task.
+description: Normalize publisher identities, aliases and publication credits in Manzara’s Tatar library after library review. Use for new or changed publishers, mergers, host attribution, progress, recommendations and explicitly requested corrections. Skip general metadata extraction.
 ---
 
 # Publishers
@@ -11,7 +11,7 @@ Review publishers as a bibliographer. Follow the [repository rules](../../../AGE
 
 1. Read [progress](references/progress.md) for mode, scope and checkpoints. Default to continuing an open pass, otherwise discover new and changed work. Keep status and discussion read-only.
 2. Follow [methodology](references/methodology.md) and the [shared publisher rules](../../../docs/document-normalization.md#publisher-normalization). Consult [evidence](references/evidence.md) for document checks and [examples](references/examples.md) for ambiguous decisions.
-3. Save completed investigations and recommendations in `catalog_publisher_reviews` and private supporting artifacts. Respect read-only requests. **Change catalog facts only when the owner explicitly requests the specific changes.** Do not run `library.suggest_publisher_merges` or write to another review queue as a shortcut.
+3. Save completed investigations and recommendations in `catalog_publisher_reviews` and private supporting artifacts. Respect read-only requests. **Change catalog facts only when the owner explicitly requests the specific changes.** Do not write to another review queue as a shortcut.
 4. Report coverage separately for identities, observed spellings and publications. Give the next unfinished scope or state that the pass is complete. List pending corrections, open questions and blocks separately. Link the private findings.
 
 Use English for explanations. Keep original spellings and scripts. Always show a publisher’s name alongside its ID.

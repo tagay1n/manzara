@@ -4,7 +4,7 @@
 
 Selected private YAML is the sole settings source: `config.yaml` or the explicit `MANZARA_CONFIG_PATH`, with no alternative-file search or environment value overrides. [config.example.yaml](../config.example.yaml) is masked structure only. Duplicate keys, masks, missing consumed fields, and invalid types fail with paths without printing values. Parsing refreshes after edits; stop work and restart because initialized pools/clients/policies retain their snapshots.
 
-Database/TLS/schema/pool, artifact/SQLite paths, provider policies, converter/preview limits, integrations, budgets, and timing are explicit YAML. Completed checkpoints and cached outputs follow their owning recipe or contract, which must be updated when semantics change. Unconfigured integrations may use explicit nulls and fail if invoked. `codex.publisher_merges.context_window_tokens: null` uses exact-model CLI capacity metadata. A positive integer supplies verified capacity. `database_ca_certificate_base64: null` retains the URL's certificate path, and setup privately materializes a supplied PEM.
+Database/TLS/schema/pool, artifact/SQLite paths, provider policies, converter/preview limits, integrations, budgets, and timing are explicit YAML. Completed checkpoints and cached outputs follow their owning recipe or contract, which must be updated when semantics change. Unconfigured integrations may use explicit nulls and fail if invoked. `database_ca_certificate_base64: null` retains the URL's certificate path, and setup privately materializes a supplied PEM.
 
 Actions use `scripts/prepare_workflow_config.py PROFILE` to combine `.github/config/` defaults with existing credentials into private YAML. Setup never loads the local/example config.
 

@@ -107,8 +107,6 @@ def summary_text(run: dict | None, title: str, *, completion: bool = False,
             lines.append("Candidate limit reached; the exact remaining catalog count is unknown.")
     keys = (("total", "discovered", "eligible_total", "processed", "succeeded", "not_person", "unusable", "skipped", "failed", "deferred", "remaining", "remaining_estimate")
             if summary.get("kind") == "library.personality_normalization_summary"
-            else ("cluster_count", "singleton_count", "unresolved_count", "conflicting_groups", "new_proposals")
-            if summary.get("kind") == "library.publisher_merge_summary"
             else ("scanned", "eligible", "excluded", "new_collection_proposals", "attachment_proposals",
                   "proposals_created", "proposals_updated", "proposals_reused", "proposals_superseded",
                   "reviewed_proposals_preserved")
@@ -127,13 +125,6 @@ def summary_text(run: dict | None, title: str, *, completion: bool = False,
         lines.append(" · ".join(counts))
     if summary.get("kind") == "library.collection_discovery_summary" and outcome == "completed":
         lines.append("Collection proposals saved for later explicit review.")
-    if summary.get("kind") == "library.publisher_merge_summary":
-        if summary.get("analysis_id") is not None:
-            lines.append(f"Analysis: {summary['analysis_id']} · scope: {summary.get('scope', 'unknown')}")
-        if summary.get("no_analysis_needed"):
-            lines.append("No publisher analysis needed for the current inventory and scope.")
-        elif outcome == "completed":
-            lines.append("Proposals saved for later explicit review; publisher identities were not changed.")
     if outcome == "deferred":
         lines.append("Work remains deferred; inspect provider/retry restrictions before resuming with /run.")
     error = failure or run.get("error_text") or summary.get("error")
@@ -146,7 +137,7 @@ def summary_text(run: dict | None, title: str, *, completion: bool = False,
         attempts = summary.get("model_attempts") or {}
         if attempts:
             lines.append("Model attempts: " + ", ".join(f"{model}: {count}" for model, count in attempts.items()))
-    for label, key in (("Workspace", "workspace_path"), ("Items", "items_path"), ("Proposals", "proposals_path"),
+    for label, key in (("Workspace", "workspace_path"), ("Items", "items_path"),
                        ("Artifact", "artifact_path")):
         if summary.get(key):
             lines.append(f"{label}: {summary[key]}")

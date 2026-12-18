@@ -94,9 +94,8 @@ owned indexes, and sequences. This is owner-authorized data retirement, not an
 archive operation. Downgrade is refused; historical contents require a backup.
 The frozen baseline remains unchanged, so fresh bootstrap runs this successor.
 
-The same transaction replaces catalog_task_patch and
-catalog_publisher_proposal_command without audit inserts, preserving their
-protection, proposal, revision, and trigger contracts. It also drops the retired
+The same transaction removes audit inserts from catalog adapters while preserving
+their protection, revision and trigger contracts. It also drops the retired
 catalog_install_lean_adapters and catalog_activate_task_adapters installers when
 present, preventing reinstatement of audit-writing adapters. DROP uses RESTRICT;
 unexpected dependencies fail the transaction rather than cascading into domain

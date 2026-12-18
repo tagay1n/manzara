@@ -152,7 +152,7 @@ File inclusion does not override `restricted`, `complete`, `selected`, or collec
 | Table / primary key | Responsibility |
 | --- | --- |
 | `catalog_protections` / `(record_kind, record_key, field)` | Human-protected fields and responsible `actor`. |
-| `catalog_proposals` / `proposal_id` | Pending changes: `kind`, `status`, `display_name`, JSONB `evidence`/`field_changes`, optional `publication_id`, revision/timestamp. Metadata, identity/publisher, and current collection discovery use catalog proposals. Inspect the kind/source contract before interpreting payloads. |
+| `catalog_proposals` / `proposal_id` | Pending changes: `kind`, `status`, `display_name`, JSONB `evidence`/`field_changes`, optional `publication_id`, revision/timestamp. Metadata, identity, and current collection discovery use catalog proposals. Inspect the kind/source contract before interpreting payloads. |
 | `catalog_proposal_members` / `member_id` | Proposal member snapshot and `reviewed_revision`; exactly one of `entity_id` or `name_id` is present. Partial unique indexes prevent duplicate members of either type within a proposal. |
 | `catalog_separations` / `(left_key, right_key)` | Explicit identity pairs that must remain separate, with `actor`; ordered keys satisfy `left_key < right_key`. |
 | `catalog_imports` / `import_id` | Import provenance: unique `source_fingerprint`, JSONB `manifest`, `state`, creation timestamp. |
@@ -173,8 +173,6 @@ These PostgreSQL records are checkpoints, review evidence, or preserved history.
 | `library_non_pdf_extraction_state` | `md5`; durable `ready`/`unsupported`/`detected` decision, recipe version, verified source MIME, output timestamp/reason. |
 | `library_upstream_metadata` | `md5`; original external metadata object in JSONB `payload_json`. It has no document FK and can exist before discovery; it is evidence rather than edited catalog truth. |
 | `personality_normalization_checkpoints` | `raw_name`; source fingerprint, contract versions, decision/evidence, nullable `canonical_id` referencing an entity, successful model/timestamps. |
-| `publisher_merge_analyses` | `analysis_id`; inventory/fingerprint, scope, metadata, response, durable analysis state. |
-| `publisher_review_draft`, `publisher_separations` | Preserved publisher review draft and explicit separation evidence. |
 | `normalization_suggestions` | Preserved normalization review contract. Identity facts live in catalog entities/names/aliases/contributions. |
 | `library_collection_signatures`, `library_collection_proposals`, `library_collection_proposal_items` | Preserved former proposal/validation contracts. Current discovery writes `catalog_proposals`; these historical proposal tables are not its active inbox. |
 
@@ -190,7 +188,6 @@ Row revisions support concurrency checks. The catalog keeps no per-change audit 
 | `catalog_reference_metadata` | Reference scalars plus ordered URLs. |
 | `catalog_contribution_metadata` | Contributions with group-owned role labels. |
 | `catalog_selected_previews` | Latest successful generation compatible with document privacy. |
-| `catalog_publisher_proposals` | Publisher-specific projection of catalog proposals. |
 | `catalog_schema_org(md5)` | PostgreSQL function producing the bibliographic Schema.org JSONB envelope from normalized facts. |
 | `public.document`, `public.metadata`, `public.classification` | Legacy adapter views; no independent domain rows. |
 | `normalization_canonicals`, `normalization_aliases`, `library_collections`, `library_collection_items` | Legacy adapter views in the catalog schema. |

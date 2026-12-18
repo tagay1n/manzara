@@ -16,12 +16,6 @@ def library_task_definitions() -> list[TaskRegistration]:
     """Return registrations for Python task handlers."""
     return [
         TaskRegistration(
-            task_id="library.suggest_publisher_merges", name="cluster_publishers", title="Cluster publishers",
-            group="Library", group_id="library",
-            handler_module="app.modules.library.runtime.run_suggest_publisher_merges",
-            supported_options=frozenset(),
-        ),
-        TaskRegistration(
             task_id=LIBRARY_NORMALIZE_PERSONALITIES_TASK_ID, name="normalize_personalities", title="Normalize personalities",
             group="Library", group_id="library",
             handler_module="app.modules.library.runtime.run_normalize_personalities",

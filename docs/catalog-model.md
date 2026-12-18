@@ -33,7 +33,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | Cleanup | Plans, reviews, phases, cancellation/completion | Counts, run IDs, errors |
 | Previews | Requests, leases, generations/pages | Attempts/errors |
 | Metadata | Normalized facts, methods, protections and reviews | AI attempts/errors/deferrals/exclusions |
-| Publisher / collection | Catalog proposals; publisher response checkpoints | Run/progress; collection features rebuilt in memory |
+| Collection discovery | Catalog proposals | Run/progress; collection features rebuilt in memory |
 | [Library review](../.agents/skills/library-review/SKILL.md) | Latest editorial judgment per MD5, independent of inclusion and classification | None |
 | [Collection review](database-reference.md#primary-tables-and-fields) | Latest review per document, independent of automatic proposals and curated membership | None |
 | [Publishers skill](../.agents/skills/publishers/SKILL.md) | Latest decision per publisher identity, observed name or publication, scoped through current library reviews | None |

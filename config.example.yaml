@@ -10,35 +10,6 @@ artifacts_root: ~/.manzara
 # Every runtime setting is explicit; missing fields fail instead of using code defaults.
 local_state_path: ~/.manzara/state/runtime.sqlite3
 
-# Subscription-only publisher identity research (requires codex login with ChatGPT).
-codex:
-  # Use an absolute path if Codex is outside the task service PATH.
-  executable: codex
-  home: ~/.codex
-  publisher_merges:
-    model: gpt-6.1-sol
-    reasoning_effort: medium
-    scope: auto
-    web_search: true
-    timeout_seconds: 3600
-    # Explicit null reads exact-model capacity from CLI metadata; an integer supplies verified capacity.
-    context_window_tokens: null
-  transport:
-    terminate_timeout_seconds: 3
-    tokenizer_timeout_seconds: 30
-    preflight_timeout_seconds: 15
-    telemetry_timeout_seconds: 10
-    token_estimate_multiplier: 1.15
-    minimum_reserved_tokens: 32000
-    reserve_capacity_divisor: 3
-    diagnostic_lines: 20
-    max_event_bytes: 8388608
-    stderr_buffer_bytes: 8192
-    diagnostic_chars: 4096
-    read_chunk_bytes: 65536
-    poll_seconds: 0.1
-    telemetry_queue_entries: 64
-
 # AI models and quota accounts (tasks process sequentially with one worker)
 gemini:
   metadata_extraction_operational_retry_cooldown_seconds: 21600
