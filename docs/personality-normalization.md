@@ -6,8 +6,6 @@ Owners: `app/modules/library/personality_normalization.py`, `personality_normali
 
 Initials accept one or two alphabetic characters in any script, including `Ja`, `Kh`, `Sh`, `Ts`, `Ju`, with an optional trailing dot. Normalize to an uppercase first letter, a lowercase second letter if present, and one trailing dot. Reject internal dots, spaces, nonalphabetic characters, and strings longer than two letters. Each field represents one initial; the model must not combine several initials in one field. Preserve full names/script; never expand initials.
 
-This initials-only relaxation preserves the existing checkpoint contract versions, so it does not reopen unchanged completed decisions.
-
 Strict responses require every field:
 
 - `normalized`: usable components, null reason; derive canonical name/key locally and atomically persist identity/alias hypotheses, review evidence and durable checkpoint. AI associations stay unconfirmed.
@@ -32,12 +30,16 @@ Check review ownership before alias insertion. If its trigger creates a new owne
 
 ## Response deadline
 
-`/settings` edits `gemini.request.personality_timeout_seconds` from 1 to 900 seconds. Each run snapshots the deadline for generation and the full response stream. Preparation, provider admission and spacing, and cleanup stay outside the deadline. [Saved task defaults](operations.md#saved-task-defaults) explains how edits apply, and [Gemini runtime](gemini-runtime.md) owns personality pacing and transport.
+Each run snapshots `gemini.request.personality_timeout_seconds`. See [response deadlines](gemini-runtime.md#response-deadlines) for scope and [saved defaults](operations.md#saved-task-defaults) for editing.
 
 ## Queue and reporting
 
 Untouched names precede checkpointed names before the limit, using a start-of-run snapshot of local history names. One sequential loop loads bounded batches, excludes already visited names and drains at most one delayed retry per selected name after the entire first pass. Empty discovery or reaching the candidate limit closes the first pass; retries consume no further discovery queries. Yield on 429, service 5xx, transport/local deadline failures after recording shared provider state, without content-excluding the model. Wait stoppably when capacity is unavailable; total daily exhaustion preserves untouched work. A second transient failure defers locally; stop preserves pending retries.
 
-Count unique people separately from physical `model_attempts`, distinguishing negatives, failures, final deferrals, and pending retries. Before discovery, one read-only query counts distinct compact source names with eligible contributions/publications/included documents, excluding successful checkpoints and current-contract negative checkpoints. It uses existence checks without document/mention aggregation, language joins, fingerprints or discovery sorting. The configured PostgreSQL preflight statement timeout bounds this optional query; timeout leaves the estimate unknown and discovery continues. Other database failures surface normally.
+Count unique people separately from `model_attempts`, negatives, failures, deferrals and pending retries. Log validated JSON through the redacted task logger before saving and report persistence separately. Bound invalid-response diagnostics.
 
-The startup count omits changed-source names with completed checkpoints and includes local SQLite exclusions, so progress labels it `~N catalog remaining`, never an exact total. Subtract observed local skips and resolved people, keeping the estimate at least as large as discovered unresolved work; retries do not decrement it twice. The estimate covers the catalog even when a run limit is set and may rise as changed-source work is discovered. Exhausted discovery replaces it with exact `remaining`; stopped/limited runs retain a separately named `remaining_estimate` without claiming an exact catalog total. Report discovered/eligible counts as they become known. Validated result JSON is pretty-printed through the shared redacted task logger before the save, followed by an explicit persistence outcome; invalid-response diagnostics remain bounded. Safe stop prevents new claims and finishes checkpoint boundaries; shared logging/progress/artifacts retain stopped/deferred outcomes.
+### Progress estimates
+
+The optional startup query counts distinct eligible compact names, excluding successes and current-contract negatives. It skips fingerprint comparisons and local exclusions, so changed sources may raise the estimate and local skips may lower it. A preflight timeout leaves the estimate unknown. Other database errors surface normally.
+
+Label the catalog-wide estimate `~N catalog remaining` even with a run limit. Subtract resolved people and observed skips once, keeping the estimate at least as high as known unresolved work. Only exhausted discovery yields exact `remaining`. Limited or stopped runs report `remaining_estimate`.

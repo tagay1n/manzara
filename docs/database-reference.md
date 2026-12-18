@@ -1,12 +1,10 @@
 # Library database reference for the administration service
 
-This is the entry point for an agent building the library administration service in a separate repository. Manzara owns the existing catalog and its operations; this repository currently exposes a terminal CLI and workflow runners, with no retained HTTP API. The new service will need a backend database integration.
-
-This reference describes the retained baseline `20261008_0062` and forward migrations. Verify the applied revision; file inclusion moves to documents at `20261012_0067`. Verify the deployed revision and relations before implementing against them. The [catalog contract](catalog-model.md) owns domain and mutation rules; [operations](operations.md#database-tools) owns bootstrap and recovery.
+A separate administration backend needs its own PostgreSQL connection. Verify deployed revisions and relations before relying on the schema below. See the [catalog contract](catalog-model.md) for mutation rules and [database tools](operations.md#database-tools) for bootstrap and recovery.
 
 ## How to connect
 
-Connection details are in the owner's **private YAML configuration**, not in this document. Obtain that file or the required settings through a private channel. Do not copy credentials, database URLs, certificates, or document access tokens into either repository.
+Use [private settings](operations.md#runtime-configuration). Keep credentials, URLs, certificates and access tokens out of both repositories.
 
 | Setting | Meaning |
 | --- | --- |
@@ -18,13 +16,9 @@ Connection details are in the owner's **private YAML configuration**, not in thi
 | `database_ca_certificate_base64` | Optional CA provisioning input. Setup can materialize it into a private certificate file; the engine itself uses the TLS options in `database_url`. |
 | `local_state_path` | SQLite runtime database path. Required by Manzara settings, but this is not the library catalog connection. |
 
-Manzara uses Python 3.12+, SQLAlchemy, and psycopg2; exact dependencies live in [requirements.txt](../requirements.txt). PostgreSQL bootstrap requires **PostgreSQL 18+, UTF-8**, and `pg_trgm` in `public`, because catalog SQL uses PostgreSQL-specific functions, triggers, JSONB, Unicode case folding, and search indexes.
+Within Manzara, acquire and release the [shared engine](../app/postgres_engine.py). A separate service must configure its own connection budget and set `search_path` to the validated catalog schema followed by `public`.
 
-[app/runtime_config.py](../app/runtime_config.py) reads repository-root `config.yaml`, or the explicit path selected by `MANZARA_CONFIG_PATH`. The environment selects the file only; it does not override YAML values. [config.example.yaml](../config.example.yaml) is masked documentation and cannot be loaded at runtime. Missing settings fail. For a separate service, explicitly configure its own private settings source rather than assuming Manzara's loader will find configuration in the new repository.
-
-Within Manzara, all repositories share [app/postgres_engine.py](../app/postgres_engine.py)'s bounded engine for a database/schema pair. It uses `max_overflow=0`, connection health checks, and `search_path=<database_schema>,public`. Use the same engine registry when integrating code into this process. A standalone service owns its own connections and must set the configured schema explicitly; defaulting to `public` will miss the normalized catalog tables.
-
-Example **read-only** access from the Manzara checkout, using the owner's selected private YAML:
+Read-only example from the Manzara checkout
 
 ```python
 from sqlalchemy import select, text
@@ -56,7 +50,7 @@ finally:
     release_postgres_engine(engine)
 ```
 
-This example is for browsing, not for editing metadata. Constructing SQLAlchemy table objects does not initialize the deployed schema. Do not call `create_all()`. Interactive CLI startup applies the retained Alembic chain through `app/migrations.py`; task preflights and scheduled runners do not migrate. [Operations](operations.md#database-tools) owns startup and manual migration procedures.
+Use Alembic for schema changes. SQLAlchemy metadata omits database functions, triggers and views. Never call `create_all()` on the catalog.
 
 ## Main relationships
 
@@ -65,6 +59,7 @@ A **publication** is an edition, translation, or issue with shared bibliography.
 ```mermaid
 erDiagram
     catalog_publications ||--o{ catalog_documents : has_files
+    catalog_documents ||--o| catalog_collection_reviews : last_review
     catalog_documents ||--o| catalog_library_reviews : editorial_review
     catalog_entities o|--o| catalog_publisher_reviews : identity_review
     catalog_names o|--o| catalog_publisher_reviews : spelling_review
@@ -80,7 +75,7 @@ erDiagram
     catalog_entities ||--o{ catalog_aliases : named_by
 ```
 
-Every document belongs to exactly one publication. A publication can have multiple documents or no documents after cleanup. New source MD5s initially receive separate pending publications; matching titles or ISBNs do not automatically establish that files belong to the same edition. Collection membership is publication-level, so changing it affects every file of that publication.
+Each file belongs to one publication. Changing collection membership affects all its files. [Sync and cleanup](catalog-model.md#durable-model) govern publication creation and removal.
 
 ## Primary tables and fields
 
@@ -90,6 +85,7 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 | --- | --- |
 | `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_published`, `page_count`. Nullable links: `classification_id`, `collection_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), collection item title/timestamps, revision/timestamp. |
 | `catalog_documents` / `md5` | Required `publication_id`; `mime_type`, `complete`, `restricted`, `selected`, `inclusion`, `evaluation_method`, `content_extraction_method`, `meta_extraction_method`, revision/timestamp. Bibliographic title, ISBN, language, and credits belong to its publication. |
+| `catalog_collection_reviews` / `md5` | Optional latest research decision for a file. Binary `input_sha256` (32 bytes), `outcome` (member, standalone, uncertain), `evidence_batch` UUID and `reviewed_at`. Deleting the document cascades. See the [ledger definition](../alembic/versions/20261217_0074_collection_reviews.py). |
 | `catalog_library_reviews` / `md5` | Latest editorial outcome (confirmed, proposed_change, uncertain), binary `input_sha256` (32 bytes) and `evidence_batch` UUID. Deleting the document cascades. See [library review](../.agents/skills/library-review/SKILL.md). |
 | `catalog_publisher_reviews` / `review_id` | Latest publisher decision. Exactly one unique subject FK (`entity_id`, `name_id` or `publication_id`) with cascading deletion. Binary `input_sha256` (32 bytes), `outcome` (confirmed, proposed_change, uncertain), `evidence_batch` UUID and `reviewed_at`. Only [eligible subjects](../.agents/skills/publishers/references/fingerprint.md) count toward current coverage. |
 | `catalog_locations` / `location_id` | File location and integrity checkpoint: `md5`, `provider`, `purpose`, `locator`, `source_path`, `resource_id`, `public_url`, `public_key`, `size`, `etag`, `verified_at`, revision/timestamp. Unique `(md5, provider, purpose)`; size is bytes and can be unknown. File bytes are outside PostgreSQL. |
@@ -108,7 +104,7 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 
 Credit roles supported by the metadata envelope are `author`, `editor`, `translator`, `illustrator`, `publisher`, and `contributor`. A custom role label belongs to the credit group. Resolving one contribution does not resolve every occurrence of its spelling, and adding an alias does not automatically resolve matching credits.
 
-`date_published` is nullable text projected as Schema.org `datePublished`. Metadata extraction and evaluation normalize new values to a four-digit publication year (`YYYY`). Revision `20261011_0066` converts existing `YYYY-MM` and `YYYY-MM-DD` values in committed batches of at most 500, then adds `ck_catalog_publication_year` to reject other precision for all writers. Existing years and nulls remain unchanged. Until that revision is applied, the PostgreSQL column still permits month/day values. The owner retired per-change audit snapshots in the preceding revision. `page_count` must be positive when supplied. Some source/historical timestamp fields are text; inspect actual column types before imposing a single timestamp serializer.
+`date_published` is nullable text projected as Schema.org `datePublished`. Metadata extraction and evaluation normalize new values to a four-digit publication year (`YYYY`). `ck_catalog_publication_year` enforces year precision for all writers. `page_count` must be positive when supplied. Some source/historical timestamp fields are text; inspect actual column types before imposing a single timestamp serializer.
 
 `has_metadata` determines whether the legacy metadata record exists. `metadata_present` determines whether its Schema.org payload is present. The legacy `public.metadata` view has no row when `has_metadata=false`, and can have a row with a null payload when `metadata_present=false`. Use the publication/document tables for complete inventory.
 
@@ -116,7 +112,7 @@ From revision `20261012_0067`, `public.metadata.lib` reflects only the individua
 
 `catalog_publication_metadata.inclusion` remains a derived, read-only legacy projection: `included` if any file is included, otherwise `pending` if any file is pending, otherwise `excluded` (including empty publications). Its legacy `evaluation_method` selects one non-null file method, preferring included files then MD5; use the file field for exact provenance. These view values store no duplicate decisions. All other editable publication facts remain publication-owned.
 
-Writing `public.metadata.lib` changes only that file, never its siblings. Restricted files reject `true` and retain `excluded` for false/null writes. Use `catalog_documents.inclusion` for normalized backend commands; attempts to write derived inclusion/evaluation through publication commands fail. `RETURNING` uses the same file projection as reads. Migration 0067 preserves unrestricted files' previous decisions, excludes restricted files, and moves evaluation provenance/protections to files. Metadata, classification, locations and artifacts remain intact.
+Writing `public.metadata.lib` changes only that file, never its siblings. Restricted files reject `true` and retain `excluded` for false/null writes. Use `catalog_documents.inclusion` for normalized backend commands; attempts to write derived inclusion/evaluation through publication commands fail. `RETURNING` uses the same file projection as reads.
 
 ### Ordered metadata relations
 
@@ -182,9 +178,7 @@ These PostgreSQL records are checkpoints, review evidence, or preserved history.
 | `normalization_suggestions` | Preserved normalization review contract. Identity facts live in catalog entities/names/aliases/contributions. |
 | `library_collection_signatures`, `library_collection_proposals`, `library_collection_proposal_items` | Preserved former proposal/validation contracts. Current discovery writes `catalog_proposals`; these historical proposal tables are not its active inbox. |
 
-Revision `20261011_0065` removes `catalog_revisions`, `normalization_events`, and `library_collection_events`, including their contents. Current writers and adapter functions do not create audit snapshots. Row revision counters, protections, review evidence, proposals, and safety-critical checkpoints retain their existing contracts.
-
-Local SQLite, at `local_state_path`, contains `runs`, Gemini coordination tables, `ai_item_checkpoints`, and `operational_items`. It owns run options/progress/errors, retry/model exclusions, CLI state, and reproducible caches. PostgreSQL owns domain facts and safety-critical checkpoints. There is no fallback or dual-write between the stores; an administration service must not use a machine's SQLite file as shared library truth. See [store ownership](catalog-model.md#store-ownership) for the workflow split.
+Row revisions support concurrency checks. The catalog keeps no per-change audit snapshots. Keep machine-local SQLite state out of the administration service. See [store ownership](catalog-model.md#store-ownership).
 
 ## Read projections and legacy names
 
@@ -268,25 +262,14 @@ WHERE table_schema = :schema
 ORDER BY table_name, ordinal_position;
 ```
 
-For the deployed migration revision, read `"<migration_version_schema>".alembic_version_manzara.version_num`, replacing the schema with the validated configured identifier. Schema/table identifiers cannot be value-bound. [app/migrations.py](../app/migrations.py) defines the shared version-table name; [alembic/env.py](../alembic/env.py) configures it for Alembic. The current collection-discovery preflight still queries `alembic_version` instead; treat that as a code discrepancy to investigate, not as a reason to create another version table or restamp the database.
+Read `version_num` from `"<migration_version_schema>".alembic_version_manzara`. Use a validated, quoted schema identifier. [Catalog preflight](../app/catalog/preflight.py) defines the table name shared by collection discovery, [startup](../app/migrations.py) and [Alembic](../alembic/env.py).
 
 ## Implementing administration writes
 
-Use [app/catalog/repository.py](../app/catalog/repository.py) and the focused [app/catalog/](../app/catalog/) stores as the implementation reference. `CatalogRepository` composes metadata, personality, and preview stores over the shared engine; [app/db.py](../app/db.py) is the operations facade and also handles local SQLite, so it is not a ready-made webservice data layer. Some metadata primitives are private methods intended for existing flow composition; this repository has no general admin or metadata-proposal review API/CLI to call.
+Refer to [CatalogRepository](../app/catalog/repository.py) and the [metadata](../app/catalog/metadata_store.py), [preview](../app/catalog/previews.py) and [sync](../app/catalog/document_sync.py) stores for transaction examples. Manzara has no general administration or metadata proposal review API.
 
 An admin write handler must validate its controls, check reviewed revisions, acquire the appropriate row/document locks, preserve protected fields and confirmed contributions, update normalized children in order, and advance the owning record revision in the same transaction. [app/catalog/contracts.py](../app/catalog/contracts.py) defines validation and `CatalogConflict`/`CatalogNotFound`; on a stale revision, reload and request a fresh review. Direct SQL updates bypass application protections even when database constraints still pass. Automatic changes to protected facts become proposals rather than silently replacing reviewed values.
 
 Deletion needs explicit domain handling: publication references from documents use `ON DELETE RESTRICT`; document-owned locations/accessibility/previews cascade; publication-owned metadata children cascade; referenced identities are generally restricted. Cleanup and storage operations also coordinate through [app/document_operation_lock.py](../app/document_operation_lock.py). Do not infer that deleting a database row deletes remote file objects.
 
 Search keys are derived by database triggers (`catalog_name_key`, `catalog_title_key`, `catalog_identifier_key`). They support lookup, not uniqueness or automatic identity merging. Prefer backend-owned domain decisions and send clients explicit display DTOs and revision tokens. Any new persisted-data migration or compatibility policy requires owner agreement.
-
-## Source map and verification limits
-
-- [Catalog contract](catalog-model.md): authoritative behavior, store ownership, review/privacy rules.
-- [Python schema](../app/catalog/schema.py): table names, columns, relationships used by catalog repositories.
-- [Frozen baseline SQL](../alembic/sql/baseline_0062.sql): complete durable schema, projections, generated keys, constraints, indexes, and triggers.
-- [Settings](../app/settings.py), [configuration loader](../app/runtime_config.py), [engine registry](../app/postgres_engine.py): connection/configuration behavior.
-- [Metadata store](../app/catalog/metadata_store.py), [preview store](../app/catalog/previews.py), [document sync](../app/catalog/document_sync.py): transactional write examples.
-- [Operations](operations.md#database-tools), [backup/recovery](postgres-backup-recovery.md): deployment/bootstrap/recovery ownership.
-
-This reference was verified through source inspection and documentation checks only. No tests, credential-backed queries, service execution, or migrations were performed. Follow the repository's [verification policy](verification.md) before running those checks.

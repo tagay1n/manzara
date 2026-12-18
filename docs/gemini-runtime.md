@@ -8,9 +8,7 @@ Keys belong to owner accounts; quotas belong to configured Google project/domain
 
 One renewable owner-token lease per project spans all models; heartbeat/release are guarded and expired leases recover crashes. Configured project/model spacing advances at actual generation start after preparation/uploads under the lease. Each task sends one request at a time; lease support threads are allowed.
 
-Provider-led quota control uses spacing and responses, without billing ledgers, proactive quota tables, token-count calls, or a global ten-request/minute cap. Required `gemini.runtime` policies configure quota rotations, transient budgets, spacing/leases, waits, cooldowns, model pauses, and generic circuits. State is disposable SQLite.
-
-The model pool's bounded quota rotation budget applies to one item. Reaching that budget defers the item without declaring the whole pool exhausted; only the shared scheduler establishes global exhaustion. Temporary cooldowns and model pauses continue to use its interruptible capacity waits.
+`gemini.runtime` configures spacing, leases, capacity waits, transient budgets and provider feedback. The rotation budget applies to one item. Hitting it defers that item. Only the shared scheduler can declare global exhaustion. Cooldowns and model pauses allow interruptible waits.
 
 | Outcome | Shared action |
 | --- | --- |
@@ -25,9 +23,12 @@ The model pool's bounded quota rotation budget applies to one item. Reaching tha
 
 Exhaustion survives Pacific quota-day rollover and current-schema restarts. Rollover resets only daily attempt/success counters; requests have no midnight blackout. Temporary cooldowns and model pauses retain their normal expiry. Uploaded files receive best-effort cleanup. Shared redacted stdout logging and local provider-wait snapshots follow root/task-runtime rules.
 
-The provider message `User location is not supported` raises a shared graceful-stop signal before pacing feedback, item rejection or key-health updates. Metadata extraction/evaluation and personality normalization stop without saving a result, failure, deferral or new item checkpoint. Model-pool content failures stay in memory until the pool invocation ends; a location stop discards them so the item's earlier checkpoint is preserved. Personality normalization records active work in run progress without a preliminary `processing` checkpoint. Run finalization still records the stop reason, releases leases and cleans up uploaded files; earlier committed items remain saved. Restart the task from a supported location to resume normal discovery. Other HTTP 400 errors keep their item-rejection behavior.
+On `User location is not supported`, discard pending content failures and stop before updating pacing, key health or the item's previous checkpoint. Finalization records the reason, releases leases and cleans up uploads. Earlier commits stand. Resume from a supported location.
 
-`/gemini` reads local state for the current YAML keys/model pool and prints only configured key/account totals and exhausted-key counts per model. Missing state records contribute no recorded exhaustion; the report does not initialize provider state or query remaining Google quota. `/reset` atomically clears exhaustion flags/timestamps for those keys/models and reports the number of key/model states cleared. It preserves cooldowns, pauses, leases, spacing, counters, and error history. Both commands work during a foreground run; later provider failures can exhaust keys again. Reset does not restart a finished/deferred task; use `/run` to resume it.
+### Local quota controls
+
+- `/gemini` reports configured accounts, keys and exhausted-key counts per model from SQLite. Missing records count as no recorded exhaustion. It neither initializes state nor contacts Google.
+- `/reset` clears only exhaustion flags and timestamps for configured keys and models. Cooldowns, pauses, leases, spacing, counters and history remain. Both commands work during a run. Use `/run` to resume a finished or deferred task.
 
 ## Personality queue and pacing
 
@@ -37,4 +38,14 @@ Only personality uses run-scoped `GeminiPacingPolicy` from `gemini.personality_p
 
 Renewable SQLite leases own admission/probes; preparation reserves admission and transport advances generation spacing. Epochs prevent pre-cooldown responses from reopening the queue. Logs/wait snapshots report transitions. Pacing persists within a run; new runs start at the configured initial interval while shared provider cooldowns remain. Stop gracefully before coordination changes; incompatible lease implementations must not overlap.
 
-`gemini.request` owns request/personality/metadata I/O timeouts, file activation/polling, sampling, and response-log limits. I/O timeout is not a hard total streaming deadline. Metadata extraction uses its task-scoped `metadata.response_timeout_seconds`, and evaluation uses independent `metadata.evaluation_response_timeout_seconds`, for generation I/O and the total response deadline, editable in `/settings` from 1 to 900 seconds. Async Gemini transport cancels generation and the complete stream at that deadline; uploads, activation, provider admission/spacing, and cleanup remain outside it. Personality normalization exposes its independent `gemini.request.personality_timeout_seconds` in the same editor and uses the same response deadline/cancellation helper. These three tasks share the settings registry and strict bounds. All three yield on response timeouts as retryable operational failures without consuming content attempts; other consumers retain their existing timeouts/retry policies.
+## Response deadlines
+
+`/settings` accepts 1–900 seconds for each generation deadline.
+
+| Task | YAML setting |
+| --- | --- |
+| Metadata extraction | `metadata.response_timeout_seconds` |
+| Metadata evaluation | `metadata.evaluation_response_timeout_seconds` |
+| Personality normalization | `gemini.request.personality_timeout_seconds` |
+
+These settings bound generation I/O and the full response stream. Async transport cancels generation at the deadline. Timeouts are retryable and consume no content attempts. Uploads, file activation, admission, spacing and cleanup are outside the deadline. An I/O timeout alone does not bound total streaming time.

@@ -1,12 +1,12 @@
 # Implementation map
 
-Search this file by task ID or concern, for example `rg -n -F 'maintenance.monocorpus_meta_evaluate' docs/architecture.md`. Open the matching entry point, nearest `AGENTS.md`, and relevant contract section. Flow internals live in `app/modules/<flow>/` and shared contracts in `app/`. [README](../README.md) owns the CLI task list and [operations](operations.md) owns runners and configuration. Retained code must be reachable from CLI, workflow runners, or separate Alembic bootstrap.
+Find the task ID or concern below, then read the nearest `AGENTS.md` and the linked contract section. See [README](../README.md) for CLI tasks and [operations](operations.md) for runners and configuration.
 
 | Concern | Owner / guidance |
 | --- | --- |
 | YAML settings/provisioning | `app/runtime_config.py`, `app/settings.py`, `scripts/prepare_workflow_config.py`, `.github/config/`; [configuration](operations.md#runtime-configuration) |
-| CLI composition/interaction | `app/__main__.py`, `app/cli/`; `task_registry.py` composes flow-owned typed registrations, unique short names, and supported options for CLI and scheduled stages; `app/cli/__init__.py` resolves `--task` names to stable IDs and supplies task listing/argcomplete before runtime initialization; `app/task_runtime/contracts.py` validates options before run creation |
-| CLI picker/settings presentation | `app/cli/picker.py`, `app/cli/settings_form.py`, `app/cli/styles.py` (shared palette and terminal-only transcript emphasis); `app/cli/terminal.py` owns interaction/settings, `app/cli/lifecycle.py` owns foreground start/stop/finalization through output drain |
+| CLI composition | `app/__main__.py`, `app/cli/__init__.py` (short names, listing, completion), `app/cli/task_registry.py` (typed registrations and options) |
+| Terminal interaction | `app/cli/terminal.py`, `picker.py`, `settings_form.py`, `styles.py`. `app/cli/lifecycle.py` owns foreground execution through output drain. |
 | CLI selection/command persistence | `app/cli/state.py` owns records in the existing local operational store; [local runtime state](operations.md#local-runtime-state) |
 | CLI saved task defaults | `app/cli/settings.py` owns editable fields and input parsing. `app/task_settings.py` owns task-specific paths, fields and validation. `app/runtime_config.py` owns private-YAML snapshots and atomic writes. [Saved task defaults](operations.md#saved-task-defaults) |
 | Task contracts, session/batch lifecycle | `app/task_runtime/contracts.py`, `session.py`, `batch.py`; [task rules](../app/task_runtime/AGENTS.md) |
@@ -47,4 +47,4 @@ Repositories share `app/postgres_engine.py`'s bounded engine per database/schema
 | Backblaze transfer / previews | 2 | Document operation lock |
 | Publisher clustering | 2 | Session advisory lock |
 
-Per-document locks serialize conflicting storage/catalog changes while unrelated documents may proceed. Interactive CLI startup uses Alembic to apply pending PostgreSQL migrations before enabling tasks and initializing SQLite. Task preflights, daily maintenance, and transfer inspect the catalog read-only; scheduled runners do not migrate. `app/migrations.py` owns interactive upgrades; `app/local_state.py` owns SQLite initialization. Inspect deployment rather than inferring it from migration files. [Verification](verification.md) records readiness limits. Update this map when ownership moves.
+Per-document locks serialize conflicting storage/catalog changes while unrelated documents may proceed. [Database tools](operations.md#database-tools) covers interactive upgrades and read-only preflights. `app/local_state.py` initializes SQLite under the [local reset policy](operations.md#local-runtime-state).

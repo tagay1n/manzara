@@ -9,7 +9,9 @@
 | Daily | `logical/manzara/daily/YYYY/MM/manzara-<UTC timestamp>.dump` | Hide after 90 days; delete 1 day later |
 | Monthly | `logical/manzara/monthly/YYYY/manzara-YYYY-MM.dump` | Hide after 730 days; delete 1 day later |
 
-Monthly preserves the first successful full dump of each UTC month; no incremental chain.
+The monthly tier keeps the first successful full dump of each UTC month.
+
+Back up private review evidence separately. PostgreSQL holds the batch IDs. Retain the corresponding `collections/`, `applicability-review/` and `publishers/` directories under `artifacts_root/durable/library/` and verify referenced batches after restoration.
 
 ## Configuration
 

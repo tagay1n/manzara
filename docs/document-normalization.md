@@ -1,8 +1,6 @@
 # Library document normalization
 
-Use this guide to review a document once across several normalization tasks. Start with the shared checklist, then follow the detailed rules for each field. Add new sections using the [task template](#template-for-another-task).
-
-**Status** — The [publishers skill](../.agents/skills/publishers/SKILL.md) uses this guide. Other checklist entries are prompts for shared inspection. Review does not authorize catalog changes.
+Use one inspection for shared page findings. The [publishers skill](../.agents/skills/publishers/SKILL.md) applies the publisher rules below. Other checklist entries are prompts only. Review does not authorize edits.
 
 ## Review one document
 
@@ -29,10 +27,6 @@ Use this guide to review a document once across several normalization tasks. Sta
 | File quality and duplicates | Check legibility, missing or repeated pages, incomplete scans and possible duplicate editions. Flag suspected duplicates for comparison. File cleanup follows the [separate cleanup process](document-cleanup.md). |
 
 ## Publisher normalization
-
-**Goal** — A reader filtering by publisher should find works that person or organization actually issued. A reader looking for articles from a newspaper should be able to identify the newspaper independently.
-
-### Three decisions
 
 | Question | Catalog destination | Scope |
 | --- | --- | --- |
@@ -122,20 +116,4 @@ Read back the generated metadata and compare it with the intended change. Check 
 
 The [catalog model](catalog-model.md) owns current facts. Keep review questions concise and avoid archiving model responses, duplicate metadata snapshots or fallback values. [Publisher clustering](../app/modules/library/guidance/publisher-merges.md#inventory-and-scope) can identify related names. It cannot establish who issued an individual work.
 
-## Suggested pilot and progress tracking
-
-Start with a small mix of articles, whole issues, books, school materials, historical imprints and digital copies. Include at least one genuine publisher, one missing publisher and one ambiguous case. Compare proposed changes with the source pages before expanding the review.
-
 Follow the [publisher checkpoints](../.agents/skills/publishers/references/progress.md) for identity, spelling and credit decisions. Save [shared page findings](../.agents/skills/publishers/references/evidence.md) once per inspected source for reuse across tasks. Track which fields the evidence covers. A completed publisher check alone does not mean the whole document has been reviewed.
-
-## Template for another task
-
-Copy this section for authors, titles, classification or another task. Add a link from the shared checklist.
-
-1. **Goal and scope** — What should a reader be able to find? Which facts belong to the file, publication or shared identity?
-2. **Evidence** — Which pages and external sources resolve the question? What commonly misleads reviewers?
-3. **Decision rules** — When should a value be kept, added, corrected, removed or deferred?
-4. **Representation** — Which existing fields hold the result? How should spelling, script, ordering and multiple values be handled?
-5. **Worked examples** — Include a clear case, an easily confused case and a case requiring judgment.
-6. **Wider effects** — Which related records and protections need inspection before a change?
-7. **Verification** — What should change on readback? What must remain untouched? When should this check be reopened?
