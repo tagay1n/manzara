@@ -1,6 +1,10 @@
 # Duplicate copies and retention
 
-Aim for one preferred file per edition **and** format. Preserve distinct editions, issues, printings, revisions and useful formats. A preference is a recommendation. Never merge, delete, move, exclude or change `selected` during discovery. Keep the [cleanup workflow](../../../../docs/document-cleanup.md) separate and require explicit owner authorization for any cleanup.
+Aim for one preferred file per edition **and** format. Preserve bibliographic distinctions between editions, issues, printings and revisions. Apply the latest edition preference across verified identical editions. A preference is a recommendation. Never merge, delete, move, exclude or change `selected` during discovery. Keep the [cleanup workflow](../../../../docs/document-cleanup.md) separate and require explicit owner authorization for any cleanup.
+
+## Identical content across editions
+
+When separate editions or printings of the same work have fully identical content, recommend retaining only the latest edition. Preserve the publication identities in evidence. Compare all substantive material, including illustrations, introductions, notes and appendices. Verify publication order and full coverage before recommending a preference. If either is uncertain, keep both pending comparison. Apply format preferences within the retained edition. A preference never authorizes cleanup.
 
 ## Screen each target
 
