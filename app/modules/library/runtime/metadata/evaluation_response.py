@@ -2,12 +2,10 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, StrictInt, ValidationError
 
 from app.gemini_model_pool import GeminiModelResponseError
 from app.task_runtime.logging import redact
-
-from .evaluation_classification import normalize_library_classification
 
 TITLE_OR_DESCRIPTION = {
     "name", "description", "upstream.title", "upstream.summary",
@@ -32,8 +30,8 @@ class Evaluation(BaseModel):
     ]
     reason: str
     evidence_fields: list[str]
-    library_ddc: str | None
-    library_path: list[str] | None
+    classification_id: StrictInt | None
+    category_reason: str | None
 
     @property
     def decision(self) -> tuple[str, bool | None]:
@@ -89,7 +87,7 @@ def _validate_evidence(result: Evaluation, metadata: dict) -> None:
         raise GeminiModelResponseError("Cite the work's title, description, subject or corroborated genre")
 
 
-def parse_evaluation_response(raw_response: str, *, metadata: dict) -> Evaluation:
+def parse_evaluation_response(raw_response: str, *, metadata: dict, offered: set[int]) -> Evaluation:
     try:
         result = Evaluation.model_validate_json(raw_response)
     except ValidationError as exc:
@@ -99,9 +97,11 @@ def parse_evaluation_response(raw_response: str, *, metadata: dict) -> Evaluatio
         raise GeminiModelResponseError("Evaluation needs a reason of 1 to 300 characters")
     _validate_evidence(result, metadata)
     if result.decision[1]:
-        result.library_ddc, result.library_path = normalize_library_classification(
-            result.library_ddc, result.library_path,
-        )
-    elif result.library_ddc is not None or result.library_path is not None:
-        raise GeminiModelResponseError("Excluded or uncertain evaluation requires null classification")
+        if result.classification_id is not None and result.classification_id not in offered:
+            raise GeminiModelResponseError("Choose an offered category ID or return null")
+        result.category_reason = " ".join(redact(result.category_reason or "").split())
+        if not 1 <= len(result.category_reason) <= 300:
+            raise GeminiModelResponseError("Category suggestion needs a reason of 1 to 300 characters")
+    elif result.classification_id is not None or result.category_reason is not None:
+        raise GeminiModelResponseError("Excluded or deferred evaluation requires null category fields")
     return result

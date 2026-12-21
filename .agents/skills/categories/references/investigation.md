@@ -1,0 +1,17 @@
+# Investigate a publication
+
+Start with [eligible evidence](eligibility.md). Consult [matching precedents](../knowledge/index.md) and the [shared inspection checklist](../../../../docs/document-normalization.md#shared-checklist). Decide what readers would seek before looking at Gemini's suggestion.
+
+1. Identify the whole work and its main use. Read title, description, genre, intended audience, host and edition together. Treat current paths, keywords and model output as leads. Compare with the closest competing category. State why one helps a reader find related works.
+2. Examine all approved collection memberships, including section and role. Use eligible members and earlier findings to establish a common destination for coherent runs, cycles and sets. Check each target against it. Explain every divergence. A heterogeneous series or genuinely distinct supplement can need another destination. Never decide by majority alone.
+3. If metadata supports a useful choice, cite the decisive fields and skip downloading, rendering and OCR. A different Gemini answer or collection majority alone never requires a PDF check. Otherwise name the unresolved question and reuse available notes for this MD5 and edition. Only if the question still matters, follow [document inspection](../../../../docs/document-normalization.md#review-one-document). Start with the most relevant page, such as the contents or introduction, and stop once the evidence suffices. Share notes by reference.
+4. Look up approved choices with `catalog_path(node_id)` and `catalog_classifications.status='approved'`. Prefer the most specific useful path supported by the evidence. Language, location or nationality deserves a level when it changes the reader's choice. Avoid generic Tatar labels on every branch, isolated keywords, an incidental setting and categories that merely restate a single title.
+5. Compare the independent judgment with the saved assignment and any eligible Gemini hint. Propose a [vocabulary addition](taxonomy.md) for a genuine gap. Separate unresolved content questions from missing evidence. Save the [outcome](progress.md) once. Refer unrelated genre, collection, credit or inclusion issues to the owner without modifying another queue.
+
+## Metadata discrepancies for owner review
+
+When an inspected page conflicts with stored metadata, flag it for the owner even if the discrepancy does not affect the category. Check that the passage refers to this edition and distinguish a genuine disagreement from a spelling variant or a reference to another work. Avoid expanding the inspection into a full metadata audit.
+
+- Record the title, publication ID, MD5, field, current value and document reading side by side. Cite the PDF page index, printed page if known, location and a short original-script transcription. Explain the proposed correction or ask one specific question if ambiguous.
+- Save the finding in the private evidence batch and surface it separately in the report and subsequent recommendations until resolved. Reuse the evidence reference across resumes. In read-only mode report it without saving. Keep private URLs, full pages and raw responses out of findings.
+- Leave metadata and other review queues untouched. Category approval never authorizes a metadata correction. Complete the category independently when possible. If the discrepancy prevents a reliable choice after investigation, record an uncertain judgment and explain why. Resolving a metadata question never automatically reopens a completed review.

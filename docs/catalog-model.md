@@ -36,6 +36,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | [Library review](../.agents/skills/library-review/SKILL.md) | Latest editorial judgment per MD5, independent of inclusion and classification | None |
 | [Collection review](database-reference.md#primary-tables-and-fields) | Latest review per document, independent of curated membership | None |
 | [Publishers skill](../.agents/skills/publishers/SKILL.md) | Latest decision per publisher identity, observed name or publication, scoped through current library reviews | None |
+| [Categories skill](../.agents/skills/categories/SKILL.md) | Latest review and separate private Gemini suggestion per publication. Only explicitly approved changes affect the public classification. | None |
 
 Never fall back between stores or dual-write. [Adapter views](database-reference.md#read-projections-and-legacy-names) store no duplicate rows. Legacy upserts require `catalog_upsert` because views lack unique indexes.
 

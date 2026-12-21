@@ -1,0 +1,7 @@
+interface:
+  display_name: "Categories"
+  short_description: "Review reader categories and collection consistency"
+  default_prompt: "Use $categories to resume category review or propose a starter vocabulary from eligible holdings."
+
+policy:
+  allow_implicit_invocation: true

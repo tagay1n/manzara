@@ -70,7 +70,7 @@ PUBLICATION_BATCH = """
 METADATA_BATCH_SIZE = 200
 METADATA_ENVELOPE_QUERY = Path(__file__).with_name('metadata_extraction.sql').read_text(encoding='utf-8')
 EVALUATION_ELIGIBILITY = """p.merged_into_id IS NULL AND p.metadata_present IS TRUE
-   AND (d.inclusion='pending' OR (d.inclusion='included' AND p.classification_id IS NULL AND p.metadata_review_order<>-1))
+   AND d.inclusion='pending'
    AND EXISTS (SELECT 1 FROM catalog_publication_languages language
        WHERE language.publication_id=p.publication_id AND language.language=ANY(:languages))
    AND """ + NO_PENDING_TASK_REVIEW
@@ -112,7 +112,7 @@ def _metadata_envelope(publications, *, evaluate=False, for_save=False):
 EXTRACTION_BATCH_QUERY = _metadata_envelope(PUBLICATION_BATCH)
 EVALUATION_BATCH_QUERY = _render_query(
     Path(__file__).with_name('metadata_evaluation.sql').read_text(encoding='utf-8'),
-    envelope=_metadata_envelope(EVALUATION_FILES, evaluate=True))
+    envelope=_metadata_envelope(EVALUATION_FILES, evaluate=True), active_cleanup=active_document_cleanup_sql())
 SOURCE_FIELDS = (
     'md5', 'publication_id', 'revision', 'mime_type', 'selected',
     'upstream_metadata', 'inclusion', 'evaluation_method',
@@ -151,6 +151,8 @@ class MetadataProcessingStore:
                  'document_access_modes', 'sufficient_modes', 'sufficient_mode_items', 'references',
                  'reference_urls', 'reference_authors', 'publication_hosts', 'protections', 'proposals',
                  'classifications', 'classification_nodes')
+        if evaluate:
+            names += ('category_reviews', 'category_suggestions', 'collection_members', 'library_reviews')
         with self.engine.begin() as conn:
             conn.execute(text('SET TRANSACTION READ ONLY'))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
@@ -159,7 +161,8 @@ class MetadataProcessingStore:
             required.update(library_upstream_metadata={'md5', 'payload_json'},
                             document_cleanup_queue={'md5', 'scope', 'status'})
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261213_0073", operation="Metadata processing")
+                                 minimum_revision="20261221_0080" if evaluate else "20261213_0073",
+                                 operation="Metadata processing")
             for name, key in (('catalog_documents', ['md5']), ('catalog_publications', ['publication_id'])):
                 if inspector.get_pk_constraint(name, schema=self.schema)['constrained_columns'] != key:
                     raise RuntimeError(f'Metadata processing requires the {name} primary key {key}')

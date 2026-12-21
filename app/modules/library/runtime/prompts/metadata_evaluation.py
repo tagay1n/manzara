@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v16/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v17/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -104,10 +104,16 @@ decisive rule or uncertainty. In evidence_fields cite exact top-level metadata k
 including the relevant ISBN key when supplied. Cite a title, description, subject or
 genre with audience, author, editor or isPartOf for a purpose decision. Cite issue or
 publisher evidence when claimed.
-Use known_classifications only to choose taxonomy after selection. For inclusion give
-library_ddc as three digits with an optional decimal extension and library_path as 2 to 8
-English labels from root to leaf. Reuse a close match if available, otherwise choose a
-suitable DDC and path. For exclusion or deferral return null for both fields.
+Decide inclusion first. Only for inclusion, suggest one classification_id from
+known_classifications or return null if unsure, no useful match exists or the list
+is empty. Give category_reason in English (1 to 300 characters), citing supplied
+metadata or explaining a gap. For exclusion or deferral return null for both fields.
+Choose the most useful specific destination for a reader of a Tatar library.
+Prefer a concrete genre, audience or subject over language or nationality alone.
+Distinguish a work from commentary about it. Classify the whole issue, not its
+lead story. Prefer a matching collection_peer category for consistent series,
+unless this member's content or purpose differs. Peer hints never prove inclusion.
+Never invent a category or force a loose match.
 """
 
 
@@ -150,7 +156,7 @@ def evaluation_metadata(schema_org: dict, upstream: dict | None) -> dict:
 def build_library_applicability_prompt(metadata: dict, known: list[dict]) -> list[dict[str, str]]:
     payload = {
         "metadata": metadata,
-        "known_classifications": [{"ddc": row["ddc"], "path": row["path"]} for row in known],
+        "known_classifications": known,
     }
     return [
         {"text": LIBRARY_APPLICABILITY_RULES_TEXT},

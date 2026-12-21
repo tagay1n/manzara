@@ -27,7 +27,7 @@ python -m app --task extract_metadata --limit 100
 | `book_previews` | [Previews](app/modules/library/guidance/documents.md#sources-and-previews); repeated `--only-md5`, `--retry-known-failures` |
 | `export_library` | [Static export](app/modules/library/guidance/site-export.md); complete inventory |
 | `extract_metadata` | [Metadata](app/modules/library/guidance/metadata.md); extracts publications without metadata and finishes when no runnable work remains; admin-validated metadata is protected; limit counts publications |
-| `evaluate_metadata` | [Library selection](app/modules/library/guidance/metadata.md#evaluation-evidence-and-validation) uses extracted and upstream metadata for pending decisions and missing classifications. The limit counts files. |
+| `evaluate_metadata` | [Library selection](app/modules/library/guidance/metadata.md#evaluation-evidence-and-validation) uses extracted and upstream metadata for pending inclusion decisions and private [category suggestions](.agents/skills/categories/SKILL.md). The limit counts files. |
 
 Task names are also shown in `/task`. Remaining internal task IDs stay stable for saved YAML settings, history, checkpoints, and scheduled runners; `--task` also accepts those IDs.
 

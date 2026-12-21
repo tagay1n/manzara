@@ -1,7 +1,6 @@
 """Prepare guarded extraction/evaluation writes and submit one PostgreSQL batch."""
 
 import json
-import re
 from copy import deepcopy
 from pathlib import Path
 
@@ -15,7 +14,7 @@ from app.catalog.contracts import CatalogConflict, boolean, document_md5, nonbla
 from app.catalog.metadata import SCALARS, decompose_metadata, items
 from app.catalog.metadata_eligibility import METADATA_TASK_ACTORS, pending_task_metadata_review
 from app.catalog.metadata_store import RELATIONAL_FIELDS, comparable_credits, credit_signature
-from app.catalog.schema_org import is_english_facet, metadata_contract_issues
+from app.catalog.schema_org import metadata_contract_issues
 from app.document_operation_lock import DocumentOperationBusy
 from app.runtime_config import config_integer
 
@@ -122,15 +121,17 @@ def _evaluation(evaluation):
         return None
     applicable = boolean(evaluation['applicable'], 'applicable')
     nonblank(evaluation['reason'], 'evaluation reason')
-    ddc, path = evaluation['ddc'], evaluation['path']
+    category = evaluation['classification_id']
+    reason = evaluation['category_reason']
     if applicable:
-        if not isinstance(ddc, str) or not re.fullmatch(r'\d{3}(?:\.\d+)?', ddc):
-            raise ValueError('Applicable evaluation requires a valid DDC')
-        if not isinstance(path, list) or not 2 <= len(path) <= 8 or any(not is_english_facet(label) for label in path):
-            raise ValueError('Applicable evaluation requires a valid category path')
-    elif ddc is not None or path is not None:
-        raise ValueError('Excluded evaluation requires null DDC and category path')
-    return {'applicable': applicable, 'ddc': ddc, 'path': deepcopy(path)}
+        if category is not None and (type(category) is not int or not 0 < category < 2**63):
+            raise ValueError('Invalid category ID')
+        reason = nonblank(reason, 'category reason')
+        if len(reason) > 300:
+            raise ValueError('Category reason exceeds 300 characters')
+    elif category is not None or reason is not None:
+        raise ValueError('Excluded evaluation requires null category fields')
+    return {'applicable': applicable, 'classification_id': category, 'category_reason': reason}
 
 
 def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
@@ -140,7 +141,6 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
     evaluation = _evaluation(evaluation)
     locked = saved['publication']['metadata_review_order'] == -1
     path = saved['source']['classification_path']
-    validation = {}
     if evaluation is None:
         if locked or saved['publication']['metadata_present']:
             raise CatalogConflict('Extraction requires unprotected publication metadata to be absent')
@@ -148,19 +148,11 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
         incoming['subjects'] = unmanaged_subjects(incoming['subjects'])
         merged, plan = _merge_extraction(saved, incoming)
         merged = _projected_record(merged)
-        issues = sorted({issue['code'] for issue in metadata_contract_issues(compose_classified_metadata(merged, path))})
         review_possible = bool(plan['blocked'] or plan['decision_proposal'])
     else:
         merged, plan = saved['source']['metadata_record'], None
-        # The server resolves taxonomy IDs and decides whether protections retain
-        # the old decision. Validate both resulting envelopes before that request.
-        accepted = {'ddc': evaluation['ddc'], 'path_en': evaluation['path']} if evaluation['applicable'] and not locked else path
-        validation = {name: sorted({issue['code'] for issue in metadata_contract_issues(compose_classified_metadata(merged, value))})
-                      for name, value in (('accepted', accepted), ('retained', path))}
-        decision_protected = bool(set(source['publication_protections']) & {'classification_id'}
-                                  or set(source['document_protections']) & {'inclusion', 'evaluation_method'})
-        issues = validation['accepted']
-        review_possible = decision_protected
+        review_possible = bool(set(source['document_protections']) & {'inclusion', 'evaluation_method'})
+    issues = sorted({issue['code'] for issue in metadata_contract_issues(compose_classified_metadata(merged, path))})
     if issues and not review_possible:
         raise CatalogConflict('Protected or retained metadata requires review: ' +
                               ', '.join(issues))
@@ -169,7 +161,7 @@ def _prepare(source: MetadataSource, schema_org, *, actor, method, evaluation):
         'actor': nonblank(actor, 'actor'), 'method': nonblank(method, 'method'),
         'task_review_actors': METADATA_TASK_ACTORS,
         'expected': comparable_record(merged), 'plan': plan,
-        'expected_classification_path': path, 'evaluation': evaluation, 'evaluation_validation': validation,
+        'expected_classification_path': path, 'evaluation': evaluation, 'validation_issues': issues,
     }
 
 

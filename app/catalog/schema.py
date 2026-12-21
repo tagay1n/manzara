@@ -84,6 +84,19 @@ def build_metadata(schema: str) -> MetaData:
     Index("idx_catalog_documents_publication", docs.c.publication_id)
     Index("idx_catalog_documents_included_publication", docs.c.publication_id,
           postgresql_where=docs.c.inclusion == "included")
+    table("category_reviews", Column("review_id", BigInteger, Identity(always=True), primary_key=True),
+          foreign("publication_id", "publications.publication_id", ondelete="CASCADE"),
+          UniqueConstraint("publication_id"), Column("outcome", Text, nullable=False),
+          Column("evidence_batch", UUID, nullable=False),
+          Column("reviewed_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+          CheckConstraint("outcome IN ('confirmed','proposed_change','uncertain')", name="ck_catalog_category_review_outcome"))
+    table("category_suggestions", foreign("publication_id", "publications.publication_id", ondelete="CASCADE"),
+          PrimaryKeyConstraint("publication_id"),
+          Column("md5", Text, ForeignKey(docs.c.md5, ondelete="CASCADE"), nullable=False),
+          foreign("classification_id", "classifications.classification_id", nullable=True),
+          Column("reason", Text, nullable=False), Column("method", Text, nullable=False),
+          Column("suggested_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+          CheckConstraint("length(btrim(reason)) BETWEEN 1 AND 300", name="ck_category_reason"))
     table("collection_reviews",
           Column("md5", Text, ForeignKey(docs.c.md5, ondelete="CASCADE"), primary_key=True),
           Column("outcome", Text, nullable=False),

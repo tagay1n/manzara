@@ -278,15 +278,19 @@ class Processor:
                         return
                     schema = source['schema_org']
                     evaluation = {'applicable': applicable, 'reason': result.value.reason,
-                                  'ddc': result.value.library_ddc, 'path': result.value.library_path}
+                                  'classification_id': result.value.classification_id,
+                                  'category_reason': result.value.category_reason}
                 if self.mode == 'extract':
                     self.log(f'Extracted metadata publication_id={publication["publication_id"]} '
                              f'md5={source["md5"]} model={result.model_name}\n'
                              + format_result_json(schema))
                 else:
+                    selection = result.value.report()
+                    selection.pop('classification_id')
+                    selection.pop('category_reason')
                     self.log(f'Evaluated metadata publication_id={publication["publication_id"]} '
                              f'md5={source["md5"]} model={result.model_name}\n'
-                             + format_result_json(result.value.report()))
+                             + format_result_json(selection))
                 proposals = self.store.save(publication, source, schema, actor=self.context.task_id,
                     method=f'{result.model_name}/{self.version}', evaluation=evaluation)
                 for prior in publication['sources']:

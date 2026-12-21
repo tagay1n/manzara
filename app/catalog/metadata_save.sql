@@ -18,10 +18,7 @@ DECLARE
     expected_decision jsonb;
     decision_retained boolean := false;
     classification_key bigint;
-    taxonomy_parent bigint;
-    taxonomy_node bigint;
-    taxonomy_label text;
-    validation_key text;
+    suggestion_key bigint;
     old_publication jsonb;
     old_document jsonb;
     fresh jsonb;
@@ -76,38 +73,7 @@ BEGIN
     expected_decision := jsonb_build_object('inclusion',old_document->'inclusion',
         'classification_id',old_publication->'classification_id','evaluation_method',old_document->'evaluation_method');
 
-    IF evaluation IS NOT NULL AND (old_publication->>'metadata_review_order')::bigint<>-1 AND (evaluation->>'applicable')::boolean THEN
-        FOR taxonomy_label IN SELECT value FROM jsonb_array_elements_text(evaluation->'path') LOOP
-            SELECT n.node_id INTO taxonomy_node FROM catalog_classification_nodes n
-                WHERE n.ddc=evaluation->>'ddc' AND lower(n.label_en)=lower(taxonomy_label)
-                    AND n.parent_id IS NOT DISTINCT FROM taxonomy_parent
-                ORDER BY n.node_id LIMIT 1 FOR SHARE;
-            IF taxonomy_node IS NULL THEN
-                INSERT INTO catalog_classification_nodes(ddc,label_en,parent_id)
-                    VALUES(evaluation->>'ddc',taxonomy_label,taxonomy_parent)
-                    RETURNING node_id INTO taxonomy_node;
-            END IF;
-            taxonomy_parent := taxonomy_node;
-        END LOOP;
-        SELECT c.classification_id INTO classification_key FROM catalog_classifications c
-            WHERE c.node_id=taxonomy_parent FOR SHARE;
-        IF classification_key IS NULL THEN
-            INSERT INTO catalog_classifications(node_id,status,created_by)
-                VALUES(taxonomy_parent,'pending','gemini')
-                RETURNING classification_id INTO classification_key;
-        END IF;
-        expected_path := catalog_path(taxonomy_parent);
-        IF expected_path->>'ddc' IS DISTINCT FROM evaluation->>'ddc'
-                OR (SELECT jsonb_agg(lower(value) ORDER BY ordinality)
-                    FROM jsonb_array_elements_text(expected_path->'path_en') WITH ORDINALITY)
-                    IS DISTINCT FROM (SELECT jsonb_agg(lower(value) ORDER BY ordinality)
-                    FROM jsonb_array_elements_text(evaluation->'path') WITH ORDINALITY) THEN
-            RAISE EXCEPTION USING ERRCODE='MZ001', MESSAGE='Classification path differs from the evaluated path; save rolled back';
-        END IF;
-    ELSIF evaluation IS NOT NULL THEN
-        -- Rejecting one file must not erase shared bibliographic classification.
-        classification_key := (old_publication->>'classification_id')::bigint;
-    END IF;
+    classification_key := (old_publication->>'classification_id')::bigint;
 
     IF plan->'decision_proposal'<>'{}'::jsonb THEN
         INSERT INTO catalog_proposals(kind,publication_id,evidence,field_changes)
@@ -245,37 +211,26 @@ BEGIN
         UPDATE catalog_documents SET meta_extraction_method=request->>'method',revision=revision+1,updated_at=clock_timestamp()
             WHERE md5=document_key;
     ELSE
-        IF (old_publication->>'metadata_review_order')::bigint=-1 THEN
-            classification_key := (old_publication->>'classification_id')::bigint;
-        END IF;
         SELECT COALESCE(jsonb_object_agg(change.key,change.value),'{}'::jsonb) INTO decision_changes
             FROM jsonb_each(jsonb_build_object(
                 'inclusion',CASE WHEN (evaluation->>'applicable')::boolean THEN 'included' ELSE 'excluded' END,
                 'evaluation_method',request->>'method')) change
             WHERE old_document->change.key IS DISTINCT FROM change.value;
-        IF decision_changes<>'{}'::jsonb
-                OR old_publication->'classification_id' IS DISTINCT FROM coalesce(to_jsonb(classification_key),'null'::jsonb) THEN
-            IF request->'snapshot'->'source'->'publication_protections' ? 'classification_id'
-                    OR request->'snapshot'->'source'->'document_protections'
-                        ?| ARRAY['inclusion','evaluation_method'] THEN
+        IF decision_changes<>'{}'::jsonb THEN
+            IF request->'snapshot'->'source'->'document_protections' ?| ARRAY['inclusion','evaluation_method'] THEN
                 INSERT INTO catalog_proposals(kind,publication_id,evidence,field_changes)
                     VALUES('metadata',publication_key,jsonb_build_object('actor',actor_name,'md5',document_key,
                         'publication_revision',old_publication->'revision',
                         'document_revision',request->'snapshot'->'source'->'revision'),
-                        jsonb_build_object('document',decision_changes,'publication',
-                            jsonb_build_object('classification_id',classification_key)))
+                        jsonb_build_object('document',decision_changes))
                     RETURNING proposal_id INTO proposal_key;
                 proposals := proposals || jsonb_build_array(proposal_key);
                 decision_retained := true;
-                expected_path := request->'expected_classification_path';
             ELSE
                 UPDATE catalog_documents SET
                     inclusion=CASE WHEN (evaluation->>'applicable')::boolean THEN 'included' ELSE 'excluded' END,
                     evaluation_method=request->>'method',revision=revision+1,updated_at=clock_timestamp()
                     WHERE md5=document_key;
-                UPDATE catalog_publications SET classification_id=classification_key,
-                    revision=revision+1,updated_at=clock_timestamp()
-                    WHERE publication_id=publication_key AND classification_id IS DISTINCT FROM classification_key;
             END IF;
         END IF;
         IF NOT decision_retained THEN
@@ -283,8 +238,31 @@ BEGIN
                 'inclusion',CASE WHEN (evaluation->>'applicable')::boolean THEN 'included' ELSE 'excluded' END,
                 'classification_id',classification_key,'evaluation_method',request->>'method');
         END IF;
-        validation_key := CASE WHEN decision_retained THEN 'retained' ELSE 'accepted' END;
-        IF jsonb_array_length(request->'evaluation_validation'->validation_key)>0
+        IF NOT decision_retained AND (evaluation->>'applicable')::boolean
+            AND (old_publication->>'has_metadata')::boolean
+            AND (old_publication->>'metadata_review_order')::bigint<>-1
+            AND NOT (request->'snapshot'->'source'->'publication_protections' ? 'classification_id')
+            AND EXISTS (SELECT FROM catalog_documents d WHERE d.md5=document_key
+                AND d.publication_id=publication_key AND d.inclusion='included'
+                AND d.meta_extraction_method ~ '[^[:space:]]' AND d.evaluation_method ~ '[^[:space:]]')
+            AND NOT EXISTS (SELECT FROM catalog_category_reviews WHERE publication_id=publication_key) THEN
+            suggestion_key := (evaluation->>'classification_id')::bigint;
+            IF suggestion_key IS NOT NULL THEN
+                PERFORM 1 FROM catalog_classifications
+                    WHERE classification_id=suggestion_key AND status='approved' FOR SHARE;
+                IF NOT FOUND THEN
+                    RAISE EXCEPTION USING ERRCODE='MZ001', MESSAGE='Suggested category is no longer approved';
+                END IF;
+            END IF;
+            INSERT INTO catalog_category_suggestions AS prior
+                (publication_id,md5,classification_id,reason,method)
+            VALUES (publication_key,document_key,suggestion_key,evaluation->>'category_reason',request->>'method')
+            ON CONFLICT (publication_id) DO UPDATE SET md5=excluded.md5,
+                classification_id=excluded.classification_id,reason=excluded.reason,
+                method=excluded.method,suggested_at=CURRENT_TIMESTAMP
+            WHERE prior.classification_id IS NULL OR excluded.classification_id IS NOT NULL;
+        END IF;
+        IF jsonb_array_length(request->'validation_issues')>0
                 AND jsonb_array_length(proposals)=0 THEN
             RAISE EXCEPTION USING ERRCODE='MZ001', MESSAGE='Protected or retained metadata requires review; save rolled back';
         END IF;

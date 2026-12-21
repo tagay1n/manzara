@@ -12,6 +12,7 @@ from app.modules.library.metadata_evidence import MetadataExtractionCandidate
 from app.modules.library.metadata_extraction import (
     ExtractedMetadata, parse_metadata_response, prepare_metadata_request,
 )
+from app.modules.library.runtime.metadata.evaluation_classification import category_choices
 from app.modules.library.runtime.metadata.evaluation_response import Evaluation, parse_evaluation_response
 from app.modules.library.runtime.prompts.metadata_evaluation import (
     build_library_applicability_prompt, evaluation_metadata,
@@ -35,8 +36,9 @@ def prepare_extraction_request(candidate: MetadataExtractionCandidate, primary_s
 
 
 def prepare_evaluation_request(source: MetadataSource, known: list[dict]) -> PreparedMetadataRequest:
+    choices = category_choices(source, known)
     metadata = evaluation_metadata(source["schema_org"], source["upstream_metadata"])
     return PreparedMetadataRequest(
-        build_library_applicability_prompt(metadata, known), {}, Evaluation,
-        partial(parse_evaluation_response, metadata=metadata),
+        build_library_applicability_prompt(metadata, choices), {}, Evaluation,
+        partial(parse_evaluation_response, metadata=metadata, offered={row["id"] for row in choices}),
     )

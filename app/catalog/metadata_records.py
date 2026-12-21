@@ -79,6 +79,7 @@ class DiscoveredMetadataSource(TypedDict):
     upstream_metadata: JSONRecord | None
     inclusion: str
     evaluation_method: str | None
+    meta_extraction_method: str | None
     publication_record: PublicationSnapshot
     metadata_record: NormalizedMetadata
     classification_path: ClassificationPath | None
