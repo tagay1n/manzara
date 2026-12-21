@@ -1,0 +1,4 @@
+interface:
+  display_name: "Retry Failed Items"
+  short_description: "Reset terminal failures for three library tasks"
+  default_prompt: "Use $retry-failed-items to find and reset terminal failures for metadata extraction, evaluation and personality normalization."
