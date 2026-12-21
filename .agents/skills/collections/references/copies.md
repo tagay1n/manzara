@@ -35,11 +35,23 @@ Record **alternate format** separately when the edition is verified across forma
 
 ## Recommend retention
 
-Prefer complete, correctly ordered, legible copies with intact margins, covers, original color and illustrations. Compare effective detail, damage, intrusive markings, reliable search text, navigation and accessibility. Explain tradeoffs. File size, nominal resolution and automated similarity scores alone cannot decide quality.
+Check completeness and page order first, including covers, plates, inserts and supplements. Within the same edition, printing, unit and format, compare the actual page images at comparable scale. Explain the visible differences. File size, nominal resolution and automated similarity scores alone cannot decide quality.
 
-- Name one preferred MD5 per unit and format within the chosen library edition when there is a clear choice. For a genuine tie, keep the existing suitable preference or report the tie. Identify the best available incomplete copy as partial and leave its gaps open.
+| Scan comparison | Retention decision |
+| --- | --- |
+| B1. Same scan, different compression | Confirm that all pages align. Prefer the less compressed version when it preserves detail or avoids visible artifacts. Check fine lettering and illustrations. |
+| B2. Different scans, one visually superior | Prefer the complete scan with clearer lettering, intact margins, faithful color and better illustration detail. Check cropping, damage, markings and legibility throughout. |
+| B3. Better images versus searchable text | Keep the visually superior complete scan even when only the other copy has OCR. Use extracted text to investigate identity or gaps. Give searchability no weight, even in a tie. OCR alone does not justify retaining a second scan. |
+
+Check earlier preferences based on OCR against these rules when the pair comes up for review. Preserve the earlier evidence. If the images leave a genuine tradeoff, describe it and retain both pending review.
+
+Compare both catalog records before recommending exclusion. Verify missing title details, dates, edition statements and credits against the publication. Record proposed additions and source pages in private evidence. With authorization for metadata changes, fill verified gaps on the retained publication before excluding its duplicate. Preserve conflicting values for review and keep file-specific facts with their source.
+
+- Name one preferred MD5 per unit and format within the chosen library edition. For equivalent copies, honor a suitable prior preference, then consider useful navigation, accessibility and catalog accuracy. If still equivalent, prefer the smaller file, then the lower publication ID. Identify the best available incomplete copy as partial and leave its gaps open.
 - Retain complementary copies, unique annotations, useful alternate layouts and uncertain cases. Never trade away an improvement in one feature without checking what would be lost elsewhere.
 - Flag a file of the same edition, printing, unit and format as a **cleanup candidate** only after direct comparison with the preferred file proves that the latter covers every useful part at equal or better quality. A fully contained inferior scan may qualify. Keep independent excerpts and previews separate. Exclude probable matches and unverified containment from cleanup candidates. Check every linked unit before flagging a combined file. A duplicate finding alone does not authorize removal.
+
+When separately authorized to exclude confirmed duplicates, change only the redundant files' library inclusion. Keep the preferred copy included, preserve selection and storage, and verify both sides after saving. Record both publication IDs and MD5s, the choice and the evidence in a private list for a future bucket transfer. Moving or deleting files requires separate authorization.
 
 ## Resume without repeating comparisons
 

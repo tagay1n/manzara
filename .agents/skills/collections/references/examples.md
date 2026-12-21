@@ -15,9 +15,9 @@ Use these cases to interpret evidence. Check the current inventory for actual ho
 
 ## Copy decisions
 
-- **Сөембикә** — One PDF used two-page spreads and another used individual pages. All 68 printed positions aligned. Count one issue. Verify margins, color, readability and searchability before recommending which PDF to keep.
+- **Сөембикә** — One PDF used two-page spreads and another used individual pages. All 68 printed positions aligned. Count one issue. Compare margins, color, readability and any detail lost at the gutter before recommending which PDF to keep.
 - For **Фатих Кәрим**, consult the [imprint comparison](../knowledge/disambiguation.md) before accepting an ISBN match.
-- **Hypothetical edition** — A complete searchable PDF, a blurrier PDF and an EPUB represent the same edition. Recommend the searchable PDF and the EPUB. Flag the blurrier PDF for later review only after checking that the preferred PDF preserves everything useful in it. If only the blurrier copy contains a foldout, retain both PDFs.
+- **Hypothetical edition** — A sharp image-only PDF, a blurrier searchable PDF and an EPUB represent the same edition. Recommend the sharp PDF and the EPUB when both PDFs preserve the same printed material. If only the blurrier copy contains a foldout, retain both PDFs.
 
 ## Hypothetical new arrival
 
