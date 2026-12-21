@@ -65,7 +65,8 @@ erDiagram
     catalog_names o|--o| catalog_publisher_reviews : spelling_review
     catalog_publications o|--o| catalog_publisher_reviews : issuer_review
     catalog_documents ||--o{ catalog_locations : stored_at
-    catalog_collections o|--o{ catalog_publications : groups
+    catalog_collections ||--o{ catalog_collection_members : contains
+    catalog_publications ||--o{ catalog_collection_members : belongs_to
     catalog_classifications o|--o{ catalog_publications : classifies
     catalog_publications ||--o{ catalog_credit_groups : has_credits
     catalog_credit_groups ||--o{ catalog_contributions : contains
@@ -83,13 +84,14 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 
 | Table / primary key | Contents and important fields |
 | --- | --- |
-| `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_published`, `page_count`. Nullable links: `classification_id`, `collection_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), collection item title/timestamps, revision/timestamp. |
+| `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_published`, `page_count`. Nullable links: `classification_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), revision/timestamp. |
 | `catalog_documents` / `md5` | Required `publication_id`; `mime_type`, `complete`, `restricted`, `selected`, `inclusion`, `evaluation_method`, `content_extraction_method`, `meta_extraction_method`, revision/timestamp. Bibliographic title, ISBN, language, and credits belong to its publication. |
 | `catalog_collection_reviews` / `md5` | Optional latest research decision for a file. `outcome` (member, standalone, uncertain), `evidence_batch` UUID and `reviewed_at`. Deleting the document cascades. See [collection review](../.agents/skills/collections/SKILL.md). |
 | `catalog_library_reviews` / `md5` | Latest editorial outcome (confirmed, proposed_change, uncertain) and `evidence_batch` UUID. Deleting the document cascades. See [library review](../.agents/skills/library-review/SKILL.md). |
 | `catalog_publisher_reviews` / `review_id` | Latest publisher decision. Exactly one unique subject FK (`entity_id`, `name_id` or `publication_id`) with cascading deletion. `outcome` (confirmed, proposed_change, uncertain), `evidence_batch` UUID and `reviewed_at`. Only [eligible subjects](../.agents/skills/publishers/references/eligibility.md) count toward current coverage. |
 | `catalog_locations` / `location_id` | File location and integrity checkpoint: `md5`, `provider`, `purpose`, `locator`, `source_path`, `resource_id`, `public_url`, `public_key`, `size`, `etag`, `verified_at`, revision/timestamp. Unique `(md5, provider, purpose)`; size is bytes and can be unknown. File bytes are outside PostgreSQL. |
-| `catalog_collections` / `collection_id` | `title`, `notes`, independent `include_in_library` boolean, derived `normalized_title`, `metadata_template_json` (JSON encoded as text), source/application timestamps, revision/timestamp. |
+| `catalog_collections` / `collection_id` | `title`, `notes`, independent `include_in_library` boolean, derived `normalized_title`, checked `kind`, source and creation timestamps, revision/timestamp. |
+| `catalog_collection_members` / (`collection_id`, `publication_id`) | One row per direct membership. Positive `sort_order`, optional `section`, `role`, `position` and `position_status`. Both foreign keys cascade on deletion. See [collection ordering](catalog-model.md#collection-membership). |
 | `catalog_classification_nodes` / `node_id` | Taxonomy tree: `parent_id`, `ddc`, `label_en`, `label_tt`, revision/timestamp. Triggers prevent cycles and enforce DDC consistency. |
 | `catalog_classifications` / `classification_id` | Stable classification identity attached to a unique `node_id`; `status`, `created_by`, `created_at`, revision/timestamp. Publications reference this ID rather than a label/path. |
 | `catalog_entities` / `entity_id` | Identity: `kind`, `display_name`, `approval`, `status`, nullable `merged_into_id`, derived `normalized_name`, `identity_key`, `notes`. Structured person fields: `surname_full`, `surname_initials`, `name_full`, `name_initials`, `father_name_full`, `father_name_initials`, `title`, `sex`. Also source timestamps, revision/timestamp. |
@@ -190,7 +192,7 @@ Row revisions support concurrency checks. The catalog keeps no per-change audit 
 | `catalog_selected_previews` | Latest successful generation compatible with document privacy. |
 | `catalog_schema_org(md5)` | PostgreSQL function producing the bibliographic Schema.org JSONB envelope from normalized facts. |
 | `public.document`, `public.metadata`, `public.classification` | Legacy adapter views; no independent domain rows. |
-| `normalization_canonicals`, `normalization_aliases`, `library_collections`, `library_collection_items` | Legacy adapter views in the catalog schema. |
+| `normalization_canonicals`, `normalization_aliases` | Legacy adapter views in the catalog schema. |
 
 Schema.org JSON is generated transport, not the authoritative document to overwrite. [app/catalog/metadata.py](../app/catalog/metadata.py) maps supported envelope fields to normalized relations; [app/catalog/schema_org.py](../app/catalog/schema_org.py) validates the envelope. JSONB remains appropriate for evidence, proposals, snapshots, and manifests.
 
@@ -200,7 +202,7 @@ Adapter views have trigger-backed command contracts and no unique indexes for or
 
 These SQL snippets assume a connection with the configured `search_path` and a read-only transaction. `:publication_id`, `:md5`, and `:schema` are SQLAlchemy bind parameters; provide values separately, never interpolate user input into SQL. They are backend browsing queries, not public-access eligibility filters.
 
-Publication with its files and independently controlled collection:
+A publication with its files and independently controlled collections returns one row per file and membership.
 
 ```sql
 SELECT p.publication_id, p.name, p.date_published,
@@ -208,14 +210,16 @@ SELECT p.publication_id, p.name, p.date_published,
               WHERE included.publication_id=p.publication_id
                 AND included.inclusion='included') AS publication_in_library,
        p.revision AS publication_revision,
-       c.collection_id, c.title AS collection_title, c.include_in_library,
+       c.collection_id, c.title AS collection_title, c.kind, c.include_in_library,
+       m.section, m.role, m.position, m.position_status, m.sort_order,
        d.md5, d.mime_type, d.complete, d.restricted, d.selected, d.inclusion,
        d.revision AS document_revision
 FROM catalog_publications p
-LEFT JOIN catalog_collections c ON c.collection_id = p.collection_id
+LEFT JOIN catalog_collection_members m ON m.publication_id = p.publication_id
+LEFT JOIN catalog_collections c ON c.collection_id = m.collection_id
 LEFT JOIN catalog_documents d ON d.publication_id = p.publication_id
 WHERE p.publication_id = :publication_id
-ORDER BY d.md5;
+ORDER BY d.md5, c.collection_id;
 ```
 
 Credits with observed spelling and optional resolved identity:

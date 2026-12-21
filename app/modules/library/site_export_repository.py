@@ -32,8 +32,9 @@ _COHORT = """
 _REQUIRED = {
     "catalog_documents": {"md5", "publication_id", "mime_type", "complete", "restricted", "selected", "inclusion"},
     "catalog_publications": {"publication_id", "merged_into_id", "has_metadata", "metadata_present",
-                             "classification_id", "collection_id", "audience_array", *SCALARS.values()},
+                             "classification_id", "audience_array", *SCALARS.values()},
     "catalog_locations": {"md5", "provider", "purpose", "locator", "size", "verified_at"},
+    "catalog_collection_members": {"publication_id", "collection_id"},
     "catalog_collections": {"collection_id", "title", "include_in_library"},
     "catalog_classifications": {"classification_id", "node_id"},
     "catalog_classification_nodes": {"node_id", "parent_id", "ddc", "label_en", "label_tt"},
@@ -61,7 +62,7 @@ _REQUIRED = {
 _CANDIDATES = """
     SELECT d.md5,d.publication_id,d.mime_type,d.complete,d.restricted,d.selected,d.inclusion,
            p.has_metadata,p.metadata_present,p.work_type,p.name,p.description,p.edition,
-           p.date_published,p.page_count,p.audience_array,p.classification_id,p.collection_id,
+           p.date_published,p.page_count,p.audience_array,p.classification_id,collection.collection_id,
            host.work_type AS host_type,host.name AS host_name,
            s.locator AS document_url,s.size AS primary_storage_size,
            s.verified_at AS primary_storage_verified_at,
@@ -72,7 +73,14 @@ _CANDIDATES = """
     LEFT JOIN {catalog}catalog_publication_hosts host USING(publication_id)
     LEFT JOIN {catalog}catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
     LEFT JOIN {catalog}catalog_locations content ON content.md5=d.md5 AND content.provider='s3' AND content.purpose='content'
-    LEFT JOIN {catalog}catalog_collections collection ON collection.collection_id=p.collection_id
+    LEFT JOIN LATERAL (
+        -- The v1 bundle has a single collection slot. Keep its projection deterministic.
+        SELECT c.collection_id,c.title,c.include_in_library
+        FROM {catalog}catalog_collection_members m
+        JOIN {catalog}catalog_collections c USING(collection_id)
+        WHERE m.publication_id=p.publication_id AND c.include_in_library
+        ORDER BY c.collection_id LIMIT 1
+    ) collection ON true
     ORDER BY d.md5
 """
 _CREDITS = """
@@ -213,7 +221,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261213_0072", operation="Static Library export")
+                             minimum_revision="20261221_0079", operation="Static Library export")
 
     def load_snapshot(self, *, should_stop=lambda: False, log=lambda _message: None):
         """Read normalized facts and exact identities without any catalog mutation."""

@@ -183,7 +183,7 @@ def build_publication_features(record: dict) -> dict:
         "genres": genres, "publisher_keys": publisher_keys,
         "has_issue_marker": bool(any(issues) or _ISSUE_RE.search(title)
                                  or _YEAR_RE.search(title) or _TAIL_NUMBER_RE.search(title)),
-        "collection_id": record["collection_id"], "eligible": reason == "eligible",
+        "collection_ids": record["collection_ids"], "eligible": reason == "eligible",
         "exclusion_reason": reason, "snapshot": record,
     }
 
@@ -192,8 +192,9 @@ def collection_signatures(features: list[dict], collections: list[dict]) -> list
     """Canonical titles and existing member titles are the only match signatures."""
     signatures = {row["collection_id"]: {title_core(row["title"])} for row in collections}
     for item in features:
-        if item["collection_id"] in signatures and item["title_core"]:
-            signatures[item["collection_id"]].add(item["title_core"])
+        for key in item["collection_ids"]:
+            if key in signatures and item["title_core"]:
+                signatures[key].add(item["title_core"])
     return [{"collection_id": key, "value": value}
             for key, values in sorted(signatures.items()) for value in sorted(values) if value]
 
@@ -246,7 +247,7 @@ def discover_collections(features: list[dict], collections: list[dict], matches:
         counters["attachment_proposals"] += 1
         counters["attachment_publications"] += len(items)
         counters["ambiguous_attachments"] += sum(item["match"]["conflicting_collection_ids"] != [] for item in items)
-    unmatched = [item for item in features if item["eligible"] and item["collection_id"] is None
+    unmatched = [item for item in features if item["eligible"] and not item["collection_ids"]
                  and item["publication_id"] not in matched and item["title_core"]]
     clusters = cluster_near_title_cores((item["title_core"] for item in unmatched), should_stop=should_stop)
     groups = defaultdict(list)

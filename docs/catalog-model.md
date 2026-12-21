@@ -8,11 +8,11 @@ Use the [database reference](database-reference.md) for fields and queries. The 
 
 | Object | Responsibility |
 | --- | --- |
-| Publication | Edition/translation/issue, bibliography, languages, identifiers, subjects/audiences, credits, optional host and source-work references, classification, and primary collection |
+| Publication | Edition/translation/issue, bibliography, languages, identifiers, subjects/audiences, credits, optional host and source-work references and classification |
 | Document | Stable MD5 file identity; library inclusion/evaluation, selection, completeness, restrictions, MIME, accessibility, locations |
 | Entity / name / alias / contribution | People/organizations, observed spellings, identity aliases, contextual credit resolution |
 | Classification | Parent-child taxonomy, stable classification IDs, generated paths/DDC |
-| Collection | Grouping and independent publication switch |
+| Collection | Reader-facing group with independent visibility and ordered publication memberships |
 | Preview request / page | Intent, leases, successful generations, selected assets |
 | Proposal | Pending changes and their review context |
 
@@ -39,6 +39,14 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | [Publishers skill](../.agents/skills/publishers/SKILL.md) | Latest decision per publisher identity, observed name or publication, scoped through current library reviews | None |
 
 Never fall back between stores or dual-write. [Adapter views](database-reference.md#read-projections-and-legacy-names) store no duplicate rows. Legacy upserts require `catalog_upsert` because views lack unique indexes.
+
+## Collection membership
+
+A document inherits every direct membership of its publication through `catalog_collection_members`. Use `catalog_collections.collection_id` as the stable identity across title changes. The checked text `kind` allows `periodical`, `multivolume`, `book_series`, `educational`, `literary_cycle` and `proceedings`. Keep source host metadata independent. Check collection visibility and file eligibility separately.
+
+Order members by `sort_order, publication_id`. The optional textual `position` preserves printed numbering, ranges or other labels, including gaps. Its required companion `position_status` distinguishes confirmed numbering from reported and provisional labels. Leave both null for unplaced material. Never infer a printed number from the sort order. A section can distinguish a supplement, historical run, year or course level. A role can distinguish a fragment, draft, teacher guide or other component from a complete unit. Several publications can represent the same position. Membership alone establishes neither completeness nor duplication.
+
+The per-file review ledger records investigation progress independently. Keep missing entries and detailed source evidence in the review artifacts. Revision `20261221_0079` requires a reviewed mapping of integer legacy IDs to kinds via Alembic `Config.attributes["collection_kinds"]` on populated legacy catalogs. Upgrade and apply the reviewed membership manifest in one transaction. Empty catalogs need no mapping. The old single membership column cannot represent the new data on downgrade.
 
 ## Relations and constraints
 

@@ -18,8 +18,9 @@ COLLECTION_DISCOVERY_CONTRACT = "catalog.collection-discovery.v1"
 _SOURCE = "catalog.collection_discovery"
 _REQUIRED = {
     "publications": {"publication_id", "revision", "name", "work_type", "description", "date_published",
-                     "collection_id", "has_metadata", "metadata_present", "merged_into_id"},
+                     "has_metadata", "metadata_present", "merged_into_id"},
     "documents": {"md5", "publication_id", "revision"},
+    "collection_members": {"publication_id", "collection_id"},
     "collections": {"collection_id", "title", "revision"},
     "genres": {"publication_id", "position", "value"},
     "subjects": {"publication_id", "position", "name", "term_code", "set_name"},
@@ -50,7 +51,7 @@ class CollectionDiscoveryStore:
             conn.execute(text("SET TRANSACTION READ ONLY"))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261008_0062", operation="Collection discovery")
+                                 minimum_revision="20261221_0079", operation="Collection discovery")
             if conn.execute(text("SELECT to_regprocedure('public.similarity(text,text)')")).scalar_one() is None:
                 raise RuntimeError("Collection discovery requires the catalog's public pg_trgm extension")
 
@@ -64,7 +65,9 @@ class CollectionDiscoveryStore:
     def _inventory(self, conn, should_stop):
         publications = {row["publication_id"]: row for row in self._rows(conn, """
             SELECT p.publication_id,p.revision,p.name,p.work_type,p.description,p.date_published,
-                   p.collection_id,p.has_metadata,p.metadata_present
+                   ARRAY(SELECT m.collection_id FROM {catalog}catalog_collection_members m
+                         WHERE m.publication_id=p.publication_id ORDER BY m.collection_id) AS collection_ids,
+                   p.has_metadata,p.metadata_present
             FROM {catalog}catalog_publications p WHERE p.merged_into_id IS NULL
               AND EXISTS(SELECT 1 FROM {catalog}catalog_documents d WHERE d.publication_id=p.publication_id)
             ORDER BY p.publication_id
@@ -102,7 +105,7 @@ class CollectionDiscoveryStore:
 
     def match_collections(self, features, signatures, should_stop):
         candidates = [{"publication_id": item["publication_id"], "title_core": item["title_core"]}
-                      for item in features if item["eligible"] and item["collection_id"] is None and item["title_core"]]
+                      for item in features if item["eligible"] and not item["collection_ids"] and item["title_core"]]
         matches = []
         if not signatures:
             return matches
@@ -180,6 +183,7 @@ class CollectionDiscoveryStore:
                                     {"scope": "collection-discovery:" + self.schema}).scalar_one()
             if not acquired:
                 raise CatalogConflict("Another collection discovery is refreshing proposals; retry after it finishes")
+            conn.execute(text(f'LOCK TABLE "{self.schema}".catalog_collection_members IN SHARE MODE'))
             self._lock_inputs(conn, inventory, should_stop)
             if _fingerprint(self._inventory(conn, should_stop)) != _fingerprint(inventory):
                 raise CatalogConflict("Collection discovery inputs changed; rerun discovery. Existing proposals are preserved")

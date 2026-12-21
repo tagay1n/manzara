@@ -31,8 +31,10 @@ def build_metadata(schema: str) -> MetaData:
 
     table("collections", identifier("collection_id"), Column("title", Text, nullable=False),
           Column("notes", Text), Column("include_in_library", Boolean, nullable=False, server_default="true"),
-          Column("metadata_template_json", Text, nullable=False, server_default="{}"),
-          Column("applied_at", Text), Column("created_at", Text), Column("normalized_title", Text),
+          Column("kind", Text, nullable=False),
+          CheckConstraint("kind IN ('periodical','multivolume','book_series','educational','literary_cycle','proceedings')",
+                          name="ck_catalog_collection_kind"),
+          Column("created_at", Text), Column("normalized_title", Text),
           Column("source_updated_at", Text), versioned=True)
     nodes = table("classification_nodes", identifier("node_id"), Column("ddc", Text, nullable=False),
                   foreign("parent_id", "classification_nodes.node_id", nullable=True),
@@ -49,8 +51,6 @@ def build_metadata(schema: str) -> MetaData:
           Column("page_count", Integer),
           Column("audience_array", Boolean, nullable=False, server_default="false"),
           foreign("classification_id", "classifications.classification_id", nullable=True),
-          foreign("collection_id", "collections.collection_id", nullable=True),
-          Column("collection_item_title", Text), Column("collection_created_at", Text), Column("collection_updated_at", Text),
           Column("has_metadata", Boolean, nullable=False, server_default="true"),
           Column("metadata_present", Boolean, nullable=False, server_default="true"),
           Column("metadata_review_order", BigInteger, nullable=False, server_default="0"),
@@ -60,6 +60,18 @@ def build_metadata(schema: str) -> MetaData:
           CheckConstraint("date_published IS NULL OR date_published ~ '^[0-9]{4}$'",
                           name="ck_catalog_publication_year"),
           CheckConstraint("merged_into_id IS NULL OR merged_into_id <> publication_id", name="ck_catalog_publication_merge_target"), versioned=True)
+    members = table("collection_members",
+                    foreign("collection_id", "collections.collection_id", ondelete="CASCADE"),
+                    foreign("publication_id", "publications.publication_id", ondelete="CASCADE"),
+                    Column("position", Text), Column("position_status", Text),
+                    CheckConstraint("(position IS NULL AND position_status IS NULL) OR "
+                                    "(position IS NOT NULL AND position_status IS NOT NULL AND "
+                                    "position_status IN ('confirmed','reported','provisional'))",
+                                    name="ck_member_position_status"),
+                    Column("sort_order", Integer, nullable=False),
+                    Column("section", Text), Column("role", Text),
+                    PrimaryKeyConstraint("collection_id", "publication_id"), CheckConstraint("sort_order > 0"))
+    Index("idx_collection_members_publication", members.c.publication_id)
     docs = table("documents", Column("md5", Text, primary_key=True), foreign("publication_id", "publications.publication_id"),
                  Column("mime_type", Text), Column("complete", Boolean, nullable=False, server_default="true"),
                  Column("restricted", Boolean, nullable=False, server_default="false"),

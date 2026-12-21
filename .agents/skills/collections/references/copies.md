@@ -1,10 +1,14 @@
 # Duplicate copies and retention
 
-Aim for one preferred file per edition **and** format. Preserve bibliographic distinctions between editions, issues, printings and revisions. Apply the latest edition preference across verified identical editions. A preference is a recommendation. Never merge, delete, move, exclude or change `selected` during discovery. Keep the [cleanup workflow](../../../../docs/document-cleanup.md) separate and require explicit owner authorization for any cleanup.
+Recommend one edition per book for the library. Preserve bibliographic distinctions between editions, issues, printings and revisions. Never merge, delete, move, exclude or change `selected` during discovery. Keep the [cleanup workflow](../../../../docs/document-cleanup.md) separate and require explicit owner authorization for any cleanup.
 
-## Identical content across editions
+## Choose the library edition
 
-When separate editions or printings of the same work have fully identical content, recommend retaining only the latest edition. Preserve the publication identities in evidence. Compare all substantive material, including illustrations, introductions, notes and appendices. Verify publication order and full coverage before recommending a preference. If either is uncertain, keep both pending comparison. Apply format preferences within the retained edition. A preference never authorizes cleanup.
+Recommend the latest available edition or printing of the same book, including revised or expanded editions. Establish book identity and publication order from credits, edition statements, imprints and supporting evidence. Ignore scan and upload dates. A shared title and author alone may conceal different works or selections. Compare the same unit within a set and preserve separate volumes, course levels and issues.
+
+Distinct editions are never duplicates of each other, even with identical content. Full text equivalence is unnecessary for edition selection. Apply duplicate checks and format preferences within the same edition and printing. If identity or order is unclear, record the unresolved question. Flag missing content, damage or abridgment in the latest edition for review before any transfer.
+
+List superseded editions in private review evidence for the owner's future separate bucket, with publication IDs, MD5s, edition evidence and the preferred successor. Keep them out of duplicate cleanup. The bucket is pending creation. Do not invent a storage destination, move files or change inclusion as part of this review.
 
 ## Screen each target
 
@@ -22,8 +26,8 @@ The catalog MD5 identifies the file. Compare different scans using their content
 
 | Finding | Record when |
 | --- | --- |
-| Confirmed duplicate | Same edition, unit and format with equivalent content verified throughout. Note whether the scans differ. |
-| Probable duplicate | Same edition and format appear likely but comparison is incomplete. Record the missing check. |
+| Confirmed duplicate | Same edition, printing, unit and format with equivalent content verified throughout. Note whether the scans differ. |
+| Probable duplicate | Same edition, printing and format appear likely but comparison is incomplete. Record the missing check. |
 | Partial overlap | One file contains only part of another or each contributes unique material. Identify the direction, pages or sections, including fragments and previews. |
 | Distinct | Evidence establishes different works, issues, volumes, printings or revisions. Record the discriminating fact. |
 
@@ -33,9 +37,9 @@ Record **alternate format** separately when the edition is verified across forma
 
 Prefer complete, correctly ordered, legible copies with intact margins, covers, original color and illustrations. Compare effective detail, damage, intrusive markings, reliable search text, navigation and accessibility. Explain tradeoffs. File size, nominal resolution and automated similarity scores alone cannot decide quality.
 
-- Name one preferred MD5 for each supported edition, unit and format when there is a clear choice. For a genuine tie, keep the existing suitable preference or report the tie. Identify the best available incomplete copy as partial and leave its gaps open.
+- Name one preferred MD5 per unit and format within the chosen library edition when there is a clear choice. For a genuine tie, keep the existing suitable preference or report the tie. Identify the best available incomplete copy as partial and leave its gaps open.
 - Retain complementary copies, unique annotations, useful alternate layouts and uncertain cases. Never trade away an improvement in one feature without checking what would be lost elsewhere.
-- Flag a same-format file as a **cleanup candidate** only after direct comparison with the preferred file proves that the latter covers every useful part at equal or better quality. A fully contained inferior scan may qualify. Keep independent excerpts and previews separate. Exclude probable matches and unverified containment from cleanup candidates. Check every linked unit before flagging a combined file. A duplicate finding alone does not authorize removal.
+- Flag a file of the same edition, printing, unit and format as a **cleanup candidate** only after direct comparison with the preferred file proves that the latter covers every useful part at equal or better quality. A fully contained inferior scan may qualify. Keep independent excerpts and previews separate. Exclude probable matches and unverified containment from cleanup candidates. Check every linked unit before flagging a combined file. A duplicate finding alone does not authorize removal.
 
 ## Resume without repeating comparisons
 

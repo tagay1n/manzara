@@ -1,23 +1,27 @@
 ---
 name: collections
-description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, editions, duplicate detection, preferred copies per edition and format, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections and changes to the automated detector.
+description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, editions, duplicate detection, latest library editions and preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections and changes to the automated detector.
 ---
 
 # Collections
 
 Review the owner's library as a bibliographer. Give the owner traceable findings, a finite workload and a way to resume in a fresh conversation.
 
+Maintain only collections that help readers navigate, including documented incomplete sets that would do so with further holdings. Skip incidental relationships and direct book links. Keep file checkpoints, duplicate screening and latest-edition selection independent of collection membership. For new arrivals, retrieve matching evidence only.
+
 ## Choose the task
 
 Read [progress](references/progress.md) first. **Only investigate included files with extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5.** Apply [file eligibility](references/eligibility.md) to targets and supporting files in every mode and immediately before saving. Use the owner's requested mode. For “continue”, resume the open review. For “new only”, limit investigation to newly eligible files and directly affected matches. For a status request, report saved coverage without starting a review.
 
-For investigations, check the [knowledge index](knowledge/index.md) and consult matching entries before repeating historical research. Use them to interpret the item, then follow [methodology](references/methodology.md). Screen each target for [duplicate copies](references/copies.md), including standalone works. Recommend one best copy per edition and file format when supported. Preserve useful alternatives and require separate authorization for cleanup. Consult [relationship rules](references/relationships.md) when assigning positions or assessing gaps, [evidence](references/evidence.md) when weighing sources, and [examples](references/examples.md) for ambiguous cases.
+For investigations, check the [knowledge index](knowledge/index.md) and consult matching entries before repeating historical research. Use them to interpret the item, then follow [methodology](references/methodology.md). Screen each target for [duplicate copies](references/copies.md), including standalone works. Recommend only the latest available edition of each book for the library and the best copy per format within it. Keep older editions separate from duplicate findings. Preserve useful alternatives and require separate authorization for cleanup. Consult [relationship rules](references/relationships.md) when assigning positions or assessing gaps, [evidence](references/evidence.md) when weighing sources, and [examples](references/examples.md) for ambiguous cases.
+
+Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. A request to review new files or save progress authorizes no change to the public catalog.
 
 ## Keep these boundaries
 
 - Follow the repository [instructions](../../../AGENTS.md) and [ownership map](../../../docs/architecture.md). Read the catalog in read-only transactions. Keep status reports and explicitly read-only investigations free of database writes. Never run upstream tasks or alter eligibility or editorial judgments to qualify a file.
 - Save authorized review checkpoints only in `catalog_collection_reviews`. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.
-- Do not invoke `library.collection_detect` as a shortcut. Its [proposal workflow](../../../app/modules/library/guidance/collections.md) needs the full inventory and writes proposals. This review allows singletons and multiple memberships.
+- Do not invoke `library.collection_detect` as a shortcut. Its [proposal workflow](../../../app/modules/library/guidance/collections.md) needs the full inventory and writes proposals. This review allows singletons and multiple memberships. Recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
 - Preserve the original Tatar titles and scripts. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
 
 Close with coverage, changes since the previous checkpoint, copy recommendations, uncertainties, gaps worth searching for and links to the saved findings. State the next unfinished scope or that the selected review is complete.

@@ -18,7 +18,19 @@ If there is no baseline, explain that “new” cannot be determined. For a new-
 
 Keep the original scope and its historical totals intact. On resume, check the selected batch and its supporting files, including entries frozen under earlier inclusion-only rules. Skip ineligible files and track withdrawals without resetting the queue. For a first new-only comparison against an inclusion-only baseline, distinguish older backlog from newly eligible files using prior eligibility evidence. If that distinction is unavailable, report the ambiguity and establish the first gated baseline without treating older backlog as arrivals.
 
+## Check catalog membership
+
+Use the [collection model](../../../../docs/catalog-model.md#collection-membership) from revision `20261221_0079`. For each target and directly relevant match, follow `catalog_documents.publication_id` through `catalog_collection_members` to `catalog_collections`. Retrieve every membership, including hidden groups when checking identity. Count visible collections by distinct `collection_id` with `include_in_library` true. Count reviewed files separately by MD5. Multiple memberships must never multiply the review queue.
+
+For a new file of an existing publication, check its inherited memberships before proposing new links. For a new publication, compare matching titles, historical aliases, sections and gaps with the catalog. Keep a proposed link in the evidence until approved. Record the catalog ID alongside the research group ID when known. A private shortlist or a historical `member` outcome cannot establish a current link.
+
+When the owner authorizes catalog edits, recheck eligibility and the affected rows immediately before saving. Apply only the approved changes in one transaction. Preserve unrelated memberships, stable IDs and visibility. Follow the model for kind, section, role, position, position status and sort order. Verify the affected rows after commit and refresh only the corresponding evidence and gap lists. Never replace the full catalog during incremental review.
+
 ## Carry forward evidence
+
+Use documented incomplete sets and pending recommendations as leads. Treat older internal and direct-link recommendations as archived. Do not load their full reports, refresh them or create a separate rejection index. For a new arrival, search file keys and qualifying gaps first. Retrieve only matching records. Leave checkpoints and referenced evidence intact. Reuse earlier gap evidence only for a qualifying set.
+
+For new judgments, count only qualifying collections toward membership, including documented incomplete ones. A completed search finding only incidental relationships counts as standalone. A skipped relationship requires no separate record or uncertainty. Preserve independent copy and edition findings.
 
 Read earlier summaries and structured tables together. Map IDs to current eligible files before using any earlier evidence. Apply the same restriction to supplied import lists, index matches and recovery after interruption. Reuse an explicit decision when the identity and supporting evidence still match. Publication-only references can establish bibliography but cannot identify which of several files was inspected. Preserve ambiguous mappings for review. Screening counts, aggregate matches and absence from a candidate list never establish standalone status.
 

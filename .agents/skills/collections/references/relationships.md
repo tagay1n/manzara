@@ -2,9 +2,15 @@
 
 A collection is a bibliographically identifiable group of documents linked by a shared publishing history, editorial project, intellectual work, intentionally established sequence or documented event relationship. Name the entity, explain each member's role and identify evidence that distinguishes similar but unrelated items.
 
+## Reader navigation
+
+Maintain a collection when it helps a reader find another distinct publication, follow a sequence or browse a coherent set. Explain what the reader can navigate to. Count accessible publication positions. Several scans, formats, printings or editions of one book provide no such navigation. A section within a page adds no separate page.
+
+Apply this test before every relationship rule below. Ignore relationships that would only support internal classification or direct book links. Skip their membership records, histories and gap searches. Continue checking each file independently for copies, editions and other qualifying collections.
+
 ## Single-file collections
 
-Retain a collection with one eligible file when explicit evidence establishes a larger group that qualifies under the rules below. Cite the evidence, such as a volume statement, periodical masthead or publisher’s series list. A “second edition” label alone cannot establish substantive differences from the first edition.
+Retain an incomplete collection even with one eligible file when the documented larger set would provide reader navigation. Cite a volume statement, periodical masthead or publisher’s series list. For example, keep volume 3 of a documented five-volume work and track the other volumes. Defer the page until distinct holdings are navigable. A lone book, edition number or generic imprint cannot establish a larger set.
 
 Record missing publications in the [separate research list](progress.md#keep-supporting-artifacts-small). Distinguish confirmed gaps from inferred or planned entries. Never create placeholder catalog records.
 
@@ -16,38 +22,56 @@ Apply these rules before creating a group or adding a member to an existing one.
 - **B. Standalone and included works.** A story published separately and also printed in a book gains no collection membership from that overlap. Record containment as evidence only.
 - **C. Contents of one book.** Even a named anthology or cycle does not qualify solely because its poems, chapters or stories exist as separate files. Do not list the remaining contents as missing publications. Look for evidence that the publisher intended separate publications, such as volumes of an anthology, books in a fairy tale series or separately issued parts of a novel. One documented volume can establish the set.
 
+## Multipart works
+
+- Keep genuine two-volume works when readers can move between separately held books. The educational threshold applies to courses. A binding can span several parts.
+- When a larger collection already provides the same reading path, show the smaller work within it. Keep the work title searchable and display both numbering systems. Count one page.
+- Check the latest available edition for the opening of each part and the ending before counting separate reading choices. A single combined book can cover the entire work. Check possible omissions separately during copy review. Older editions are not duplicates.
+- Preserve documented gaps in an incomplete set. For mixed editions, label the printing of each volume and assess content and edition coverage separately.
+
 ## School materials and exams
 
 - Exclude groups based solely on a shared exam or olympiad. Recurrence, subject and year do not turn assignments, answer keys, question banks or preparation notes into a publication series.
 - Exclude loose lessons, slides, exercises and lesson plans grouped only by teacher, curriculum or numbering. A numbered lesson alone does not establish a missing publication.
-- Retain coordinated educational sets when a publisher or issuing organization documents an intentional series or set, including digital-only releases. Look for an explicit series list or cross-references between separately issued manuals, workbooks, teaching guides or card sets. Apply this rule to exam preparation publications too.
+- For educational sets, including digital releases and exam preparation publications, verify coordination through a series list or cross-references and apply the course rules below.
 
 ## Courses and companion publications
 
+Separate evidence of a set from the reader navigation decision. Apply these choices to educational materials, including documented sets from the preceding section.
+
+- **Page.** Normally require at least three available, coordinated learning stages such as grades, age bands or successive published units. Preserve gaps and distinguish curriculum tracks. Count each stage once across editions, formats and companion roles. Exercise numbers within a manual do not count.
+- **Section.** Give a substantial multi-level program one page when choosing both level and material is useful, even with only two levels. Organize textbooks, exercises and guides under each level. Preserve the underlying bibliographic identities.
+- **Skip.** Ignore simple pairs of grades or parts and single-level kits unless they belong to a documented larger qualifying sequence. Skip annual recommendations, exam materials grouped by year, cross-subject curriculum banners and unordered topical cards. Assess any narrower sequence independently.
+
+For bibliographic membership and gap tracking, use the following rules.
+
 - Group textbooks across grades when the evidence identifies a coordinated course. Preserve each grade and part.
-- Retain explicit textbook, workbook and teacher guide sets even at a single level. Record each role separately.
+- Within a qualifying program, distinguish textbook, workbook and teacher guide roles.
 - Group proficiency levels under one parent when they belong to the same program. Keep level and role distinct. A guide at one level does not establish a missing guide at another.
-- Group curricula across subjects only when they belong to an identifiable official publishing program. Preserve subject and revision details.
 - Complementary use or shared editors alone cannot establish a set. For dictionaries in opposite directions, seek a set statement, cross-reference or other evidence of coordination.
 
 ## Events and institutions
 
-A documented connection to a specific event or recurring occasion can establish membership even when the document was never issued separately. Apply these rules by document role.
+Require evidence of a publication sequence that readers can browse. A recurring event, common organizer or anniversary alone cannot establish one.
 
 - **Competition submissions.** Exclude groups based solely on entries and announcements for the same competition. A separately documented publication series can still qualify.
-- **Conference contributions.** Group individual papers and identifiable proceedings extracts by conference. The evidence must connect the contribution to the event. Ordinary inclusion in a book alone remains insufficient.
-- **Speeches and institutional events.** Group speeches, reports and addresses by congress, session, campaign or recurring occasion. For annual greetings, distinguish each speaker or issuing institution and occasion.
+- **Conference contributions.** Attach verified papers and extracts to the corresponding proceedings volume when identifiable. Count only the material present toward coverage.
+- **Schedules and commemorations.** Skip event timetables, annual programs and incidental groupings of speeches or anniversary books. Anniversary numbers describe the occasion. Check independently for an established publication series.
 - **Published proceedings.** Retain proceedings, festival anthologies and competition yearbooks. Distinguish the event number and date from the publication date and volume number.
 
-Record each document's role and event year or round when known. A paper can establish event membership while the full proceedings remain missing. Count only verified content toward coverage and check that proceedings were published before marking a volume as a confirmed gap.
+For qualifying sets, record each document's role and event year or round when known. Verify that proceedings were published before marking a volume as a confirmed gap. A program or paper alone cannot establish publication of a full volume.
 
 ## Newspapers and magazines
 
+- Consolidate an explicit rename or documented resumption of the same publication under its latest verified title, even if the latest title is absent from the holdings. Preserve printed titles, run boundaries and numbering. Exclude confirmed suspensions from gap searches.
+- Keep a newly established successor separate, including one founded on an earlier publication or replacing it under the same name. Shared editorial heritage alone cannot establish continuity. When accounts conflict, document both and keep runs separate pending stronger evidence. Check the [periodical histories](../knowledge/periodicals.md) first.
 - Retain the periodical even when the only holdings are original articles, pages or clippings reliably attributed to it. Count identified fragments as partial issue coverage. If the issue is unknown, link only to the periodical.
 - Exclude articles reprinted elsewhere from the original periodical's membership and coverage. Skip checks for reproduction methods.
 - Do not create separate collections or missing lists for recurring columns or works serialized in a periodical. Their original articles and pages can still belong to the periodical. Assess separately issued books or volumes on their own evidence.
 
 ## Publisher credits and series
+
+Give a documented series a public page when readers can browse a recognizable editorial selection, follow a numbered run or choose among works within a focused project. Explain what makes the next book useful to that reader. Skip broad audience labels, generic genres, unrelated subjects under one imprint and small related pairs with little navigation value. Check whether a narrower set already belongs within an existing page before recommending another.
 
 Exclude groups based solely on a shared publisher, digitization project, production team or distribution platform. Use [$publishers](../../publishers/SKILL.md) for catalog links between publications and verified publisher identities. Digitizing or hosting a book alone does not establish a publisher credit. Require independent evidence of an intentional editorial series for collection membership on that basis.
 
@@ -60,15 +84,17 @@ Give each group a stable review ID independent of its display name. Preserve his
 | Newspaper, magazine, journal, annual, almanac or calendar | Masthead, year, date, local and cumulative issue labels, publisher history | Scope repeated numbers by run and year. Preserve separate date and cover year. |
 | Multipart work, multivolume collected works, anthology set or multivolume reference | Set title, volume statement, preface, contents, planned extent and imprint | Distinguish each edition of the set. Record parts within volumes when applicable. |
 | Literary cycle | Authorial intent, publisher statements or explicit narrative continuation | Retain independently published works in documented cycles, including unnumbered sequels. Recurring characters alone are insufficient. |
-| Publisher project | Series imprint, list or documented editorial project | Retain explicitly named publishing series, including unnumbered series. Shared design or topic alone is insufficient. |
+| Publisher project | Series imprint, list or documented editorial project | Apply the reader test to numbered and unnumbered series. Shared design or topic alone is insufficient. |
 | [Courses and companions](#courses-and-companion-publications) | Program statements, grade sequences or explicit companion references | Count roles separately within each grade, level and edition. |
-| [Events and institutions](#events-and-institutions) | Event name, organizer, program, submission credit, occasion or proceedings imprint | Track participation and publication coverage separately. |
-| Editions of the same book | Work identity, revision statements, imprint, publication year and text comparison | Group substantively different editions. Identical reprints alone do not form a collection. Apply the [latest edition preference](copies.md#identical-content-across-editions). |
+| [Events and institutions](#events-and-institutions) | Proceedings imprint, volume sequence or anthology series statement | Count published volumes separately from event rounds and partial contributions. |
+| Editions of the same book | Work identity, revision statements, imprint, publication year and text comparison | Exclude edition-only groups even when content differs. Apply the [library edition rule](copies.md#choose-the-library-edition). Preserve independent series memberships. |
 | Excerpt or bound compilation | Host, installment labels, page spans and continuation statements | Record containment for coverage. Require a qualifying relationship beyond containment, such as a documented conference contribution. |
 
-Keep editions of an author's collected works under a shared parent with separate edition sets. Record a publication's immediate set and each independently supported membership in the review index. Distinguish inherited grouping from direct membership when counting positions. The catalog currently exposes one primary collection.
+Group an author's multivolume collected works by their publication sequence. Keep edition details internally for each volume. Record a publication's immediate set and each independently supported membership in the review index. Distinguish inherited grouping from direct membership when counting positions.
 
-Include documented abridgments within the work family and mark their reduced extent. Link adaptations as separate works. Shared authorship, publisher, genre, subject, excerpts or other content overlap alone cannot establish a collection. Do not construct original–translation relationships.
+Check existing [catalog memberships](../../../../docs/catalog-model.md#collection-membership) by publication ID when reviewing related holdings. A publication may belong to several collections. Keep the stable collection ID across verified title changes. Compare sections, roles and position labels before inferring gaps or duplicates. Never use sort order as evidence of numbering. A file review checkpoint alone does not establish a public membership. Apply catalog changes only with owner authorization.
+
+Record documented abridgments and mark their reduced extent without creating an edition collection. Link adaptations as separate works. Shared authorship, publisher, genre, subject, excerpts or other content overlap alone cannot establish a collection. Do not construct original–translation relationships.
 
 ## Count positions and copies separately
 
