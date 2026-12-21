@@ -14,6 +14,7 @@ from yadisk_client import YaDisk
 from app.catalog.contracts import document_md5, integer
 from app.catalog.document_sync import discovery_values
 from app.document_cleanup_contracts import (
+    ARCHIVE_CLEANUP,
     CLEANUP_PHASE_DATABASE,
     CLEANUP_PHASE_STORAGE,
     CLEANUP_PHASE_YANDEX,
@@ -46,6 +47,7 @@ from app.document_storage import (
     remove_cached_document,
 )
 from app.document_sync_filter import classify_document, normalize_document_mime
+from app.modules.maintenance.document_archive import verify_retirement
 from app.modules.maintenance.document_cleanup_executor import execute_yandex_cleanup
 from app.modules.maintenance.monocorpus_sync_repository import MonocorpusSyncRepository
 from app.postgres_engine import is_transient_postgres_error
@@ -150,6 +152,21 @@ def _cleanup_managed_storage(md5: str, *, primary_s3: Any, settings: DocumentSto
     return sum(_delete_prefix(primary_s3, bucket, prefix) for bucket, prefix in sorted(targets))
 
 
+def _cleanup_archived_previews(item, settings, s3):
+    """Request IDs survive a database-phase retry in the approved evidence."""
+    digest = document_md5(item["md5"])
+
+    def belongs_to_original(key):
+        # catalog/<request>/<claim>/<md5>/<variant>.webp
+        parts = key.split("/")
+        return len(parts) == 5 and parts[3] == digest and parts[4].endswith(".webp")
+
+    return sum(purge_s3_history(
+        s3, settings.preview_bucket, f"catalog/{integer(request_id, 'request_id')}/",
+        key_matches=belongs_to_original,
+    ) for request_id in item["evidence_json"]["preview_requests"])
+
+
 def _apply_remote_cleanup(item: Mapping[str, Any], *, yadisk: Any) -> None:
     source = cleanup_source_meta(yadisk, item)
     if source is not None:
@@ -243,6 +260,8 @@ def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncR
             context.log(f'cleanup skipped cleanup_id={cleanup_id} reason=plan is no longer active')
             return 0, 'canceled'
         item = claimed
+        if item['reason'] == ARCHIVE_CLEANUP:
+            verify_retirement(repository, item, settings, primary_s3, yadisk)
         context.log(f"cleanup start cleanup_id={cleanup_id} md5={item['md5']} phase={item['phase']}")
         preserve = item['scope'] == 'document' and item['reason'] in PRESERVED_DOCUMENT_REASONS
         if item['phase'] == CLEANUP_PHASE_YANDEX:
@@ -282,6 +301,8 @@ def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncR
                 _verify_archive(item, yadisk=yadisk)
             check_document_operation(operation_connection)
             removed = _cleanup_managed_storage(item['md5'], primary_s3=primary_s3, settings=settings)
+            if item['reason'] == ARCHIVE_CLEANUP:
+                removed += _cleanup_archived_previews(item, settings, primary_s3)
             cache = remove_cached_document(settings.cache_path, item['md5'])
             context.log(f"cleanup storage complete cleanup_id={cleanup_id} md5={item['md5']} objects_removed={removed} cache_removed={len(cache)}")
             if item['phase'] == CLEANUP_PHASE_STORAGE:

@@ -21,6 +21,30 @@ python -m app cleanup queue --limit 100
 
 Use listed `review_snapshot` and full retained MD5s. Decisions recheck publication/file/source revisions; changed/old incomplete snapshots need preparation and fresh review. Mutation transactions explicitly request read-write even under read-only database defaults; inspection inherits defaults. Decision/plans commit together; identical decisions add nothing, conflicts fail. Undo requires exclusive plans still reversible; execution-phase failures cannot be undone as unstarted work. Decided reviews remain audit history.
 
+## Archive approved replacements
+
+Use this after editorial approval, registration and review of the retained file, and exclusion of the originals. The command takes one retained MD5 and one or more original MD5s. It never selects a winner, constructs a PDF, or changes inclusion. Reconcile bibliography, credits and memberships before retirement. Deleting the last file removes its publication.
+
+Run the read-only plan first. Replace the uppercase placeholders with full MD5s.
+
+```bash
+python -m app cleanup archive --reason reconstructed --keep KEEP --retire ORIGINAL1 ORIGINAL2
+```
+
+| Reason | Use |
+|---|---|
+| `duplicates` | Redundant copies of the same edition |
+| `superseded` | Earlier editions of the same work |
+| `reconstructed` | Inputs to a repaired PDF |
+
+Use an owner-only bucket at `documents.primary_storage.bucket.archive` in the same S3 account and region. Allow archive reads, ACL inspection and copies into it. Disable automatic expiration. Keys are `<reason>/<retained-md5>/<original-md5>.<extension>`. Metadata stores `archive-reason`, `retained-md5` and `original-md5`. Later replacements leave earlier keys intact.
+
+Both sides must have verified unrestricted primary storage and entries in `downloaded_documents`. Originals need canonical Yandex identities. The keeper must be complete, selected, included and cataloged. Reconstructed PDFs need ready previews. Review the plan's `inherit` entries against the reconstructed file. Only missing upstream evidence and accessibility groups from a single matching publication and format can carry over. Existing values win. Other files' OCR, previews and reviews stay with their respective identities.
+
+Deploy the updated Sync worker before queuing work. With separate approval for permanent cleanup, close the interactive CLI and repeat the command with `--apply`. It verifies retained bytes, stages any missing reconstructed PDF under `reconstructed/<retained-md5>.pdf` inside the synchronized Yandex root, and verifies each private archive copy by MD5. Other keepers need an existing Yandex source. A conflicting object or source stops the operation. Successful staging registers the source, carries reviewed fields and queues all originals together. A failure before commit may leave verified copies for reuse. Check `cleanup queue` before retrying.
+
+**Queued plans authorize permanent removal by daily Sync.** Sync rechecks the keeper and archive before retiring original Yandex resources, managed S3 versions, previews and catalog rows. Original share links cease working. The private archive and independent MD5 registry survive. Check the completed plans and retained source after Sync.
+
 ## Execution and recovery
 
 Safe stops occur at persisted item boundaries. Reruns reuse active plans and reviews. Preparation and review never execute the queue.

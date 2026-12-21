@@ -1,5 +1,7 @@
 # Maintenance cleanup and locking
 
+For `archived_replacement` plans, follow [approved replacements](../../../../docs/document-cleanup.md#archive-approved-replacements). Repeat archive and keeper verification on every claim, including recovery. Limit request-specific preview cleanup to recorded request IDs and the retired MD5.
+
 - Every Yandex move/removal requires prior PostgreSQL `document_cleanup_queue` state and guarded execution.
 - Approved `filename_newlines` moves only replace basename CR/LF with spaces in the same directory, with exact persisted targets. Verify remote identity, then checkpoint matching source paths with revision checks. Reject other controls, unapproved plans, overwrite, or directory changes; Sync never creates these repairs automatically.
 - Sync executes persisted plans before traversal, plus discovered zero-byte/duplicate-resource plans at file boundaries. Stop finishes the current cleanup operation. Completed cleanup survives discarded discovery buffers and unexecuted or failed phases resume. Active plans are `planned`, `running`, or `failed`. Document plans exclude MD5s and resource plans exclude their paths. The [shared SQL guard](../../../catalog/cleanup_eligibility.py) owns task eligibility checks.

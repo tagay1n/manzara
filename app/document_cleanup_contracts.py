@@ -1,6 +1,8 @@
 """Shared durable cleanup statuses, execution phases and permitted scope actions."""
 
 ACTIVE_CLEANUP_STATUSES = ('planned', 'running', 'failed')
+ARCHIVE_REASONS = ('duplicates', 'superseded', 'reconstructed')
+ARCHIVE_CLEANUP = 'archived_replacement'
 
 CLEANUP_PHASE_YANDEX = 'yandex'
 CLEANUP_PHASE_STORAGE = 'storage_cleanup'

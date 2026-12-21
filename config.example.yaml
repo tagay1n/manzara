@@ -84,6 +84,7 @@ documents:
       public: manzara-documents
       private: manzara-documents-private
       book_previews: ttpreviews
+      archive: ttdocs-archive
       content: ttcontent
       content_images: ttimgs
 

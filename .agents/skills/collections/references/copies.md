@@ -8,7 +8,7 @@ Recommend the latest available edition or printing of the same book, including r
 
 Distinct editions are never duplicates of each other, even with identical content. Full text equivalence is unnecessary for edition selection. Apply duplicate checks and format preferences within the same edition and printing. If identity or order is unclear, record the unresolved question. Flag missing content, damage or abridgment in the latest edition for review before any transfer.
 
-List superseded editions in private review evidence for the owner's future separate bucket, with publication IDs, MD5s, edition evidence and the preferred successor. Keep them out of duplicate cleanup. The bucket is pending creation. Do not invent a storage destination, move files or change inclusion as part of this review.
+List superseded editions in private evidence with publication IDs, MD5s, edition evidence and the preferred successor. Use the separate `superseded` archive prefix. Never move files or change inclusion as part of this review.
 
 ## Screen each target
 
@@ -51,7 +51,7 @@ Compare both catalog records before recommending exclusion. Verify missing title
 - Retain complementary copies, unique annotations, useful alternate layouts and uncertain cases. Never trade away an improvement in one feature without checking what would be lost elsewhere.
 - Flag a file of the same edition, printing, unit and format as a **cleanup candidate** only after direct comparison with the preferred file proves that the latter covers every useful part at equal or better quality. A fully contained inferior scan may qualify. Keep independent excerpts and previews separate. Exclude probable matches and unverified containment from cleanup candidates. Check every linked unit before flagging a combined file. A duplicate finding alone does not authorize removal.
 
-When separately authorized to exclude confirmed duplicates, change only the redundant files' library inclusion. Keep the preferred copy included, preserve selection and storage, and verify both sides after saving. Record both publication IDs and MD5s, the choice and the evidence in a private list for a future bucket transfer. Moving or deleting files requires separate authorization.
+When separately authorized to exclude confirmed duplicates, change only the redundant files' library inclusion. Keep the preferred copy included, preserve selection and storage, and verify both sides after saving. Record both publication IDs and MD5s, the choice and the evidence in private evidence. For an approved replacement, show the read-only [archive plan](../../../../docs/document-cleanup.md#archive-approved-replacements) for the retained and retired MD5s. Keep duplicates, superseded editions and reconstruction inputs distinct. Applying a plan queues permanent removal and requires separate owner authorization.
 
 ## Resume without repeating comparisons
 

@@ -8,6 +8,7 @@ import sys
 
 from app.cli.settings import launch_options
 from app.cli.task_registry import build_descriptors
+from app.document_cleanup_contracts import ARCHIVE_REASONS
 from app.task_runtime.contracts import validate_task_options
 
 
@@ -32,6 +33,11 @@ def main(arguments: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command")
     cleanup = commands.add_parser("cleanup", help="Inspect cleanup plans and review duplicate ISBNs")
     cleanup_commands = cleanup.add_subparsers(dest="cleanup_command", required=True)
+    archive = cleanup_commands.add_parser("archive", allow_abbrev=False, help="Plan retirement of excluded copies")
+    archive.add_argument("--reason", choices=ARCHIVE_REASONS, required=True)
+    archive.add_argument("--keep", type=_md5, required=True)
+    archive.add_argument("--retire", type=_md5, nargs="+", required=True, metavar="MD5")
+    archive.add_argument("--apply", action="store_true", help="Archive originals and queue cleanup by Sync")
     reviews = cleanup_commands.add_parser("reviews", help="Print reviewed candidates as JSON")
     reviews.add_argument("--status", choices=("pending", "decided", "superseded"), default="pending")
     reviews.add_argument("--limit", type=_positive)
@@ -73,9 +79,13 @@ def main(arguments: list[str] | None = None) -> None:
         except ValueError as exc:
             parser.error(str(exc))
     if args.command == "cleanup":
-        from app.modules.library.cleanup_cli import execute
         try:
-            execute(args)
+            if args.cleanup_command == "archive":
+                from app.modules.maintenance.archive_cli import execute_archive
+                execute_archive(args)
+            else:
+                from app.modules.library.cleanup_cli import execute
+                execute(args)
         except Exception as exc:
             from app.task_runtime.logging import redact
             parser.exit(2, f"Cleanup failed: {redact(exc)}\n")

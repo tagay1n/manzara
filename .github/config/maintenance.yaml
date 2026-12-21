@@ -45,6 +45,9 @@ maintenance:
 artifacts_root: ${RUNNER_TEMP}/manzara
 local_state_path: ${RUNNER_TEMP}/manzara/state/runtime.sqlite3
 documents:
+  primary_storage:
+    bucket:
+      archive: ttdocs-archive
   cache_path: ${RUNNER_TEMP}/manzara/cache/source-documents
   cache_max_gib: 1
   cache_target_percent: 90

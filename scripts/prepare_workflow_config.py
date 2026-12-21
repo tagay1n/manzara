@@ -78,6 +78,7 @@ def _workflow_payload(profile: str) -> dict:
             "public",
             "private",
             "book_previews",
+            "archive",
             "content",
             "content_images",
         ):
