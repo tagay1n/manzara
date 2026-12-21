@@ -1,6 +1,6 @@
 ---
 name: collections
-description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, editions, duplicate detection, latest library editions and preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections and changes to the automated detector.
+description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, editions, duplicate detection, latest library editions and preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections.
 ---
 
 # Collections
@@ -21,7 +21,7 @@ Use the [current catalog](references/progress.md#check-catalog-membership) for a
 
 - Follow the repository [instructions](../../../AGENTS.md) and [ownership map](../../../docs/architecture.md). Read the catalog in read-only transactions. Keep status reports and explicitly read-only investigations free of database writes. Never run upstream tasks or alter eligibility or editorial judgments to qualify a file.
 - Save authorized review checkpoints only in `catalog_collection_reviews`. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.
-- Do not invoke `library.collection_detect` as a shortcut. Its [proposal workflow](../../../app/modules/library/guidance/collections.md) needs the full inventory and writes proposals. This review allows singletons and multiple memberships. Recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
+- This review allows singletons and multiple memberships. Recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
 - Preserve the original Tatar titles and scripts. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
 
 Close with coverage, changes since the previous checkpoint, copy recommendations, uncertainties, gaps worth searching for and links to the saved findings. State the next unfinished scope or that the selected review is complete.

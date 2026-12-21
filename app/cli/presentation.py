@@ -107,10 +107,6 @@ def summary_text(run: dict | None, title: str, *, completion: bool = False,
             lines.append("Candidate limit reached; the exact remaining catalog count is unknown.")
     keys = (("total", "discovered", "eligible_total", "processed", "succeeded", "not_person", "unusable", "skipped", "failed", "deferred", "remaining", "remaining_estimate")
             if summary.get("kind") == "library.personality_normalization_summary"
-            else ("scanned", "eligible", "excluded", "new_collection_proposals", "attachment_proposals",
-                  "proposals_created", "proposals_updated", "proposals_reused", "proposals_superseded",
-                  "reviewed_proposals_preserved")
-            if summary.get("kind") == "library.collection_discovery_summary"
             else ("total", "processed", "succeeded", "already_complete", "review_required", "failed", "terminal",
                   "source_deferred", "quota_deferred", "service_deferred", "checkpoint_raced", "remaining")
             if summary.get("kind") in {"library.metadata_extraction_summary", "library.metadata_evaluation_summary"}
@@ -123,8 +119,6 @@ def summary_text(run: dict | None, title: str, *, completion: bool = False,
                   if isinstance(value, int) and not isinstance(value, bool) and key != "percent"]
     if counts:
         lines.append(" · ".join(counts))
-    if summary.get("kind") == "library.collection_discovery_summary" and outcome == "completed":
-        lines.append("Collection proposals saved for later explicit review.")
     if outcome == "deferred":
         lines.append("Work remains deferred; inspect provider/retry restrictions before resuming with /run.")
     error = failure or run.get("error_text") or summary.get("error")

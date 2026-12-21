@@ -1,7 +1,7 @@
 # Active work
 
 - Assess operational readiness of catalog-native CLI and scheduled workflows through explicitly authorized execution; inspect deployed schema/readiness before repairing any remaining assumptions. See [verification](docs/verification.md).
-- Collection discovery has no review/apply command; metadata proposals pause processing until reviewed.
+- Metadata proposals pause processing until reviewed.
 
 Older requests need owner reprioritization:
 

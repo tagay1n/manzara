@@ -154,7 +154,7 @@ File inclusion does not override `restricted`, `complete`, `selected`, or collec
 | Table / primary key | Responsibility |
 | --- | --- |
 | `catalog_protections` / `(record_kind, record_key, field)` | Human-protected fields and responsible `actor`. |
-| `catalog_proposals` / `proposal_id` | Pending changes: `kind`, `status`, `display_name`, JSONB `evidence`/`field_changes`, optional `publication_id`, revision/timestamp. Metadata, identity, and current collection discovery use catalog proposals. Inspect the kind/source contract before interpreting payloads. |
+| `catalog_proposals` / `proposal_id` | Pending changes: `kind`, `status`, `display_name`, JSONB `evidence`/`field_changes`, optional `publication_id`, revision/timestamp. Metadata and identity use catalog proposals; historical collection proposals are also retained. Inspect the kind/source contract before interpreting payloads. |
 | `catalog_proposal_members` / `member_id` | Proposal member snapshot and `reviewed_revision`; exactly one of `entity_id` or `name_id` is present. Partial unique indexes prevent duplicate members of either type within a proposal. |
 | `catalog_separations` / `(left_key, right_key)` | Explicit identity pairs that must remain separate, with `actor`; ordered keys satisfy `left_key < right_key`. |
 | `catalog_imports` / `import_id` | Import provenance: unique `source_fingerprint`, JSONB `manifest`, `state`, creation timestamp. |
@@ -176,7 +176,7 @@ These PostgreSQL records are checkpoints, review evidence, or preserved history.
 | `library_upstream_metadata` | `md5`; original external metadata object in JSONB `payload_json`. It has no document FK and can exist before discovery; it is evidence rather than edited catalog truth. |
 | `personality_normalization_checkpoints` | `raw_name`; source fingerprint, contract versions, decision/evidence, nullable `canonical_id` referencing an entity, successful model/timestamps. |
 | `normalization_suggestions` | Preserved normalization review contract. Identity facts live in catalog entities/names/aliases/contributions. |
-| `library_collection_signatures`, `library_collection_proposals`, `library_collection_proposal_items` | Preserved former proposal/validation contracts. Current discovery writes `catalog_proposals`; these historical proposal tables are not its active inbox. |
+| `library_collection_signatures`, `library_collection_proposals`, `library_collection_proposal_items` | Preserved historical collection proposal and validation records. |
 
 Row revisions support concurrency checks. The catalog keeps no per-change audit snapshots. Keep machine-local SQLite state out of the administration service. See [store ownership](catalog-model.md#store-ownership).
 
@@ -263,7 +263,7 @@ WHERE table_schema = :schema
 ORDER BY table_name, ordinal_position;
 ```
 
-Read `version_num` from `"<migration_version_schema>".alembic_version_manzara`. Use a validated, quoted schema identifier. [Catalog preflight](../app/catalog/preflight.py) defines the table name shared by collection discovery, [startup](../app/migrations.py) and [Alembic](../alembic/env.py).
+Read `version_num` from `"<migration_version_schema>".alembic_version_manzara`. Use a validated, quoted schema identifier. [Catalog preflight](../app/catalog/preflight.py) defines the table name shared by [startup](../app/migrations.py) and [Alembic](../alembic/env.py).
 
 ## Implementing administration writes
 

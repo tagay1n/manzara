@@ -4,7 +4,6 @@ import re
 from functools import partial
 from importlib import import_module
 
-from app.modules.library.collection_tasks import collection_task_definitions
 from app.modules.library.tasks import library_task_definitions
 from app.modules.maintenance.tasks import maintenance_task_definitions
 from app.task_runtime.contracts import RunContext, TaskDescriptor
@@ -16,8 +15,7 @@ def _execute(module_name: str, context: RunContext) -> dict:
 
 def build_descriptors(task_ids: tuple[str, ...] | None = None) -> list[TaskDescriptor]:
     """Default to interactive tasks; explicit IDs select ordered batch stages."""
-    definitions = [*library_task_definitions(), *collection_task_definitions(),
-                   *maintenance_task_definitions()]
+    definitions = [*library_task_definitions(), *maintenance_task_definitions()]
     registrations = {item.task_id: item for item in definitions}
     if len(registrations) != len(definitions):
         raise ValueError("Duplicate task registration")

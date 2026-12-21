@@ -25,7 +25,10 @@ class Picker:
         self.container = ConditionalContainer(HSplit([
             Window(FormattedTextControl(self._title), height=1),
             ConditionalContainer(self.search, filter=Condition(lambda: self._mode() in ("task", "history"))),
-            Window(FormattedTextControl(self._text), height=Dimension(min=1, max=6), wrap_lines=True),
+            Window(FormattedTextControl(self._text),
+                   height=lambda: Dimension(min=1, max=10 if self._mode() == "task" else 6),
+                   dont_extend_height=Condition(lambda: self._mode() == "task"),
+                   wrap_lines=True),
         ]), filter=Condition(lambda: self._mode() in ("commands", "task", "history")))
 
     def _search_changed(self, _buffer):

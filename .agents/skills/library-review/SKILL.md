@@ -1,6 +1,6 @@
 ---
 name: library-review
-description: Audit Manzara library inclusion, exclusion and classification after metadata evaluation. Use for editorial review, continuing a batch, checking progress, discussing proposed changes or reconsidering selection decisions. Skip extraction, Gemini task execution, collection discovery and general metadata cleanup.
+description: Audit Manzara library inclusion, exclusion and classification after metadata evaluation. Use for editorial review, continuing a batch, checking progress, discussing proposed changes or reconsidering selection decisions. Skip extraction, Gemini task execution, collection review and general metadata cleanup.
 ---
 
 # Library review
