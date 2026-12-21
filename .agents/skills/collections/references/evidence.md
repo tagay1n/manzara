@@ -8,7 +8,7 @@ Preserve original Tatar Cyrillic, Arabic and Latin spellings. Generate additiona
 
 ## Escalate only as needed
 
-- Inspect the configured MD5-verified source cache following [library rules](../../../../app/modules/library/AGENTS.md). Use printed mastheads, title and series pages, colophons, contents, prefaces and final pages. Check visually when OCR confuses numerals or scripts. Cite the file and page or EPUB section. Keep temporary work within configured cache or workspaces.
+- If metadata and earlier findings leave a material question, use the [shared inspection procedure](../../../../docs/document-normalization.md#review-one-document). Choose the relevant masthead, title or series page, colophon, contents, preface or final page. Check visually when OCR confuses numerals or scripts. Cite the file and page or EPUB section.
 - Prefer the masthead for issue identity and the imprint for edition details. Distinguish original composition date, source edition, reprint date, cover year and digitization date. Keep conflicting observations visible. A catalog year may refer to a different event.
 - For external verification prefer publisher archives, national library bibliographies, institutional catalogs and contemporary indexes. Cite a direct public link and the supported claim. Search with public bibliographic facts only. External records may establish publication but cannot establish library ownership.
 - Use the [copy comparison procedure](copies.md) to separate edition identity, content overlap and recommendations for retention.

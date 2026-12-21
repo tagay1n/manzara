@@ -1,15 +1,28 @@
 # Library document normalization
 
-Use one inspection for shared page findings. The [publishers skill](../.agents/skills/publishers/SKILL.md) applies the publisher rules below. Other checklist entries are prompts only. Review does not authorize edits.
+Categories, collections, library review and publishers share these evidence rules. The [publishers skill](../.agents/skills/publishers/SKILL.md) also applies the publisher rules below. Review does not authorize edits.
 
 ## Review one document
 
-1. **Select eligible files.** For publishers, require extracted publication metadata, recorded evaluation, inclusion and a completed [library review](../.agents/skills/library-review/SKILL.md) on the same MD5. Apply the [full file filter](../.agents/skills/publishers/references/eligibility.md) before considering any identity, spelling or publication. Count each publication once and use only qualifying files.
-2. **Read the current catalog entry.** Compare observed names with resolved identities. Note existing hosts, classifications, protected fields, confirmed credits, pending proposals and admin validation. Record the publication and file revisions for any proposed changes.
-3. **Reuse earlier page findings.** For unanswered questions, open the verified original through the MD5-verified source cache. Inspect the cover, title page, reverse, imprint, contents, first and last pages of the item, signatures, source lines and colophon. Use text search to locate clues, then check the page image, especially for historical scripts, columns and footnotes. Follow references to interior pages when necessary.
-4. **Identify what the file represents.** Distinguish an article, chapter, whole issue, book, translation, reprint or excerpt. If files share a publication, check whether they represent the same edition. A shared title alone cannot settle this. Flag conflicting editions before editing shared facts.
-5. **Work through the checklist while the document is open.** For each field, keep the current value, propose a correction, mark it inapplicable or record a specific question. Distinguish missing information from pages you could not inspect.
-6. **Review the changes together.** Separate corrections to this publication from decisions affecting other publications. Apply authorized changes using the [save and verification rules](#save-and-verify). Reopen a file only when new evidence or an unresolved question requires it.
+1. **Start with metadata.** Apply the active skill's mode and eligibility rules to each file. Compare the publication record, file facts and available upstream metadata for that MD5. Reuse relevant findings for the same file and edition. If these settle the question, cite the decisive evidence and skip document access, rendering and OCR. Keep status and inventory requests free of document inspection.
+2. **Identify the gap.** If the evidence is missing, ambiguous or conflicting, name the question that could change the decision. Some judgments, such as scan quality or full copy equivalence, require direct evidence. Obtain the [verified original](#retrieve-the-original) only when needed.
+3. **Inspect selectively.** Start with the relevant page or section and stop when the evidence suffices. Use the [checklist](#shared-checklist) as prompts for the requested scope. Use text search to locate clues and verify doubtful OCR visually. Distinguish the item from its host, a cited work or another edition. Record which parts you actually inspected and [report any metadata discrepancies](#metadata-discrepancies-for-owner-review) you notice along the way.
+
+### Retrieve the original
+
+Use the selected private YAML and [Manzara's storage helpers](../app/document_storage.py) outside database transactions. Work one file at a time.
+
+1. Check `documents.cache_path` first with `find_valid_cache_file(cache_path, md5)`, passing the expanded path as a `Path`. Reuse the returned file without contacting S3. A filename match alone is insufficient.
+2. On a miss, use the same MD5's verified `s3/primary` row in [catalog_locations](database-reference.md#primary-tables-and-fields). Load `storage = load_document_storage_settings(load_runtime_config())` using [runtime configuration](../app/runtime_config.py). Create the [S3 client](../app/s3_transfer.py) with `create_s3_client(storage.primary, profile="metadata")` and close it after use. Call `download_cached_primary_document(settings=storage, s3=client, document_url=locator, expected_md5=md5, expected_size=size, extension=normalized_extension(source_path, mime_type))`. Use the original source path if available, otherwise an empty string. Use the stored primary locator even when encrypted. Never guess a bucket or key.
+3. Open only the returned path. The helper verifies the download and atomically caches it as `<lowercase-md5><normalized-extension>` (for example, a 32-digit hexadecimal digest followed by `.pdf`). Keep temporary renders under the configured [artifact cache or workspaces](operations.md#local-storage). If retrieval or verification fails, report the specific evidence gap without exposing private locators or credentials. Mark only work that depends on the missing source as blocked.
+
+### Metadata discrepancies for owner review
+
+Flag any conflict or omission you notice, even outside the skill's main question. Check that the evidence belongs to this item and edition. Distinguish spelling variants, uncertain readings and missing pages from confirmed errors. Keep the inspection focused on the original task.
+
+- Record the title, publication ID, MD5, field, stored value (including absence) and document reading side by side. Cite the PDF page index and printed page if known, or a precise section locator. Include a short original-script transcription where useful and give the proposed correction or a specific question.
+- Save the finding promptly in the skill's private evidence under `artifacts_root`. Link it from the batch or manifest so it survives interruption even if the main decision is blocked. Reuse the reference on resume. In read-only mode report it without saving. Keep full pages, raw responses and private URLs out of findings.
+- List discrepancies separately in the owner's report and carry unresolved findings into subsequent recommendations for that scope. Complete independent work where possible. A finding alone never authorizes catalog edits, changes to other queues or reopening completed reviews. For explicitly approved changes, record the affected revisions and follow [save and verification](#save-and-verify).
 
 ### Shared checklist
 
@@ -38,7 +51,7 @@ Decide the first two questions before resolving the name. A verified identity ca
 
 ### Establish the publishing role
 
-1. Look for an explicit statement identifying who issued this edition. A conventional title-page imprint can be sufficient without a literal publisher label. Check the colophon for separate publisher and printer lines.
+1. Check whether the available credits and imprint establish who issued this edition. If the role remains unclear, inspect the title page or colophon for separate publisher and printer lines. A conventional title-page imprint can be sufficient without a literal publisher label.
 2. Match the statement to the item, place, date and edition. Exclude credits belonging to a cited book, an earlier edition, a translation source or an advertisement. For a reprint, distinguish the original appearance from the edition in hand.
 3. If evidence conflicts, compare the exact issue or edition with a reliable library record, archival description or publisher catalog. Record the matching details and a direct link for any unresolved question. General institutional history can corroborate identity but rarely establishes a particular credit.
 4. Decide whether to retain, add, correct or remove the publisher credit. Leave an unknown publisher empty. If pages are missing or the role remains ambiguous, preserve the current record pending review. A failed search alone is insufficient grounds to erase a credit.

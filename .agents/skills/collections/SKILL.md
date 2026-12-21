@@ -15,7 +15,7 @@ Read [progress](references/progress.md) first. **Only investigate included files
 
 For investigations, check the [knowledge index](knowledge/index.md) and consult matching entries before repeating historical research. Use them to interpret the item, then follow [methodology](references/methodology.md). Screen each target for [duplicate copies](references/copies.md), including standalone works. Recommend only the latest available edition of each book for the library and the best copy per format within it. Keep older editions separate from duplicate findings. Preserve useful alternatives and require separate authorization for cleanup. Consult [relationship rules](references/relationships.md) when assigning positions or assessing gaps, [evidence](references/evidence.md) when weighing sources, and [examples](references/examples.md) for ambiguous cases.
 
-For scans, [choose by completeness and visual quality](references/copies.md#recommend-retention). OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
+Start with metadata and prior findings. Only [inspect originals through the cache](../../../docs/document-normalization.md#review-one-document) for unresolved questions, including copy equivalence and scan quality. [Choose scans by completeness and visual quality](references/copies.md#recommend-retention). OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
 
 Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. A request to review new files or save progress authorizes no change to the public catalog.
 
@@ -26,6 +26,6 @@ Use the [current catalog](references/progress.md#check-catalog-membership) for a
 - This review allows singletons and multiple memberships. Recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
 - Preserve the original Tatar titles and scripts. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
 
-Close with coverage, changes since the previous checkpoint, copy recommendations, uncertainties, gaps worth searching for and links to the saved findings. State the next unfinished scope or that the selected review is complete.
+Close with coverage, changes since the previous checkpoint, copy recommendations, uncertainties, gaps worth searching for and links to the saved findings. Record and report [metadata discrepancies](../../../docs/document-normalization.md#metadata-discrepancies-for-owner-review) separately, including those found in supporting files. State the next unfinished scope or that the selected review is complete.
 
 Metadata edits and normalization alone never reopen completed decisions. Reconsider specific cases only on owner request or concrete new evidence that challenges a finding. Record the reason and preserve prior evidence.
