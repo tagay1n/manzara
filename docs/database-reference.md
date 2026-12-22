@@ -64,6 +64,9 @@ erDiagram
     catalog_entities o|--o| catalog_publisher_reviews : identity_review
     catalog_names o|--o| catalog_publisher_reviews : spelling_review
     catalog_publications o|--o| catalog_publisher_reviews : issuer_review
+    catalog_entities o|--o| catalog_personality_reviews : identity_review
+    catalog_names o|--o| catalog_personality_reviews : spelling_review
+    catalog_contributions o|--o| catalog_personality_reviews : credit_review
     catalog_documents ||--o{ catalog_locations : stored_at
     catalog_collections ||--o{ catalog_collection_members : contains
     catalog_publications ||--o{ catalog_collection_members : belongs_to
@@ -89,6 +92,7 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 | `catalog_collection_reviews` / `md5` | Optional latest research decision for a file. `outcome` (member, standalone, uncertain), `evidence_batch` UUID and `reviewed_at`. Deleting the document cascades. See [collection review](../.agents/skills/collections/SKILL.md). |
 | `catalog_library_reviews` / `md5` | Latest editorial outcome (confirmed, proposed_change, uncertain) and `evidence_batch` UUID. Deleting the document cascades. See [library review](../.agents/skills/library-review/SKILL.md). |
 | `catalog_publisher_reviews` / `review_id` | Latest publisher decision. Exactly one unique subject FK (`entity_id`, `name_id` or `publication_id`) with cascading deletion. `outcome` (confirmed, proposed_change, uncertain), `evidence_batch` UUID and `reviewed_at`. Only [eligible subjects](../.agents/skills/publishers/references/eligibility.md) count toward current coverage. |
+| `catalog_personality_reviews` / `review_id` | Revision `20261222_0082`. Latest editorial judgment for exactly one unique cascading FK (`entity_id`, `name_id` or `contribution_id`), `outcome` (confirmed, proposed_change, uncertain), `evidence_batch` UUID and `reviewed_at`. [Credit screening](../.agents/skills/personalities/references/progress.md) can finish without resolving a person. A judgment grants no alias, identity or contribution approval. |
 | `catalog_category_reviews` / `review_id` | Unique publication FK, terminal outcome (confirmed, proposed_change, uncertain), evidence_batch UUID and reviewed_at. See [eligibility](../.agents/skills/categories/references/eligibility.md). |
 | `catalog_category_suggestions` / `publication_id` | Private hint with evidence md5, nullable classification_id (null means unsure), reason, method and suggested_at. A suggestion never counts as a review. |
 | `catalog_locations` / `location_id` | File location and integrity checkpoint: `md5`, `provider`, `purpose`, `locator`, `source_path`, `resource_id`, `public_url`, `public_key`, `size`, `etag`, `verified_at`, revision/timestamp. Unique `(md5, provider, purpose)`; size is bytes and can be unknown. File bytes are outside PostgreSQL. |

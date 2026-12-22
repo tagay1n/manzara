@@ -29,6 +29,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | Workflow | Durable PostgreSQL | Local SQLite |
 | --- | --- | --- |
 | Personality | Decisions, fingerprints/contracts, identities/conflicts, explicit retries, evidence | Attempts, model exclusions, recovery |
+| [Personalities skill](../.agents/skills/personalities/SKILL.md) | Latest editorial judgment per person identity, spelling or credit, independent of Gemini checkpoints and catalog approvals | None |
 | Non-PDF | Outputs, unsupported decisions, verified MIME/recipes | Attempts/errors/deferrals |
 | Cleanup | Plans, reviews, phases, cancellation/completion | Counts, run IDs, errors |
 | Previews | Requests, leases, generations/pages | Attempts/errors |

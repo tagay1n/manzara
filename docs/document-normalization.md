@@ -1,6 +1,6 @@
 # Library document normalization
 
-Categories, collections, library review and publishers share these evidence rules. The [publishers skill](../.agents/skills/publishers/SKILL.md) also applies the publisher rules below. Review does not authorize edits.
+Categories, collections, library review, [personalities](../.agents/skills/personalities/SKILL.md) and publishers share these evidence rules. The [publishers skill](../.agents/skills/publishers/SKILL.md) also applies the publisher rules below. Review does not authorize edits.
 
 ## Review one document
 

@@ -1,0 +1,35 @@
+# Finite personality reviews
+
+Use [eligible subjects](eligibility.md), a single sequential worker and one open scope. PostgreSQL owns completed judgments. Keep supporting files under the configured `artifacts_root/durable/library/personalities/`. Stop on missing required schema, manifest or referenced evidence. Never substitute SQLite, infer completion from an alias or reset coverage.
+
+## Choose a mode
+
+| Request | Action |
+| --- | --- |
+| Start | Freeze the first eligible inventory. Repeat starts resume or report completion. |
+| Continue | Resume only the open manifest. Report closure or absence and stop if none is open. |
+| New | After closure take one current inventory. Queue missing judgments and recorded targeted follow-ups. With no baseline use start. |
+| Pilot | Freeze a small selection of eligible cases spanning Tukay, initials, historical scripts, foreign names, suspected homonyms and incidental roles where available. Record gaps. Present findings and stop for discussion. Never advance a full-library baseline from this sample. |
+| Status | Read saved manifests and committed references only. Date the counts. No discovery, source inspection or writes. |
+| Recommendations or uncertain | Read existing evidence. Recheck selected cases for eligibility and changed facts. Omit withdrawn recommendations and flag stale ones without rewriting decisions. |
+| Reassess | Freeze only requested cases or specific contradictory evidence. Include the reason and prior evidence UUID. |
+| Apply | Follow [owner approval](approval.md) for the expressly selected proposals. |
+
+Default to continue, otherwise new. Respect explicit read-only requests in every mode. A read-only investigation never advances coverage or modifies knowledge.
+
+## Freeze work and resume
+
+1. Use a short read-only repeatable-read inventory transaction. Collect distinct eligible credit keys, spelling and candidate identity links, publication and file references and current review references. Keep full metadata, source inspection, web research and provider calls out of discovery. Save a compact snapshot, including previously screened relevant links needed for comparison. Keep a rebuildable private index of dispositions and linked subjects keyed by credit ID and committed evidence UUID. Read only missing or changed batches when refreshing it. A new inventory compares keys without rereading completed biographies or books. Compare keys against the latest ledger and parked cases. Never use a high-water ID as the only discovery criterion.
+2. Atomically save `scopes/<UUID>/manifest.json` before research. Include time, mode, predecessor, frozen ordered credit targets with prior review ID and batch UUID or null, related candidate keys, exclusions, parked exceptions, batch references and position. Group by candidate, spelling and credit ID. For empty work report completion without an empty batch. New arrivals always wait for a later scope.
+3. [Screen](relevance.md) the frozen credits once. Reuse earlier dispositions from committed evidence. Checkpoint unfinished relevant screening notes in the private manifest for attribution. Track the screening cursor separately so continuing a partial pass never repeats it. Close incidental credits without matching. Freeze the distinct name and identity queues from relevant links within the snapshot, including gaps in earlier coverage. Save that selection once. A previously reviewed spelling or identity never settles a new credit. A newly relevant occurrence can introduce matching work even after earlier incidental occurrences.
+4. [Investigate](identity.md) related subjects together. Compare with earlier eligible findings using targeted lookups. Keep each decision independent. Mark only investigated keys complete. Record contradictions outside the frozen targets once by affected key and triggering evidence for later reassessment. Never recursively grow the pass. Ordinary metadata, policy, normalization and timestamp changes never reopen completed judgments.
+5. Checkpoint small completed groups. Stop at the requested limit, a safe interruption boundary or exhaustion. Save the phase, unfinished keys and prepared batches. Resume from those references and recheck relevant eligibility without rediscovering inventory. On a new pass reuse returning keys with existing decisions. A replacement contribution ID is a new occurrence.
+
+## Outcomes and interruptions
+
+- `confirmed` supports the current treatment, including retaining an incidental credit. `proposed_change` requires concrete before and after values. `uncertain` requires an actual investigation with a focused unresolved question. All three are terminal for the subject. Approval and discussion lists remain separate from work queues.
+- Park inaccessible required evidence or failed retrievals once in the manifest, without placeholder judgments. Carry forward until evidence arrives or retry is requested. Withdraw lost eligibility. Defer concurrent changes for targeted reconciliation. Continue independent work.
+- Write immutable `batches/<UUID>/evidence.jsonl` atomically before committing. For each key include scope, kind, ID, outcome, disposition, supporting MD5s and library batches, revisions, role and edition context, decisive facts and citations, alternatives considered, recommendation or open question and prior evidence reference. Reference shared notes once. Save and link [discrepancies](../../../../docs/document-normalization.md#metadata-discrepancies-for-owner-review) promptly even before a judgment. Link the prepared batch in the manifest.
+- In a short transaction follow the [normalizer lock order](../../../../app/catalog/personality_normalization.sql). Lock affected Gemini checkpoints before documents and publications, then relevant child rows, entities, library judgments and review rows. Sort keys within each kind. Recheck the gate and decisive facts under lock. Insert only absent judgments. For replacements require matching subject, review ID and previous batch UUID. Set `reviewed_at = CURRENT_TIMESTAMP` on replacement. Roll back stale groups. Keep the ledger limited to one subject FK, outcome, evidence UUID and database-generated ID and time.
+- Reconcile exact subject and batch UUID against committed rows before advancing. After interruption or uncertain commit, read PostgreSQL first. Reuse prepared evidence after fresh checks for uncommitted work. Ignore unreferenced drafts. A prior judgment cannot count as a fresh reassessment. Record explicitly unchanged reassessments in the manifest with their prior committed reference. Keep immutable batch history when subjects disappear. Exclude deleted subjects from current coverage even if old evidence survives.
+- Reconcile totals per queue as confirmed, proposed, uncertain, blocked, deferred, withdrawn or untouched. Distinguish screening from finished attribution. Close when all phases are exhausted and untouched reaches zero. Report coverage gaps, pending proposals, open questions and unresolved discrepancies separately. Never automatically start another pass.

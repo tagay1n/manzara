@@ -1,0 +1,7 @@
+interface:
+  display_name: "Personalities"
+  short_description: "Review contributor names, identities and credits"
+  default_prompt: "Use $personalities to resume editorial review of Gemini-normalized contributors or find new eligible credits."
+
+policy:
+  allow_implicit_invocation: true

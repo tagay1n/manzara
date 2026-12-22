@@ -179,6 +179,18 @@ def build_metadata(schema: str) -> MetaData:
     Index("idx_catalog_contributions_publication", credits.c.publication_id)
     Index("idx_catalog_contributions_entity", credits.c.entity_id)
     Index("idx_catalog_contributions_name_role", credits.c.name_id, credits.c.role)
+    table("personality_reviews", Column("review_id", BigInteger, Identity(always=True), primary_key=True),
+          foreign("entity_id", "entities.entity_id", nullable=True, ondelete="CASCADE"),
+          foreign("name_id", "names.name_id", nullable=True, ondelete="CASCADE"),
+          foreign("contribution_id", "contributions.contribution_id", nullable=True, ondelete="CASCADE"),
+          UniqueConstraint("entity_id"), UniqueConstraint("name_id"), UniqueConstraint("contribution_id"),
+          Column("outcome", Text, nullable=False),
+          Column("evidence_batch", UUID, nullable=False),
+          Column("reviewed_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+          CheckConstraint("num_nonnulls(entity_id, name_id, contribution_id) = 1",
+                          name="ck_catalog_personality_review_subject"),
+          CheckConstraint("outcome IN ('confirmed', 'proposed_change', 'uncertain')",
+                          name="ck_catalog_personality_review_outcome"))
     table("identifiers", foreign("publication_id", "publications.publication_id", ondelete="CASCADE"),
           Column("kind", Text, nullable=False), Column("value", Text, nullable=False), Column("normalized", Text, nullable=False),
           Column("position", Integer, nullable=False), PrimaryKeyConstraint("publication_id", "kind", "position"))
