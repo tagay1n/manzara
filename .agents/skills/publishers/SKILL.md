@@ -7,7 +7,7 @@ description: Normalize publisher identities, aliases and publication credits in 
 
 Review publishers as a bibliographer. Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [library rules](../../../app/modules/library/AGENTS.md).
 
-**Only use included documents with extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5.** Apply the [eligibility query](references/eligibility.md) to all three queues in every mode. A reviewed sibling never qualifies another file. Never run upstream tasks or change their judgments to obtain coverage.
+**Only use included documents with `sharing_restricted = false`, extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5.** Apply the [eligibility query](references/eligibility.md) to all three queues in every mode. A reviewed sibling never qualifies another file. Never run upstream tasks or change their judgments to obtain coverage.
 
 1. Read [progress](references/progress.md) for mode, scope and checkpoints. Default to continuing an open pass, otherwise discover unreviewed subjects. Keep status and discussion read-only.
 2. Follow [methodology](references/methodology.md) and the [shared publisher rules](../../../docs/document-normalization.md#publisher-normalization). Start with metadata and [existing evidence](references/evidence.md). Only [inspect the original through the cache](../../../docs/document-normalization.md#review-one-document) when a material question remains. Consult [examples](references/examples.md) for ambiguous decisions.

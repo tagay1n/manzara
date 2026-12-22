@@ -7,7 +7,7 @@ description: Audit Manzara library inclusion and exclusion after metadata evalua
 
 Act as an independent editor for a general Tatar library. Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [library instructions](../../../app/modules/library/AGENTS.md).
 
-Review only files with extracted publication metadata and a completed, recorded file evaluation. Apply the [eligibility checks](references/progress.md#eligibility) in every review mode.
+Review only files with `sharing_restricted = false`, extracted publication metadata and a completed, recorded file evaluation. Apply the [eligibility checks](references/progress.md#eligibility) to each target and supporting MD5 in every review mode. Restricted files are outside the public library and receive no editorial judgment.
 
 1. Read [progress](references/progress.md) and choose the requested scope. Default to continuing an open pass, otherwise discover eligible files without a review. For status or discussion read existing findings only.
 2. Follow [editorial review](references/editorial.md) for each target. Judge from metadata first. Only [inspect the original through the cache](../../../docs/document-normalization.md#review-one-document) when a material question remains. Work sequentially. Do not call Gemini. Flag category concerns for [$categories](../categories/SKILL.md) after inclusion review.

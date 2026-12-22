@@ -9,7 +9,7 @@ What would a reader expect to find next to this work? Recommend one useful Engli
 
 Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [library rules](../../../app/modules/library/AGENTS.md). Use the configured PostgreSQL catalog and private artifacts.
 
-**Require extracted and evaluated metadata on the same included MD5, plus completed [$library-review](../library-review/SKILL.md).** Apply [eligibility](references/eligibility.md) to every target, sample, peer and supporting file, including reassessment and immediately before saving or applying. Never run upstream tasks or change their judgments for coverage.
+**Require `sharing_restricted = false`, inclusion, extracted and evaluated metadata and a completed [$library-review](../library-review/SKILL.md) on the same MD5.** Apply [eligibility](references/eligibility.md) to every target, sample, peer and supporting file, including reassessment and immediately before saving or applying. Never run upstream tasks or change their judgments for coverage.
 
 1. Read [progress](references/progress.md) for mode and recovery. Keep status and discussion read-only. Default to resuming an open scope. With no approved paths, [design the starter vocabulary](references/taxonomy.md) and await owner selection before systematic review.
 2. Consult the [knowledge index](knowledge/index.md) and relevant precedents. [Choose from metadata first](references/investigation.md), including for vocabulary samples. If a question that could change the category remains, follow the [cache-first inspection rules](../../../docs/document-normalization.md#review-one-document). Use the approved catalog for choices. Treat Gemini suggestions as leads.
