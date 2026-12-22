@@ -152,12 +152,14 @@ class MetadataProcessingStore:
                  'reference_urls', 'reference_authors', 'publication_hosts', 'protections', 'proposals',
                  'classifications', 'classification_nodes')
         if evaluate:
-            names += ('category_reviews', 'category_suggestions', 'collection_members', 'library_reviews')
+            names += ('category_reviews', 'category_suggestions', 'library_reviews')
         with self.engine.begin() as conn:
             conn.execute(text('SET TRANSACTION READ ONLY'))
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             inspector = inspect(conn)
             required = {self.catalog.table(name).name: set(self.catalog.table(name).c.keys()) for name in names}
+            if evaluate:
+                required['catalog_collection_members'] = {'collection_id', 'publication_id'}
             required.update(library_upstream_metadata={'md5', 'payload_json'},
                             document_cleanup_queue={'md5', 'scope', 'status'})
             check_catalog_schema(conn, schema=self.schema, required=required,

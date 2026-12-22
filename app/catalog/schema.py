@@ -70,7 +70,21 @@ def build_metadata(schema: str) -> MetaData:
                                     name="ck_member_position_status"),
                     Column("sort_order", Integer, nullable=False),
                     Column("section", Text), Column("role", Text),
+                    Column("cumulative_number", Text), Column("issue_date", Text), Column("issue_date_end", Text),
+                    CheckConstraint("role IS NOT DISTINCT FROM 'issue' OR "
+                                    "(cumulative_number IS NULL AND issue_date IS NULL AND issue_date_end IS NULL)",
+                                    name="ck_member_issue_role"),
+                    CheckConstraint("cumulative_number ~ '^[0-9]+([–-][0-9]+)?$'",
+                                    name="ck_member_cumulative_number"),
+                    CheckConstraint("issue_date_end IS NULL OR (issue_date IS NOT NULL AND "
+                                    "length(issue_date_end) = length(issue_date) AND issue_date_end > issue_date)",
+                                    name="ck_member_issue_span"),
                     PrimaryKeyConstraint("collection_id", "publication_id"), CheckConstraint("sort_order > 0"))
+    for column in ("issue_date", "issue_date_end"):
+        members.append_constraint(CheckConstraint(
+            f"{column} ~ '^[0-9]{{4}}-[0-9]{{2}}(-[0-9]{{2}})?$' AND "
+            f"pg_input_is_valid(CASE WHEN length({column}) = 7 THEN {column} || '-01' ELSE {column} END, 'date')",
+            name=f"ck_member_{column}"))
     Index("idx_collection_members_publication", members.c.publication_id)
     docs = table("documents", Column("md5", Text, primary_key=True), foreign("publication_id", "publications.publication_id"),
                  Column("mime_type", Text), Column("complete", Boolean, nullable=False, server_default="true"),

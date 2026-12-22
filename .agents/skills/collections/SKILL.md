@@ -17,6 +17,8 @@ For investigations, check the [knowledge index](knowledge/index.md) and consult 
 
 Start with metadata and prior findings. Only [inspect originals through the cache](../../../docs/document-normalization.md#review-one-document) for unresolved questions, including copy equivalence and scan quality. [Choose scans by completeness and visual quality](references/copies.md#recommend-retention). OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
 
+Check [member titles](references/titles.md) when reviewing new arrivals or a requested title scope. Apply high-confidence corrections within the owner's authorization. Group exceptions for discussion.
+
 Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. A request to review new files or save progress authorizes no change to the public catalog.
 
 ## Keep these boundaries

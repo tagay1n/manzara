@@ -12,7 +12,11 @@ The [publisher’s retrospective](https://syuyumbike.ru/news/photoreportaj/zhurn
 
 ## Кызыл Татарстан
 
-The front pages of **7 September 1943** and **21 September 1943** both print issue **184**. The first gives cumulative number **6906** and the second **6916**. Keep the two issues separately under [Ватаным Татарстан](periodicals.md). Preserve 184 on both. A reconstructed sequence position must never overwrite the printed number.
+The front pages of **7 September 1943** and **21 September 1943** both print issue **184**. The first gives cumulative number **6906** and the second **6916**. Keep the two issues separately under [Ватаным Татарстан](periodicals.md). Retain both printed readings. Repetition alone does not establish a correction. For 21 September use **194** for navigation. The 19 and 22 September mastheads show 193 (6915) and 195 (6917), bracketing the printed 184 (6916).
+
+Use the [numbering rule](../references/titles.md) when neighboring mastheads support an annotated correction. On **15 August 1943**, the printed 167 repeats the preceding issue. The annotation 168 (6890) falls between 167 (6889) and 169 (6891). On **8 July 1944**, the printed 140 (7114) falls in a run annotated 133, 134, 135 on 7–9 July with cumulative numbers 7113–7115. Use 134 (7114) for that date. Do not extrapolate the offset to other dates.
+
+On the **25 and 30 December 1945** front pages, issues 252 (7494) and 256 (7498) bracket three consecutive issues with a damaged third digit. The mastheads on 26, 28 and 29 December read 253 (74?5), 254 (74?6) and 255 (74?7). The sequence supports **7495, 7496 and 7497** with high confidence. The 7 September 1945 masthead independently shows 175 (7417). Verified on 2026-12-22.
 
 ## Авангард and Тәтеш таңнары
 

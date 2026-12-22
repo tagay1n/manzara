@@ -31,3 +31,22 @@ The series statement specifies a 25-volume project. The opening EPUB title state
 ## Яңа татар пьесасы
 
 The [National Library bibliography, PDF p. 4](https://kitaphane.tatarstan.ru/file/kitaphane/File/38_2.pdf#page=4) cites parts 1 and 2 in 2004 and part 3 in 2005. The 2007 Идел-пресс almanac identifies itself as part 5 on its title page and imprint (PDF pp. 5–6). Match by part, allowing multiple parts per year. The bibliography's three cited parts do not set a maximum for the series.
+
+## Volume labels and combined scans
+
+Confirmed 2026-12-22. These observations apply to the specified publications only.
+
+- **Роберт Миңнуллин · Сайланма әсәрләр** (Мәгариф, 2004). The opening bibliographic statements on PDF page 1 explicitly say I китап and II китап. Preserve the word китап.
+- **Фәрит Яхин · Сайланма әсәрләр**. The 2007 prose volume (410 pages in the bibliographic statement) opens with ДҮРТЕНЧЕ ТОМ despite the following note saying Өченче том. The distinct 2006 third volume (445 pages) identifies itself as ӨЧЕНЧЕ ТОМ in both places. Use volume 4 for the former.
+- **Фатих Кәрим · Сайланма әсәрләр** (Мәгариф, 2009). Both title pages (PDF page 7) give Ике томда and the individual number 1 or 2.
+- **Шәриф Камал · Әсәрләр**. The combined I–II scan has a volume I title page (PDF page 3) and a volume II colophon (PDF page 761). The combined III–IV scan has separate title pages for volume III (1951, PDF page 3) and IV (1956, PDF page 317). Verify the extent of other scans independently.
+
+## Һарри Поттер
+
+Owner decision and source verification on 2026-12-22. Use **Һарри Поттер** throughout this cycle’s Tatar catalog titles. Preserve **Гарри Поттер** where it occurs in the source evidence and as a private search alias. Leave quotations, descriptions, credits and unrelated works alone.
+
+The opening title of the Феникс берлеге draft prints Гарри and labels the first chapter (PDF page 1). The file ends with credits on PDF page 18. Use **Һарри Поттер һәм Феникс берлеге. Беренче бүлек** for that excerpt only. The 2016 play’s title page (PDF page 3) identifies **Һарри Поттер һәм Ләгънәтле бала. Беренче һәм икенче кисәкләр**. Check the actual parts in future copies separately.
+
+## Алабуга proceedings
+
+Confirmed on 2026-12-22 from the Алабуга Institute proceedings covers (PDF page 1) and bibliographic notes (PDF page 2). VII (2016) and VIII (2017) give **Татар теле, әдәбияты һәм тарих** on the cover. The VIII note uses тарихы. Follow the cover. XIII–XV (2022–2024) give **Татар теле һәм әдәбияты, тарих**. Preserve both forms within the same collection, the shared wording **үткәне, бүгенгесе, киләчәге**, the event numeral and **фәнни-гамәли конференциясе материаллары**. Verify the wording of other years from their own covers.

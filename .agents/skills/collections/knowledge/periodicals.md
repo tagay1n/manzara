@@ -48,6 +48,16 @@ The [Мирас entry](https://tatarica.org/tat/razdely/sredstva-massovoj-inform
 
 The [Apas district history](https://tatarica.org/ru/razdely/sredstva-massovoj-informacii/periodicheskie-izdaniya/joldyz-zvezda) links **Бригадир** to **Йолдыз** from 1965. The mastheads of Бригадир on 22 April 1962 and Йолдыз on 1 May 1965 identify Apas and print 47 (2951) and 1 (2953) respectively. Keep the district and both number systems. These anchors alone do not establish the date or title of 2952.
 
+Confirmed 2026-12-22. The front pages of **Бригадир** on 28 September 1956, 24 November 1957 and 16 March 1958 show 116 (2095), 135 (2265) and 32 (2314) respectively. The same newspaper’s printing line changes between these editions. Use the masthead for identity and distinguish the printing office on page 4 from a publisher. The **Йолдыз** front page of 22 September 1965 shows 60 (3012).
+
+## Darelfönün · Kazan Federal University
+
+Confirmed 2026-12-22. The [university’s account](https://kpfu.ru/media-sociology/struktura/otdelenie-zhurnalistiki/kafedra-tatarskoj-zhurnalistiki/k1257nd1241lek) dates the first issue to 6 October 2011. The stylized **DARELFӨNYN** on the front page of 30 September 2016, issue 5 (150), changes to **DARELFONUN** on [21 October 2016, issue 6 (151)](https://darelfonyn.kpfu.ru/content/uploads/2016/11/tat-gaz.6-21-10.pdf#page=1). Both carry **Университет**. Treat these as successive masthead forms within one numbered run. Check the original glyphs before treating a mixed-script transcription as a change.
+
+For this collection, retain **Darelfönün** as the parent. Use **DARELFӨNYN Университет** for the earlier masthead and **DARELFONUN Университет** for the later one. Keep any independently meaningful issue details. Use **Казан федераль университеты. Абитуриентлар өчен махсус чыгарылыш** for the distinct applicant masthead confirmed on the front pages of 28 April 2012, 1 April 2013 and 20 June 2014. A student theme alone does not establish that title. Within each year use the annual number for navigation and preserve the cumulative number separately. The front pages of 8 and 15 November 2012 repeat cumulative 45 for issues 31 and 32. Those of 6 and 20 June 2013 repeat cumulative 70 for issues 19 and 20. Both pairs are distinct. Confirmed 2026-12-22.
+
+The front pages of **28 April 2012** and **3 May 2012** both give 14 (27). The first is a special issue for applicants headed **Казан федераль университеты**, the second a regular issue. Keep both identifiable by date and designation. Do not equate them on numbering alone.
+
 ## Шәһри Казан · Язмыш
 
 The [publisher’s announcement on 2 July 2021](https://shahrikazan.ru/news/yazmalar/shri-kazan-yazmysh-tormysh-turynda-r-yaa-gazeta) introduces **Шәһри Казан. Язмыш** as a new format of the Friday issue of **Шәһри Казан**. When the masthead and numbering support that relationship, link the branded issue to the parent and the subseries. Count one issue in the parent. Weekday alone cannot identify the subseries.

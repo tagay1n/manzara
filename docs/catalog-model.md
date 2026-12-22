@@ -47,6 +47,10 @@ A document inherits every direct membership of its publication through `catalog_
 
 Order members by `sort_order, publication_id`. The optional textual `position` preserves printed numbering, ranges or other labels, including gaps. Its required companion `position_status` distinguishes confirmed numbering from reported and provisional labels. Leave both null for unplaced material. Never infer a printed number from the sort order. A section can distinguish a supplement, historical run, year or course level. A role can distinguish a fragment, draft, teacher guide or other component from a complete unit. Several publications can represent the same position. Membership alone establishes neither completeness nor duplication.
 
+For `role = 'issue'`, keep the issue number in `position` and the publication year in `catalog_publications.date_published`. Since revision `20261222_0081`, the membership can also carry a `cumulative_number` (digits or a range), `issue_date` and inclusive `issue_date_end`. Use ISO text `YYYY-MM` or `YYYY-MM-DD` at the precision given by the source. An end requires a strictly earlier start of the same precision. Leave missing details null. A section may describe a run spanning several years. Never derive dates or numbers from section or order.
+
+Read those fields alongside the publication name for issue identification. Preserve the historical masthead and distinctive theme in the name. If a number needs correction, keep the printed reading and supporting sources in the review evidence. Bump the collection revision when membership details change.
+
 The per-file review ledger records investigation progress independently. Keep missing entries and detailed source evidence in the review artifacts. Revision `20261221_0079` requires a reviewed mapping of integer legacy IDs to kinds via Alembic `Config.attributes["collection_kinds"]` on populated legacy catalogs. Upgrade and apply the reviewed membership manifest in one transaction. Empty catalogs need no mapping. The old single membership column cannot represent the new data on downgrade.
 
 ## Relations and constraints

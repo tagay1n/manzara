@@ -97,7 +97,7 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 | `catalog_category_suggestions` / `publication_id` | Private hint with evidence md5, nullable classification_id (null means unsure), reason, method and suggested_at. A suggestion never counts as a review. |
 | `catalog_locations` / `location_id` | File location and integrity checkpoint: `md5`, `provider`, `purpose`, `locator`, `source_path`, `resource_id`, `public_url`, `public_key`, `size`, `etag`, `verified_at`, revision/timestamp. Unique `(md5, provider, purpose)`; size is bytes and can be unknown. File bytes are outside PostgreSQL. |
 | `catalog_collections` / `collection_id` | `title`, `notes`, independent `include_in_library` boolean, derived `normalized_title`, checked `kind`, source and creation timestamps, revision/timestamp. |
-| `catalog_collection_members` / (`collection_id`, `publication_id`) | One row per direct membership. Positive `sort_order`, optional `section`, `role`, `position` and `position_status`. Both foreign keys cascade on deletion. See [collection ordering](catalog-model.md#collection-membership). |
+| `catalog_collection_members` / (`collection_id`, `publication_id`) | One row per direct membership. Positive `sort_order`, optional `section`, `role`, `position` and `position_status`. Only issues may carry `cumulative_number`, `issue_date` and `issue_date_end`. Both foreign keys cascade on deletion. See [ordering and issue details](catalog-model.md#collection-membership). |
 | `catalog_classification_nodes` / `node_id` | Taxonomy tree: `parent_id`, `ddc`, `label_en`, `label_tt`, revision/timestamp. Triggers prevent cycles and enforce DDC consistency. |
 | `catalog_classifications` / `classification_id` | Stable classification identity attached to a unique `node_id`; `status`, `created_by`, `created_at`, revision/timestamp. Publications reference this ID rather than a label/path. |
 | `catalog_entities` / `entity_id` | Identity: `kind`, `display_name`, `approval`, `status`, nullable `merged_into_id`, derived `normalized_name`, `identity_key`, `notes`. Structured person fields: `surname_full`, `surname_initials`, `name_full`, `name_initials`, `father_name_full`, `father_name_initials`, `title`, `sex`. Also source timestamps, revision/timestamp. |
@@ -218,6 +218,7 @@ SELECT p.publication_id, p.name, p.date_published,
        p.revision AS publication_revision,
        c.collection_id, c.title AS collection_title, c.kind, c.include_in_library,
        m.section, m.role, m.position, m.position_status, m.sort_order,
+       m.cumulative_number, m.issue_date, m.issue_date_end,
        d.md5, d.mime_type, d.complete, d.restricted, d.selected, d.inclusion,
        d.revision AS document_revision
 FROM catalog_publications p

@@ -108,4 +108,8 @@ Record documented abridgments and mark their reduced extent without creating an 
 
 **Content coverage** asks which material can be read. An alternate edition may supply equivalent text while the requested edition remains missing. Record substantive revisions separately. A title match cannot establish content equivalence.
 
+A held issue with missing pages occupies its numbered position. Count it once as held and report its content as partial. Even when every issue is represented, report unchecked page coverage as unknown. Preserve the existing copy and leave inclusion, selection and the catalog file-completeness flag unchanged. Record the [missing pages in the shared list](progress.md#keep-supporting-artifacts-small).
+
+Check printed pagination against PDF pages, spreads, inserts and other eligible copies. Distinguish an inferred span from a directly verified omission. A shorter file alone is insufficient. When a new copy matches an open gap, verify that it supplies the missing material before narrowing or closing the search. Keep the original file’s coverage accurate even if another file fills the gap.
+
 Declare the checked range and whether its endpoints or expected totals are known. Check aliases, combined labels, numbering resets, skipped numbers, misdated holdings and alternate copies before opening a gap. Separate confirmed published items from inferred numbering gaps and planned volumes. Give evidence and search terms. Never assume every number appeared, extrapolate beyond verified scope or create missing catalog rows.
