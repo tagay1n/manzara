@@ -4,7 +4,7 @@
 
 Read the [catalog model](../../../../docs/catalog-model.md), [file inclusion contract](../../../../docs/database-reference.md#primary-tables-and-fields) and [runtime configuration](../../../../docs/operations.md#runtime-configuration). Use the selected private YAML and configured schema. Check the deployed relations before querying. Use a short read-only repeatable-read transaction for the inventory. End it before inspecting documents or researching sources.
 
-Start from [eligible MD5s](eligibility.md) only. A missing usable title does not disqualify an otherwise eligible file. Keep the publication ID for shared bibliography. Distinguish the catalog completeness flag from page gaps discovered during inspection. Selection for public export, publication type and a collection's publication switch do not determine file eligibility. Stop and report unavailable configuration or unverified eligibility.
+Start public discovery from [eligible MD5s](eligibility.md) only. Use the separate [private duplicate scope](duplicates.md) for ISBN reviews and direct copy matches. A missing usable title does not disqualify an otherwise eligible file. Keep the publication ID for shared bibliography. Distinguish the catalog completeness flag from page gaps discovered during inspection. Selection for public export, publication type and a collection's publication switch do not determine file eligibility. Stop and report unavailable configuration or unverified eligibility.
 
 ## Build and adjudicate candidates
 

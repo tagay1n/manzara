@@ -10,8 +10,8 @@ from typing import Any
 
 from sqlalchemy import text
 
-from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
-from app.catalog.contracts import integer
+from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL, active_document_cleanup_sql
+from app.catalog.contracts import boolean, document_md5, integer
 from app.catalog.isbn import equivalent_isbn_values
 from app.document_cleanup_paths import cleanup_source_path
 from app.document_operation_lock import lock_document_transaction
@@ -246,14 +246,10 @@ class DocumentCleanupRepository:
             return [dict(row) for row in connection.execute(text(f"""
                 SELECT d.md5, d.publication_id, d.revision AS document_revision,
                        p.revision AS publication_revision, y.revision AS source_revision,
-                       d.mime_type, d.complete AS "full", d.restricted AS sharing_restricted,
+                       d.mime_type, d.complete AS "full",
                        y.source_path AS ya_path, y.resource_id AS ya_resource_id,
-                       p.name AS title, p.page_count,
                        ARRAY(SELECT language FROM catalog_publication_languages l
-                             WHERE l.publication_id=p.publication_id ORDER BY position) AS language,
-                       ARRAY(SELECT value FROM catalog_identifiers i
-                             WHERE i.publication_id=p.publication_id AND kind='isbn'
-                             ORDER BY position) AS isbn
+                             WHERE l.publication_id=p.publication_id ORDER BY position) AS language
                 FROM catalog_documents d
                 JOIN catalog_publications p USING (publication_id)
                 LEFT JOIN catalog_locations y
@@ -261,6 +257,40 @@ class DocumentCleanupRepository:
                 {where}
                 ORDER BY d.md5
             """), parameters).mappings()]
+
+    @contextmanager
+    def isbn_inventory(self, *, apply: bool):
+        """Serialize inventory writes with decisions and keep previews read-only."""
+        if boolean(apply, "apply"):
+            with self.write_transaction() as conn:
+                _lock_isbn_reviews(conn)
+                yield conn
+        else:
+            with self.engine.begin() as conn:
+                conn.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
+                yield conn
+
+    def list_isbn_documents(self, conn: Any) -> list[dict[str, Any]]:
+        """Read a single consistent inventory, including restricted peers for private review."""
+        return [dict(row) for row in conn.execute(text(f"""
+            SELECT d.md5, d.publication_id, d.revision AS document_revision,
+                   p.revision AS publication_revision, y.revision AS source_revision,
+                   d.mime_type, d.complete AS "full", coalesce(p.name, '') AS title, p.page_count,
+                   y.source_path, y.resource_id AS source_resource_id, identifiers.isbn,
+                   ARRAY(SELECT language FROM catalog_publication_languages l
+                         WHERE l.publication_id=p.publication_id ORDER BY position) AS language
+            FROM catalog_documents d
+            JOIN catalog_publications p USING (publication_id)
+            JOIN (
+                SELECT publication_id, array_agg(value ORDER BY position) AS isbn
+                FROM catalog_identifiers WHERE kind='isbn' GROUP BY publication_id
+            ) identifiers USING (publication_id)
+            LEFT JOIN catalog_locations y
+              ON y.md5=d.md5 AND y.provider='yandex' AND y.purpose='source'
+            WHERE d.complete IS TRUE AND d.restricted IS NOT NULL AND p.merged_into_id IS NULL
+              AND NOT {active_document_cleanup_sql()}
+            ORDER BY d.md5
+        """)).mappings()]
 
     def enqueue_cleanup(self, payload: Mapping[str, Any], *, conn: Any = None) -> tuple[int, bool]:
         cleanup_source_path({**payload, "evidence_json": payload.get("evidence") or {}})
@@ -346,6 +376,18 @@ class DocumentCleanupRepository:
                 ).scalar_one()
             )
 
+    def decided_isbn_groups(self, conn: Any) -> dict[tuple[str, ...], set[str]]:
+        """Match past decisions by exact file set and any equivalent identifier."""
+        decided: dict[tuple[str, ...], set[str]] = {}
+        for row in conn.execute(text("""
+            SELECT isbn, evidence_json,
+                   ARRAY(SELECT item->>'md5' FROM jsonb_array_elements(candidates_json) item
+                         ORDER BY item->>'md5') AS md5s
+            FROM library_isbn_duplicate_reviews WHERE status='decided'
+        """)).mappings():
+            decided.setdefault(tuple(row["md5s"]), set()).update(_review_identity_isbns(row))
+        return decided
+
     def upsert_isbn_review(
         self,
         *,
@@ -370,14 +412,7 @@ class DocumentCleanupRepository:
             "candidates_json": canonical,
             "evidence_json": json.dumps(evidence, ensure_ascii=False, sort_keys=True),
         }
-        matched_isbns = evidence.get("matched_isbns")
-        identity_isbns: set[str] = set()
-        for identifier in [
-            isbn,
-            *(matched_isbns if isinstance(matched_isbns, list) else []),
-        ]:
-            aliases = equivalent_isbn_values(identifier)
-            identity_isbns.update(aliases or [str(identifier)])
+        identity_isbns = _review_identity_isbns({"isbn": isbn, "evidence_json": evidence})
         possible_reviews = conn.execute(
             text(
                 """
@@ -435,6 +470,9 @@ class DocumentCleanupRepository:
                             status = 'pending',
                             updated_at = CURRENT_TIMESTAMP
                         WHERE review_id = :review_id
+                          AND (status <> 'pending'
+                               OR candidates_json IS DISTINCT FROM CAST(:candidates_json AS JSONB)
+                               OR evidence_json IS DISTINCT FROM CAST(:evidence_json AS JSONB))
                         """
                     ),
                     {**values, "review_id": selected_id},
@@ -544,11 +582,22 @@ class DocumentCleanupRepository:
             """), {"md5s": candidate_md5s}).all())
             return _enrich_review_page_counts(reviews, page_counts)
 
+    def keep_all_review(self, review_id: int, *, expected_snapshot: str) -> dict[str, Any]:
+        """Resolve the locked candidate set without entering the cleanup planner."""
+        decision = self._record_review_decision(review_id, keep=None, expected_snapshot=expected_snapshot)
+        return {**decision, "queued": 0}
+
     def decide_review(self, review_id: int, *, keep_md5s: Iterable[str], expected_snapshot: str, conn: Any = None) -> dict[str, Any]:
-        integer(review_id, "review_id")
         keep = tuple(sorted({str(value).strip().lower() for value in keep_md5s if value}))
         if not keep:
             raise ValueError("At least one document must be kept")
+        return self._record_review_decision(review_id, keep=keep, expected_snapshot=expected_snapshot, conn=conn)
+
+    def _record_review_decision(
+        self, review_id: int, *, keep: tuple[str, ...] | None, expected_snapshot: str, conn: Any = None
+    ) -> dict[str, Any]:
+        integer(review_id, "review_id")
+        keep_all = keep is None
         with self.write_transaction(conn=conn) as conn:
             _lock_isbn_reviews(conn)
             review = conn.execute(
@@ -566,8 +615,12 @@ class DocumentCleanupRepository:
             candidates = list(review["candidates_json"] or [])
             if expected_snapshot != review_snapshot(candidates):
                 raise ValueError("ISBN review changed; inspect cleanup reviews again")
-            by_md5 = {str(item.get("md5") or "").lower(): dict(item) for item in candidates}
-            if not set(keep).issubset(by_md5):
+            by_md5 = {document_md5(item.get("md5")): dict(item) for item in candidates}
+            if len(by_md5) < 2 or len(by_md5) != len(candidates):
+                raise ValueError("Invalid ISBN candidate set; refresh ISBN discovery")
+            if keep is None:
+                keep = tuple(sorted(by_md5))
+            elif not set(keep).issubset(by_md5):
                 raise ValueError("keep_md5s contains a document outside this review")
             status = str(review["status"])
             existing_keep = tuple(
@@ -583,7 +636,7 @@ class DocumentCleanupRepository:
                 raise ValueError("ISBN review is no longer pending")
             if status == "pending":
                 candidate_md5s = set(by_md5)
-                # Lock the reviewed file/publication/source facts until plans commit.
+                # Lock the reviewed file/publication/source facts through the decision.
                 conn.execute(text("SELECT md5 FROM catalog_documents WHERE md5=ANY(:md5s) FOR UPDATE"),
                              {"md5s": sorted(candidate_md5s)})
                 conn.execute(text("""SELECT publication_id FROM catalog_publications
@@ -592,14 +645,27 @@ class DocumentCleanupRepository:
                              {"md5s": sorted(candidate_md5s)})
                 conn.execute(text("SELECT location_id FROM catalog_locations WHERE md5=ANY(:md5s) FOR UPDATE"),
                              {"md5s": sorted(candidate_md5s)})
+                if keep_all and conn.execute(
+                    text(f"""
+                        SELECT 1 FROM catalog_documents d
+                        WHERE d.md5=ANY(:md5s) AND {active_document_cleanup_sql()}
+                        LIMIT 1
+                    """),
+                    {"md5s": sorted(candidate_md5s)},
+                ).first():
+                    raise ValueError("ISBN candidate has active cleanup; recheck the review after cleanup")
                 current = {item["md5"]: item for item in self.list_documents_for_planning(conn=conn, md5s=candidate_md5s)}
                 for md5, candidate in by_md5.items():
                     document = current.get(md5)
-                    if document is None or any(candidate.get(key) != document.get(key) for key in
-                        ("publication_id", "document_revision", "publication_revision", "source_revision")):
-                        raise ValueError("ISBN candidates changed; rerun cleanup preparation before reviewing")
+                    if keep_all and (candidate.get("full") is not True or not document or document["full"] is not True):
+                        raise ValueError("Keep-all requires complete files; refresh ISBN discovery")
+                    if document is None or any(
+                        key not in candidate or candidate[key] != document[key]
+                        for key in ("publication_id", "document_revision", "publication_revision", "source_revision")
+                    ):
+                        raise ValueError("ISBN candidates changed; refresh ISBN discovery before reviewing")
                     if (candidate.get("source_path") or "") != (document["ya_path"] or ""):
-                        raise ValueError("ISBN source changed; rerun cleanup preparation")
+                        raise ValueError("ISBN source changed; refresh ISBN discovery")
                 remove = candidate_md5s - set(keep)
                 decided_reviews = conn.execute(
                     text(

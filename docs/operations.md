@@ -42,7 +42,7 @@ Tasks use redacted stdout, never log files/events. JSON artifacts at `workspaces
 
 ## Scheduled sync and cleanup
 
-[daily-sync-cleanup.yml](../.github/workflows/daily-sync-cleanup.yml) runs at 09:37 UTC / 12:37 Moscow or manual dispatch. `python scripts/run_daily_maintenance.py` prepares cleanup, then executes persisted cleanup and Yandex Sync, sequentially without candidate limits. Preparation failure/stop/deferral prevents Sync. ISBN groups need explicit [review decisions](document-cleanup.md); newly discovered documents join the next preparation cohort.
+[daily-sync-cleanup.yml](../.github/workflows/daily-sync-cleanup.yml) runs at 09:37 UTC / 12:37 Moscow or manual dispatch. `python scripts/run_daily_maintenance.py` plans cleanup for non-document formats and known non-Tatar publications, then executes persisted cleanup and Yandex Sync sequentially without candidate limits. Preparation failure, stop or deferral prevents Sync. The [collections skill](../.agents/skills/collections/references/duplicates.md) owns ISBN discovery and decisions. Sync still checks the authorization of already queued cleanup and reconciles missing files after deletion.
 
 The shared batch runtime owns local session locking/recovery, read-only preflight, signals, status snapshots, and artifacts. SIGINT/SIGTERM or `maintenance.daily_budget_seconds` request safe stop; failed/stopped/deferred/unfinalized work returns nonzero. The six-hour Actions limit can interrupt finalization. Durable cleanup phases resume; uncommitted discovery buffers rebuild. No automatic migrations run.
 

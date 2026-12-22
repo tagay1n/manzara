@@ -18,7 +18,7 @@ Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/pro
 
 5. **Include a work with its own valid ISBN.** Check the checksum and attribution to this edition. Assess both extracted and upstream identifiers, including explicitly labeled bibliographic citations. A cited textbook's ISBN cannot qualify a lesson plan. Distinguish an absent identifier from one belonging elsewhere or one whose attribution is uncertain.
 
-6. **Include other complete periodical issues.** Newspapers, journals, magazines, school and workplace editions and recurring editorial bulletins qualify. A title, number, date or description can establish an issue without page inspection. Cite the identifying title or description. A host credit, broad type, detached listing, single article or isolated cover is insufficient. Evaluate any independent work in a partial scan on its own merits.
+6. **Include other complete periodical issues.** Newspapers, journals, magazines, school and workplace editions and recurring editorial bulletins qualify. A title, number, date or description can establish an issue without page inspection. Cite the identifying title or description. A host credit, broad type, detached listing, single article or isolated cover is insufficient. Evaluate an independent work on its own merits only within an [eligible file](eligibility.md).
 
 7. **Include works issued by a professional publishing organization.** Establish responsibility for issuing this edition from the organizational publisher credit or upstream imprint. An organization label, printer, repository, school, affiliation or official body alone does not establish that role.
 

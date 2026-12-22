@@ -9,7 +9,7 @@ Use these cases to interpret evidence. Check the current inventory for actual ho
 
 ## Eligibility decisions
 
-- Two included formats share a publication. Only the PDF has a completed library judgment. Review the PDF alone and defer comparison with the EPUB.
+- Two included formats share a publication. Only the PDF has a completed library judgment. Count only the PDF for public discovery. A private ISBN comparison can establish that both formats should be kept.
 - An indexed file has normalized credits. Keep its membership and copy decisions. If inclusion is withdrawn, suspend active coverage and reuse decisions when eligible again.
 - A saved target enters active cleanup before commit. Roll back the affected batch, remove the file from active evidence and reconsider dependent decisions.
 
@@ -17,7 +17,8 @@ Use these cases to interpret evidence. Check the current inventory for actual ho
 
 - **Сөембикә** — One PDF used two-page spreads and another used individual pages. All 68 printed positions aligned. Count one issue. Compare margins, color, readability and any detail lost at the gutter before recommending which PDF to keep.
 - For **Фатих Кәрим**, consult the [imprint comparison](../knowledge/disambiguation.md) before accepting an ISBN match.
-- **Hypothetical edition** — A sharp image-only PDF, a blurrier searchable PDF and an EPUB represent the same edition. Recommend the sharp PDF and the EPUB when both PDFs preserve the same printed material. If only the blurrier copy contains a foldout, retain both PDFs.
+- **Hypothetical edition** — A sharp image-only PDF, a blurrier searchable PDF and an EPUB represent the same edition. With equal sharing status, recommend the sharp PDF and the EPUB when both PDFs preserve the same printed material. If only the blurrier copy contains a foldout, retain both PDFs.
+- **Different sharing status** — Two complete scans match by content without an ISBN. Only the sharper scan is restricted. Prefer the readable unrestricted scan and bring any meaningful loss of detail to the owner. Preserve both until resolved.
 
 ## Hypothetical new arrival
 

@@ -44,7 +44,6 @@ def execute(context: RunContext) -> dict[str, Any]:
             on_progress=lambda current, total, counters: context.progress({
                 "phase": "planning", "current": current, "total": total, **counters,
                 "percent": round(current / total * 100, 2) if total else 100,
-                "reviews_created": counters.get("isbn_reviews_created", 0),
             }),
         )
         outcome = resolve_task_outcome(failed=bool(summary['plans_deferred']), stopped=summary['stopped'])

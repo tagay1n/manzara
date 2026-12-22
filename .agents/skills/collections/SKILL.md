@@ -1,6 +1,6 @@
 ---
 name: collections
-description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, editions, duplicate detection, latest library editions and preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections.
+description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, editions, duplicate detection, ISBN conflicts and cleanup reviews, preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections.
 ---
 
 # Collections
@@ -11,11 +11,13 @@ Maintain only collections that help readers navigate, including documented incom
 
 ## Choose the task
 
-Read [progress](references/progress.md) first. **Only investigate included files with `sharing_restricted = false`, extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5.** Apply [file eligibility](references/eligibility.md) to targets and supporting files in every mode and immediately before saving. Use the owner's requested mode. For “continue”, resume the open review. For “new only”, limit investigation to newly eligible files and directly affected matches. For a status request, report saved coverage without starting a review.
+Read [progress](references/progress.md) first. **Require `complete = true` on every MD5, including supporting files, private duplicate comparisons and ISBN candidates.** For public collection work also require inclusion, `sharing_restricted = false`, extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5. Apply [file eligibility](references/eligibility.md) before use and immediately before saving. For “continue”, resume the open review. For a status request, report saved coverage without starting a review.
+
+Use [private duplicate review](references/duplicates.md) for all duplicate candidates, including restricted or excluded peers. This skill owns ISBN discovery and resolution. Discover conflicts directly from the catalog during full, incremental or dedicated ISBN investigations. For “new only”, limit editorial review to arrivals, new conflicts and directly affected matches. A shared ISBN alone proves neither duplication nor collection membership. During authorized investigations close proven keep-all ISBN cases with `cleanup keep-all`. Bring proposed removals, material quality losses and unresolved cases to the owner in groups.
 
 For investigations, check the [knowledge index](knowledge/index.md) and consult matching entries before repeating historical research. Use them to interpret the item, then follow [methodology](references/methodology.md). Screen each target for [duplicate copies](references/copies.md), including standalone works. Recommend only the latest available edition of each book for the library and the best copy per format within it. Keep older editions separate from duplicate findings. Preserve useful alternatives and require separate authorization for cleanup. Consult [relationship rules](references/relationships.md) when assigning positions or assessing gaps, [evidence](references/evidence.md) when weighing sources, and [examples](references/examples.md) for ambiguous cases.
 
-Start with metadata and prior findings. Only [inspect originals through the cache](../../../docs/document-normalization.md#review-one-document) for unresolved questions, including copy equivalence and scan quality. [Choose scans by completeness and visual quality](references/copies.md#recommend-retention). OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
+Start with metadata and prior findings. Only [inspect originals through the cache](../../../docs/document-normalization.md#review-one-document) for unresolved questions, including copy equivalence and scan quality. For [every duplicate decision](references/copies.md#recommend-retention), preserve useful content first, then prefer an unrestricted copy over a restricted one, then compare visual quality. OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
 
 Check [member titles](references/titles.md) when reviewing new arrivals or a requested title scope. Apply high-confidence corrections within the owner's authorization. Group exceptions for discussion.
 
@@ -24,7 +26,7 @@ Use the [current catalog](references/progress.md#check-catalog-membership) for a
 ## Keep these boundaries
 
 - Follow the repository [instructions](../../../AGENTS.md) and [ownership map](../../../docs/architecture.md). Read the catalog in read-only transactions. Keep status reports and explicitly read-only investigations free of database writes. Never run upstream tasks or alter eligibility or editorial judgments to qualify a file.
-- Save authorized review checkpoints only in `catalog_collection_reviews`. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.
+- Save public review checkpoints only in `catalog_collection_reviews`. Use the guarded [ISBN commands](../../../docs/document-cleanup.md#review-commands) to refresh `library_isbn_duplicate_reviews` and save verified keep-all decisions. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.
 - This review allows singletons and multiple memberships. Recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
 - Preserve the original Tatar titles and scripts. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
 

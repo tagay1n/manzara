@@ -38,11 +38,20 @@ def main(arguments: list[str] | None = None) -> None:
     archive.add_argument("--keep", type=_md5, required=True)
     archive.add_argument("--retire", type=_md5, nargs="+", required=True, metavar="MD5")
     archive.add_argument("--apply", action="store_true", help="Archive originals and queue cleanup by Sync")
+    discover = cleanup_commands.add_parser(
+        "discover-isbn", allow_abbrev=False, help="Find complete files sharing an ISBN for collections review"
+    )
+    discover.add_argument("--apply", action="store_true", help="Refresh ISBN reviews without queuing cleanup")
     reviews = cleanup_commands.add_parser("reviews", help="Print reviewed candidates as JSON")
     reviews.add_argument("--status", choices=("pending", "decided", "superseded"), default="pending")
     reviews.add_argument("--limit", type=_positive)
     queue = cleanup_commands.add_parser("queue", help="Print persisted cleanup plans as JSON")
     queue.add_argument("--limit", type=_positive)
+    keep_all = cleanup_commands.add_parser(
+        "keep-all", allow_abbrev=False, help="Resolve an ISBN review without queuing cleanup"
+    )
+    keep_all.add_argument("review_id", type=_positive)
+    keep_all.add_argument("--snapshot", required=True, help="review_snapshot from cleanup reviews")
     decide = cleanup_commands.add_parser("decide", help="Keep explicit MD5s and queue the other reviewed files")
     decide.add_argument("review_id", type=_positive)
     decide.add_argument("--snapshot", required=True, help="review_snapshot from cleanup reviews")

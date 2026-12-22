@@ -17,4 +17,4 @@ Preserve original Tatar Cyrillic, Arabic and Latin spellings. Generate additiona
 
 Use **confirmed** for direct or converging evidence that distinguishes alternatives, **plausible** for a supported lead needing confirmation and **unresolved** for insufficient or contradictory evidence. Keep unconfirmed links out of confirmed totals. Record the observation, interpretation, competing explanation if material and a useful next check.
 
-For a proposed correction, preserve the publication ID, affected MD5, field, current value, proposed value, confidence and source locator. Avoid silently treating a recommendation as an applied edit.
+Follow the [metadata discrepancy checklist](../../../../docs/document-normalization.md#metadata-discrepancies-for-owner-review). For a proposed correction, preserve the publication ID, affected MD5, field, current value, proposed value, confidence and source locator. On a matching case check earlier proposals in `corrections.jsonl` under the collections artifact root against the current catalog and any later verified edits. Carry open findings forward for discussion. Never count the historical proposal list as an outstanding backlog.

@@ -4,22 +4,33 @@
 
 - Plan removal of non-document formats and publications with known languages that exclude Tatar. Keep unknown languages and multilingual works containing Tatar.
 - Include files without Yandex paths. Refresh reviewed facts for matching unexecuted automatic plans while preserving their targets.
-- Require explicit decisions for duplicate ISBNs, even with a recommended complete PDF. A complete scan supersedes obsolete pending groups and can reopen returning groups with fresh facts.
 - Defer busy plans into `plans_deferred` and continue independent work. Incomplete preparation blocks Sync.
 
 ## Review commands
 
-Close the interactive CLI before these noninteractive JSON commands; they use its session lock:
+The [collections skill](../.agents/skills/collections/references/duplicates.md) discovers and reviews ISBN conflicts on demand, independently of scheduled planning. Close the interactive CLI before these JSON commands because they share its session lock.
 
 ```bash
+python -m app cleanup discover-isbn
+python -m app cleanup discover-isbn --apply
 python -m app cleanup reviews
 python -m app cleanup reviews --status decided --limit 100
+python -m app cleanup keep-all REVIEW_ID --snapshot REVIEW_SNAPSHOT
 python -m app cleanup decide REVIEW_ID --snapshot REVIEW_SNAPSHOT --keep MD5 [MD5 ...]
 python -m app cleanup undo REVIEW_ID
 python -m app cleanup queue --limit 100
 ```
 
-Use listed `review_snapshot` and full retained MD5s. Decisions recheck publication/file/source revisions; changed/old incomplete snapshots need preparation and fresh review. Mutation transactions explicitly request read-write even under read-only database defaults; inspection inherits defaults. Decision/plans commit together; identical decisions add nothing, conflicts fail. Undo requires exclusive plans still reversible; execution-phase failures cannot be undone as unstarted work. Decided reviews remain audit history.
+`discover-isbn` previews undecided groups from the current catalog. It considers complete documents outside active cleanup, including private peers. It skips merged publications, unknown sharing status, non-document formats and known non-Tatar works. Equivalent ISBN-10 and ISBN-13 identifiers match. Only identical candidate sets consolidate.
+
+`discover-isbn --apply` refreshes the review inventory in one transaction. It creates new groups, reuses unchanged pending reviews, supersedes obsolete pending groups and preserves decided history. A returning superseded group can become pending again. Neither command selects a keeper or queues cleanup.
+
+Use the listed `review_snapshot`. Both decisions lock the review, verify the snapshot and check publication, file and source revisions before saving. For changed or incomplete snapshots refresh ISBN discovery and recheck evidence. Identical decisions add nothing. Conflicts with earlier decisions fail.
+
+- Use `keep-all` when every candidate should be preserved. It derives the full set from the locked review, rejects pending groups with incomplete files or active document cleanup and records the decision with `queued: 0`. It cannot enqueue removal.
+- Use `decide` only with explicit cleanup approval. Supply every retained MD5 in full. **Every omitted candidate is queued for permanent cleanup by Sync** in the decision transaction.
+
+Mutation transactions explicitly request read-write even under read-only database defaults. Inspection inherits defaults. Undo requires exclusive plans still reversible. Execution-phase failures cannot be undone as unstarted work. Decided reviews remain audit history.
 
 ## Archive approved replacements
 

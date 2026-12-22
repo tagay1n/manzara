@@ -4,7 +4,7 @@ import json
 import re
 
 from app.repositories.document_cleanup import DocumentCleanupRepository
-from app.modules.library.document_cleanup_service import apply_isbn_review_decision
+from app.modules.library.isbn_reviews import apply_isbn_review_decision, discover_isbn_reviews
 from app.modules.library.runtime.run_prepare_document_cleanup import cleanup_paths
 from app.settings import load_settings
 from app.task_runtime.session import SessionLock
@@ -18,10 +18,14 @@ def execute(arguments) -> None:
     try:
         repository = DocumentCleanupRepository(settings.database_url, schema=settings.database_schema)
         command = arguments.cleanup_command
-        if command == "reviews":
+        if command == "discover-isbn":
+            result = discover_isbn_reviews(repository, apply=arguments.apply)
+        elif command == "reviews":
             result = repository.list_reviews(status=arguments.status, limit=arguments.limit)
         elif command == "queue":
             result = repository.list_queue(limit=arguments.limit)
+        elif command == "keep-all":
+            result = repository.keep_all_review(arguments.review_id, expected_snapshot=arguments.snapshot)
         elif command == "decide":
             keep = [value.strip().lower() for value in arguments.keep]
             if any(not re.fullmatch(r"[0-9a-f]{32}", value) for value in keep):

@@ -4,11 +4,12 @@ Use PostgreSQL for review progress. Keep supporting research artifacts beneath `
 
 ## Choose a mode
 
-[File eligibility](eligibility.md) governs every mode. A dated historical report may use saved totals without opening cases. Recheck eligibility before reporting current coverage or discussing specific files.
+[File eligibility](eligibility.md) governs public collection work in every mode. Run [private duplicate review](duplicates.md) alongside full and incremental discovery, with its own frozen ISBN scope and separate counts. Keep those findings outside the public ledger. A dated historical report may use saved totals without opening cases. Recheck eligibility before reporting current coverage or discussing specific files.
 
 | Request | Action |
 | --- | --- |
 | Initial investigation | Freeze the eligible MD5 inventory and its publication mapping. Seed from earlier findings. Queue all uncovered files and prior collections. |
+| ISBN review only | Run [ISBN discovery](duplicates.md#discover-isbn-groups), freeze eligible groups and inspect complete direct matches privately. Leave public discovery progress unchanged. |
 | Resume | Continue the latest unfinished scope from its last complete batch. Skip already reviewed evidence. Keep later arrivals outside that scope. |
 | New arrivals only | Compare current eligible identities with the last saved inventory. Queue only unreviewed newly eligible MD5s, including files that became eligible through a fresh library judgment or regained eligibility. Compare with the index and one another. Keep older unrelated backlog separate. |
 | Reassessment | Limit work to requested cases, specific new evidence challenging a decision or explicitly selected uncertain decisions. Record what changed. |
