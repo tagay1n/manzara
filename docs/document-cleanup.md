@@ -16,6 +16,7 @@ python -m app cleanup discover-isbn --apply
 python -m app cleanup reviews
 python -m app cleanup reviews --status decided --limit 100
 python -m app cleanup keep-all REVIEW_ID --snapshot REVIEW_SNAPSHOT
+python -m app cleanup confirm-exclusion REVIEW_ID --snapshot REVIEW_SNAPSHOT --keep MD5 [--prior-review ID]
 python -m app cleanup decide REVIEW_ID --snapshot REVIEW_SNAPSHOT --keep MD5 [MD5 ...]
 python -m app cleanup undo REVIEW_ID
 python -m app cleanup queue --limit 100
@@ -25,9 +26,10 @@ python -m app cleanup queue --limit 100
 
 `discover-isbn --apply` refreshes the review inventory in one transaction. It creates new groups, reuses unchanged pending reviews, supersedes obsolete pending groups and preserves decided history. A returning superseded group can become pending again. Neither command selects a keeper or queues cleanup.
 
-Use the listed `review_snapshot`. Both decisions lock the review, verify the snapshot and check publication, file and source revisions before saving. For changed or incomplete snapshots refresh ISBN discovery and recheck evidence. Identical decisions add nothing. Conflicts with earlier decisions fail.
+Use the listed `review_snapshot`. Decisions lock the review, verify the snapshot and check publication, file and source revisions before saving. For changed or incomplete snapshots refresh ISBN discovery and recheck evidence. Read back the saved decision before retrying.
 
 - Use `keep-all` when every candidate should be preserved. It derives the full set from the locked review, rejects pending groups with incomplete files or active document cleanup and records the decision with `queued: 0`. It cannot enqueue removal.
+- Use `confirm-exclusion` only after owner approval of an existing keeper and excluded peer. It requires a pending pair of complete unrestricted files of the same MIME type, a reviewed included keeper and no active cleanup. It records the chosen MD5 without changing inclusion, storage or the cleanup queue. Conflicting decisions block confirmation. For an explicitly approved change of keeper, `--prior-review` can acknowledge a historical pair for the same ISBN that kept the now excluded file, provided its other file was removed by that completed ISBN cleanup. The earlier decision stays intact.
 - Use `decide` only with explicit cleanup approval. Supply every retained MD5 in full. **Every omitted candidate is queued for permanent cleanup by Sync** in the decision transaction.
 
 Mutation transactions explicitly request read-write even under read-only database defaults. Inspection inherits defaults. Undo requires exclusive plans still reversible. Execution-phase failures cannot be undone as unstarted work. Decided reviews remain audit history.
@@ -35,6 +37,8 @@ Mutation transactions explicitly request read-write even under read-only databas
 ## Archive approved replacements
 
 Use this after editorial approval, registration and review of the retained file, and exclusion of the originals. The command takes one retained MD5 and one or more original MD5s. It never selects a winner, constructs a PDF, or changes inclusion. Reconcile bibliography, credits and memberships before retirement. Deleting the last file removes its publication.
+
+For duplicates, finish [metadata reconciliation](../.agents/skills/collections/references/copies.md#reconcile-confirmed-duplicates-before-retirement) before applying the archive plan, including on resume. The archive command does not merge publications. Keep the retained file's own previews and extractions even when the duplicate has different artifacts. Sync removes the retired file's derivatives. Do not create a metadata backup or sidecar. Retain the original file and the operational identifiers needed to verify retirement.
 
 Run the read-only plan first. Replace the uppercase placeholders with full MD5s.
 
@@ -50,7 +54,7 @@ python -m app cleanup archive --reason reconstructed --keep KEEP --retire ORIGIN
 
 Use an owner-only bucket at `documents.primary_storage.bucket.archive` in the same S3 account and region. Allow archive reads, ACL inspection and copies into it. Disable automatic expiration. Keys are `<reason>/<retained-md5>/<original-md5>.<extension>`. Metadata stores `archive-reason`, `retained-md5` and `original-md5`. Later replacements leave earlier keys intact.
 
-Both sides must have verified unrestricted primary storage and entries in `downloaded_documents`. Originals need canonical Yandex identities. The keeper must be complete, selected, included and cataloged. Reconstructed PDFs need ready previews. Review the plan's `inherit` entries against the reconstructed file. Only missing upstream evidence and accessibility groups from a single matching publication and format can carry over. Existing values win. Other files' OCR, previews and reviews stay with their respective identities.
+Both sides must have verified unrestricted primary storage and entries in `downloaded_documents`. Where an original has a Yandex source, verify both its path and resource ID. If both are absent, Sync begins at storage cleanup after archive verification. An incomplete identity blocks retirement. The keeper must be complete, selected, included and cataloged. Reconstructed PDFs need ready previews. Review the plan's `inherit` entries against the reconstructed file. Only missing upstream evidence and accessibility groups from a single matching publication and format can carry over. Existing values win. Other files' OCR, previews and reviews stay with their respective identities.
 
 Deploy the updated Sync worker before queuing work. With separate approval for permanent cleanup, close the interactive CLI and repeat the command with `--apply`. It verifies retained bytes, stages any missing reconstructed PDF under `reconstructed/<retained-md5>.pdf` inside the synchronized Yandex root, and verifies each private archive copy by MD5. Other keepers need an existing Yandex source. A conflicting object or source stops the operation. Successful staging registers the source, carries reviewed fields and queues all originals together. A failure before commit may leave verified copies for reuse. Check `cleanup queue` before retrying.
 

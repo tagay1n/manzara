@@ -19,11 +19,15 @@ For investigations, check the [knowledge index](knowledge/index.md) and consult 
 
 Start with metadata and prior findings. Only [inspect originals through the cache](../../../docs/document-normalization.md#review-one-document) for unresolved questions, including copy equivalence and scan quality. For [every duplicate decision](references/copies.md#recommend-retention), preserve useful content first, then prefer an unrestricted copy over a restricted one, then compare visual quality. OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
 
+Before retiring approved ISBN or other duplicates, [reconcile the retained publication](references/copies.md#reconcile-confirmed-duplicates-before-retirement). Resolve conflicts against the retained copy. Keep its own file artifacts and never archive the discarded metadata. Metadata approval does not resume paused file cleanup.
+
 Check [member titles](references/titles.md) when reviewing new arrivals or a requested title scope. Apply high-confidence corrections within the owner's authorization. Group exceptions for discussion.
 
 Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. A request to review new files or save progress authorizes no change to the public catalog.
 
 ## Keep these boundaries
+
+**Never edit `catalog_documents.complete` in this skill.** Yandex Disk sync uses this flag to identify limited previews. A scan that passes the eligibility checks can still lack pages. Keep it in the library, record its [content coverage as partial](references/relationships.md#maintain-two-completeness-assessments) and add the missing span to the [search list](references/progress.md#keep-supporting-artifacts-small). A gap alone never changes inclusion or selection.
 
 - Follow the repository [instructions](../../../AGENTS.md) and [ownership map](../../../docs/architecture.md). Read the catalog in read-only transactions. Keep status reports and explicitly read-only investigations free of database writes. Never run upstream tasks or alter eligibility or editorial judgments to qualify a file.
 - Save public review checkpoints only in `catalog_collection_reviews`. Use the guarded [ISBN commands](../../../docs/document-cleanup.md#review-commands) to refresh `library_isbn_duplicate_reviews` and save verified keep-all decisions. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.

@@ -101,6 +101,32 @@ def _review_identity_isbns(review: Mapping[str, Any]) -> set[str]:
     return identities
 
 
+def _verify_inclusion_pair(conn: Any, keeper: str, excluded: str) -> None:
+    """Verify the two locked files still have the approved library roles."""
+    valid = conn.execute(text("""
+        SELECT 1 FROM catalog_documents k
+        JOIN catalog_documents x ON x.md5 = :excluded AND x.mime_type = k.mime_type
+        JOIN catalog_publications kp ON kp.publication_id = k.publication_id
+        JOIN catalog_publications xp ON xp.publication_id = x.publication_id
+        JOIN catalog_library_reviews r ON r.md5 = k.md5
+        WHERE k.md5 = :keeper AND k.inclusion = 'included' AND x.inclusion = 'excluded'
+          AND k.restricted IS FALSE AND x.restricted IS FALSE
+          AND kp.merged_into_id IS NULL AND xp.merged_into_id IS NULL
+          AND kp.metadata_present IS TRUE AND k.evaluation_method ~ '[^[:space:]]'
+    """), {"keeper": keeper, "excluded": excluded}).first()
+    if not valid:
+        raise ValueError("Current files do not match an unrestricted reviewed keeper and excluded peer")
+
+
+def _completed_isbn_removal(conn: Any, review_id: int, md5: str) -> bool:
+    return conn.execute(text("""
+        SELECT 1 FROM document_cleanup_queue q
+        WHERE q.scope='document' AND q.reason='duplicate_isbn' AND q.status='completed'
+          AND q.evidence_json->>'review_id' = :review_id AND q.md5 = :md5
+          AND NOT EXISTS (SELECT FROM catalog_documents WHERE md5 = :md5)
+    """), {"review_id": str(review_id), "md5": md5}).first() is not None
+
+
 def _reconcile_pending_reviews(conn: Any) -> dict[str, int]:
     """Remove missing candidates and supersede reviews that are no longer conflicts."""
     reviews = [
@@ -587,6 +613,18 @@ class DocumentCleanupRepository:
         decision = self._record_review_decision(review_id, keep=None, expected_snapshot=expected_snapshot)
         return {**decision, "queued": 0}
 
+    def confirm_exclusion(
+        self, review_id: int, *, keep_md5: str, expected_snapshot: str, prior_review: int | None = None
+    ) -> dict[str, Any]:
+        """Acknowledge an approved inclusion split without planning another retirement."""
+        if prior_review is not None:
+            integer(prior_review, "prior_review")
+        decision = self._record_review_decision(
+            review_id, keep=(document_md5(keep_md5),), expected_snapshot=expected_snapshot,
+            confirm_exclusion=True, prior_review=prior_review,
+        )
+        return {**decision, "queued": 0}
+
     def decide_review(self, review_id: int, *, keep_md5s: Iterable[str], expected_snapshot: str, conn: Any = None) -> dict[str, Any]:
         keep = tuple(sorted({str(value).strip().lower() for value in keep_md5s if value}))
         if not keep:
@@ -594,7 +632,8 @@ class DocumentCleanupRepository:
         return self._record_review_decision(review_id, keep=keep, expected_snapshot=expected_snapshot, conn=conn)
 
     def _record_review_decision(
-        self, review_id: int, *, keep: tuple[str, ...] | None, expected_snapshot: str, conn: Any = None
+        self, review_id: int, *, keep: tuple[str, ...] | None, expected_snapshot: str, conn: Any = None,
+        confirm_exclusion: bool = False, prior_review: int | None = None,
     ) -> dict[str, Any]:
         integer(review_id, "review_id")
         keep_all = keep is None
@@ -634,6 +673,8 @@ class DocumentCleanupRepository:
                 raise ValueError("ISBN review is no longer pending")
             if status not in {"pending", "decided"}:
                 raise ValueError("ISBN review is no longer pending")
+            if confirm_exclusion and (status != "pending" or len(by_md5) != 2):
+                raise ValueError("Confirmation requires a pending pair; inspect existing decisions")
             if status == "pending":
                 candidate_md5s = set(by_md5)
                 # Lock the reviewed file/publication/source facts through the decision.
@@ -645,7 +686,7 @@ class DocumentCleanupRepository:
                              {"md5s": sorted(candidate_md5s)})
                 conn.execute(text("SELECT location_id FROM catalog_locations WHERE md5=ANY(:md5s) FOR UPDATE"),
                              {"md5s": sorted(candidate_md5s)})
-                if keep_all and conn.execute(
+                if (keep_all or confirm_exclusion) and conn.execute(
                     text(f"""
                         SELECT 1 FROM catalog_documents d
                         WHERE d.md5=ANY(:md5s) AND {active_document_cleanup_sql()}
@@ -657,8 +698,10 @@ class DocumentCleanupRepository:
                 current = {item["md5"]: item for item in self.list_documents_for_planning(conn=conn, md5s=candidate_md5s)}
                 for md5, candidate in by_md5.items():
                     document = current.get(md5)
-                    if keep_all and (candidate.get("full") is not True or not document or document["full"] is not True):
-                        raise ValueError("Keep-all requires complete files; refresh ISBN discovery")
+                    if (keep_all or confirm_exclusion) and (
+                        candidate.get("full") is not True or not document or document["full"] is not True
+                    ):
+                        raise ValueError("Review requires complete files; refresh ISBN discovery")
                     if document is None or any(
                         key not in candidate or candidate[key] != document[key]
                         for key in ("publication_id", "document_revision", "publication_revision", "source_revision")
@@ -667,10 +710,13 @@ class DocumentCleanupRepository:
                     if (candidate.get("source_path") or "") != (document["ya_path"] or ""):
                         raise ValueError("ISBN source changed; refresh ISBN discovery")
                 remove = candidate_md5s - set(keep)
+                if confirm_exclusion:
+                    _verify_inclusion_pair(conn, keep[0], next(iter(remove)))
+                matched_prior = None
                 decided_reviews = conn.execute(
                     text(
                         """
-                        SELECT review_id, candidates_json, keep_md5s_json
+                        SELECT review_id, isbn, candidates_json, keep_md5s_json
                         FROM library_isbn_duplicate_reviews
                         WHERE review_id <> :review_id
                           AND status = 'decided'
@@ -700,29 +746,40 @@ class DocumentCleanupRepository:
                     }
                     other_remove = other_candidates - other_keep
                     conflicting = (set(keep) & other_remove) | (remove & other_keep)
+                    if (confirm_exclusion and decided["review_id"] == prior_review
+                            and review["isbn"] in _review_identity_isbns(decided)
+                            and other_keep == remove and len(other_remove) == 1
+                            and _completed_isbn_removal(conn, prior_review, next(iter(other_remove)))):
+                        matched_prior = prior_review
+                        continue
                     if conflicting:
                         identifiers = ", ".join(sorted(conflicting))
                         raise ValueError(
                             "Decision conflicts with decided ISBN review "
                             f"{int(decided['review_id'])} for document(s): {identifiers}"
                         )
+                if matched_prior != prior_review:
+                    raise ValueError("Prior review does not document a completed removal for this pair")
+                evidence = {"existing_exclusion": {"prior_review": matched_prior}} if confirm_exclusion else {}
                 conn.execute(
                     text(
                         """
                         UPDATE library_isbn_duplicate_reviews SET
                             keep_md5s_json = CAST(:keep_json AS JSONB),
+                            evidence_json = evidence_json || CAST(:evidence AS JSONB),
                             status = 'decided', decided_at = CURRENT_TIMESTAMP,
                             updated_at = CURRENT_TIMESTAMP
                         WHERE review_id = :review_id
                         """
                     ),
-                    {"review_id": int(review_id), "keep_json": json.dumps(keep)},
+                    {"review_id": int(review_id), "keep_json": json.dumps(keep), "evidence": json.dumps(evidence)},
                 )
         return {
             "review_id": int(review_id),
             "isbn": str(review["isbn"]),
             "keep_md5s": list(keep),
-            "remove_candidates": [item for md5, item in by_md5.items() if md5 not in keep] if status == "pending" else [],
+            "remove_candidates": [item for md5, item in by_md5.items() if md5 not in keep]
+            if status == "pending" and not confirm_exclusion else [],
         }
 
     def undo_review(self, review_id: int) -> dict[str, Any]:
@@ -814,6 +871,7 @@ class DocumentCleanupRepository:
                     """
                     UPDATE library_isbn_duplicate_reviews SET
                         keep_md5s_json='[]'::jsonb, status='pending',
+                        evidence_json=evidence_json - 'existing_exclusion',
                         decided_at=NULL, updated_at=CURRENT_TIMESTAMP
                     WHERE review_id=:review_id
                     """

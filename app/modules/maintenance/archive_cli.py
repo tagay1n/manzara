@@ -77,7 +77,8 @@ def _plan(row, keep, reason, bucket, key):
                     original_key=key.split("/")[-1], retained_md5=keep["md5"],
                     retained_publication_id=keep["publication_id"])
     return dict(md5=row["md5"], scope="document", action="delete", reason=ARCHIVE_CLEANUP,
-                source_path=source_path(row["ya_path"]), source_resource_id=row["ya_resource_id"],
+                source_path=source_path(row["ya_path"]) if row["ya_path"] else "",
+                source_resource_id=row["ya_resource_id"],
                 target_path=None, evidence=evidence)
 
 
@@ -154,12 +155,16 @@ def _prepare(args, repository, storage, s3, yadisk, operation):
         originals = {m: catalog_file(conn, m, retained=False) for m in args.retire}
     fields = _carry_fields(keeper, originals, args.reason)
     for row in originals.values():
-        if not row["ya_resource_id"]:
-            raise CatalogConflict("Original requires a verified Yandex resource identity")
+        # A missing path and resource ID together indicate an S3-only original.
+        path = ""
+        if row["ya_path"] is not None or row["ya_resource_id"] is not None:
+            if not row["ya_path"] or not row["ya_resource_id"]:
+                raise CatalogConflict("Original has incomplete Yandex source identity")
+            path = _source_path(storage, row["ya_path"])
+            check_yandex(yadisk, path, row)
         if repository.is_cleanup_suppressed(dict(scope="document", reason=ARCHIVE_CLEANUP,
-                                                 md5=row["md5"], source_path=source_path(row["ya_path"]))):
+                                                 md5=row["md5"], source_path=path)):
             raise CatalogConflict("A canceled cleanup plan suppresses this retirement")
-        check_yandex(yadisk, _source_path(storage, row["ya_path"]), row)
     if operation is not None:
         check_document_operation(operation)
     source, action = _keeper_source(storage, s3, yadisk, keeper, args.reason, apply=args.apply)

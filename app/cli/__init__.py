@@ -52,6 +52,13 @@ def main(arguments: list[str] | None = None) -> None:
     )
     keep_all.add_argument("review_id", type=_positive)
     keep_all.add_argument("--snapshot", required=True, help="review_snapshot from cleanup reviews")
+    confirm = cleanup_commands.add_parser(
+        "confirm-exclusion", allow_abbrev=False, help="Record an existing library keeper without queuing cleanup"
+    )
+    confirm.add_argument("review_id", type=_positive)
+    confirm.add_argument("--snapshot", required=True, help="review_snapshot from cleanup reviews")
+    confirm.add_argument("--keep", required=True, type=_md5, metavar="MD5")
+    confirm.add_argument("--prior-review", type=_positive, help="Earlier completed pair that kept the excluded file")
     decide = cleanup_commands.add_parser("decide", help="Keep explicit MD5s and queue the other reviewed files")
     decide.add_argument("review_id", type=_positive)
     decide.add_argument("--snapshot", required=True, help="review_snapshot from cleanup reviews")

@@ -26,6 +26,11 @@ def execute(arguments) -> None:
             result = repository.list_queue(limit=arguments.limit)
         elif command == "keep-all":
             result = repository.keep_all_review(arguments.review_id, expected_snapshot=arguments.snapshot)
+        elif command == "confirm-exclusion":
+            result = repository.confirm_exclusion(
+                arguments.review_id, keep_md5=arguments.keep, expected_snapshot=arguments.snapshot,
+                prior_review=arguments.prior_review,
+            )
         elif command == "decide":
             keep = [value.strip().lower() for value in arguments.keep]
             if any(not re.fullmatch(r"[0-9a-f]{32}", value) for value in keep):
