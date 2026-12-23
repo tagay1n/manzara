@@ -16,7 +16,7 @@ from app.document_operation_lock import check_document_operation, document_opera
 from app.document_resources import resource_meta, resource_value
 from app.document_storage import download_cached_primary_document, load_document_storage_settings
 from app.modules.maintenance.document_archive import (
-    catalog_file, check_yandex, preserve_original, primary, private_archive, verify_bytes,
+    catalog_file, check_yandex, preserve_original, primary, private_archive, verify_bytes, verify_review,
 )
 from app.modules.maintenance.monocorpus_sync_repository import MonocorpusSyncRepository
 from app.runtime_config import load_runtime_config
@@ -148,11 +148,17 @@ def _queue(repository, keeper, originals, source, plans, fields):
     return cleanup_ids
 
 
-def _prepare(args, repository, storage, s3, yadisk, operation):
+def prepare_archive(args, repository, storage, s3, yadisk, operation, *, reviewed_pair=None):
     bucket = private_archive(storage, s3)
     with repository.engine.connect() as conn:
         keeper = catalog_file(conn, args.keep, retained=True)
         originals = {m: catalog_file(conn, m, retained=False) for m in args.retire}
+    if reviewed_pair is not None:
+        verify_review(keeper, reviewed_pair["keep"])
+        original, = originals.values()
+        verify_review(original, reviewed_pair["retire"])
+        if original["mime_type"] != keeper["mime_type"] or args.reason != "duplicates":
+            raise CatalogConflict("Batch retirement requires a same-format duplicate")
     fields = _carry_fields(keeper, originals, args.reason)
     for row in originals.values():
         # A missing path and resource ID together indicate an S3-only original.
@@ -174,6 +180,8 @@ def _prepare(args, repository, storage, s3, yadisk, operation):
             check_document_operation(operation)
         key, exists = preserve_original(s3, storage, bucket, row, args.reason, args.keep, apply=args.apply)
         plans.append(_plan(row, keeper, args.reason, bucket, key))
+        if reviewed_pair is not None:
+            plans[-1]["evidence"]["reviewed_keep"] = reviewed_pair["keep"]
         files.append(dict(publication=row["publication_id"], archive_key=key,
                           size=row["primary_storage_size"], existing_archive=exists))
     result = dict(keep=args.keep, publication=keeper["publication_id"], yandex=action,
@@ -202,5 +210,5 @@ def execute_archive(args):
             stack.enter_context(repository.sync_lock())
             operation = stack.enter_context(document_operation(repository.engine, args.keep))
         s3 = stack.enter_context(closing(create_s3_client(storage.primary, profile="sync")))
-        result = _prepare(args, repository, storage, s3, YaDisk(storage.yadisk_token), operation)
+        result = prepare_archive(args, repository, storage, s3, YaDisk(storage.yadisk_token), operation)
     print(json.dumps(result, indent=2))

@@ -38,6 +38,13 @@ def main(arguments: list[str] | None = None) -> None:
     archive.add_argument("--keep", type=_md5, required=True)
     archive.add_argument("--retire", type=_md5, nargs="+", required=True, metavar="MD5")
     archive.add_argument("--apply", action="store_true", help="Archive originals and queue cleanup by Sync")
+    batch = cleanup_commands.add_parser(
+        "archive-batch", allow_abbrev=False, help="Plan or resume a reviewed batch of duplicate retirements"
+    )
+    batch.add_argument("batch", help="Name of the private duplicate batch manifest, without .json")
+    batch.add_argument("--limit", type=_positive, default=argparse.SUPPRESS,
+                       help="Maximum unfinished originals to process this run")
+    batch.add_argument("--apply", action="store_true", help="Archive and permanently retire each listed duplicate")
     discover = cleanup_commands.add_parser(
         "discover-isbn", allow_abbrev=False, help="Find complete files sharing an ISBN for collections review"
     )
@@ -96,6 +103,11 @@ def main(arguments: list[str] | None = None) -> None:
             parser.error(str(exc))
     if args.command == "cleanup":
         try:
+            if args.cleanup_command == "archive-batch":
+                from app.modules.maintenance.archive_batch import run_archive_batch
+                from app.modules.maintenance.tasks import ARCHIVE_BATCH_TASK_ID
+                descriptor, = build_descriptors((ARCHIVE_BATCH_TASK_ID,))
+                raise SystemExit(run_archive_batch(args, descriptor))
             if args.cleanup_command == "archive":
                 from app.modules.maintenance.archive_cli import execute_archive
                 execute_archive(args)

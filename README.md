@@ -48,6 +48,8 @@ Unlimited Extract metadata checks again from the start after a pass with a succe
 
 Daily cleanup preparation and Yandex Sync use `python scripts/run_daily_maintenance.py`. Backblaze transfer uses its separate GitHub workflow. Neither is an interactive task. See [scheduled operations](docs/operations.md#scheduled-sync-and-cleanup) and [cleanup review commands](docs/document-cleanup.md).
 
+For reviewed duplicate files, run `python -m app cleanup archive-batch NAME` to preview a [resumable duplicate batch](docs/document-cleanup.md#run-a-duplicate-batch). Permanent retirement requires `--apply`.
+
 ## Controls and lifecycle
 
 | Command | Behavior |

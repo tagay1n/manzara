@@ -47,7 +47,7 @@ from app.document_storage import (
     remove_cached_document,
 )
 from app.document_sync_filter import classify_document, normalize_document_mime
-from app.modules.maintenance.document_archive import verify_retirement
+from app.modules.maintenance.document_archive import verify_batch_plan, verify_retirement
 from app.modules.maintenance.document_cleanup_executor import execute_yandex_cleanup
 from app.modules.maintenance.monocorpus_sync_repository import MonocorpusSyncRepository
 from app.postgres_engine import is_transient_postgres_error
@@ -232,26 +232,29 @@ def _preserve_document(item, *, repository, yadisk, primary_s3, settings, contex
     return 'uploaded'
 
 
-def _apply_cleanup(item: Mapping[str, Any], *, repository: MonocorpusSyncRepository, yadisk: Any,
-                   primary_s3: Any, settings: DocumentStorageSettings, context: RunContext, counters=None) -> tuple[int, str]:
+def apply_cleanup(item: Mapping[str, Any], *, repository: MonocorpusSyncRepository, yadisk: Any,
+                  primary_s3: Any, settings: DocumentStorageSettings, context: RunContext, counters=None,
+                  reviewed_pair=None) -> tuple[int, str]:
     try:
         with repository.cleanup_operation(item['cleanup_id']) as conn:
             return _apply_cleanup_owned(item, repository=repository, yadisk=yadisk,
                                         primary_s3=primary_s3, settings=settings, context=context,
-                                        operation_connection=conn, counters=counters)
+                                        operation_connection=conn, counters=counters, reviewed_pair=reviewed_pair)
     except DocumentOperationBusy as exc:
+        if reviewed_pair is not None:
+            raise
         context.log(f"cleanup deferred cleanup_id={item['cleanup_id']} error={exc}")
         return 0, 'deferred'
     except Exception as exc:
         context.log(f"cleanup operation failed cleanup_id={item['cleanup_id']} error={redact(exc)}")
-        if is_transient_postgres_error(exc):
+        if reviewed_pair is not None or is_transient_postgres_error(exc):
             raise
         return 0, 'failed'
 
 
 def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncRepository, yadisk: Any,
                          primary_s3: Any, settings: DocumentStorageSettings, context: RunContext,
-                         operation_connection, counters=None) -> tuple[int, str]:
+                         operation_connection, counters=None, reviewed_pair=None) -> tuple[int, str]:
     cleanup_id = integer(item['cleanup_id'], 'cleanup_id')
     removed = 0
     try:
@@ -260,8 +263,11 @@ def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncR
             context.log(f'cleanup skipped cleanup_id={cleanup_id} reason=plan is no longer active')
             return 0, 'canceled'
         item = claimed
+        if reviewed_pair is not None:
+            verify_batch_plan(item, reviewed_pair)
         if item['reason'] == ARCHIVE_CLEANUP:
             verify_retirement(repository, item, settings, primary_s3, yadisk)
+            context.log(f"cleanup keeper and private archive verified cleanup_id={cleanup_id}")
         context.log(f"cleanup start cleanup_id={cleanup_id} md5={item['md5']} phase={item['phase']}")
         preserve = item['scope'] == 'document' and item['reason'] in PRESERVED_DOCUMENT_REASONS
         if item['phase'] == CLEANUP_PHASE_YANDEX:
@@ -317,6 +323,8 @@ def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncR
         return removed, 'completed'
     except Exception as exc:
         repository.mark_cleanup_failed(cleanup_id, redact(f'{type(exc).__name__}: {exc}'))
+        if reviewed_pair is not None:
+            raise
         context.log(f'cleanup failed cleanup_id={cleanup_id} error={type(exc).__name__}: {exc}')
         if is_transient_postgres_error(exc):
             raise
@@ -330,7 +338,7 @@ def _execute_plan(payload: Mapping[str, Any], *, repository: MonocorpusSyncRepos
         counters['corrupted_plans_created' if created else 'corrupted_plans_reused'] += 1
     else:
         counters['duplicate_resources_queued'] += int(created)
-    removed, outcome = _apply_cleanup({'cleanup_id': cleanup_id}, repository=repository, yadisk=yadisk,
+    removed, outcome = apply_cleanup({'cleanup_id': cleanup_id}, repository=repository, yadisk=yadisk,
                                      primary_s3=primary_s3, settings=settings, context=context)
     counters['objects_removed'] += removed
     counters[f'cleanups_{outcome}'] += 1
@@ -497,7 +505,7 @@ def run_monocorpus_sync(*, repository: MonocorpusSyncRepository, yadisk: Any, pr
             if context.should_stop():
                 break
             _progress(context, counters, item['source_path'], stage='cleanup', current=number, total=len(items))
-            removed, outcome = _apply_cleanup(item, repository=repository, yadisk=yadisk, primary_s3=primary_s3,
+            removed, outcome = apply_cleanup(item, repository=repository, yadisk=yadisk, primary_s3=primary_s3,
                                              settings=settings, context=context, counters=counters)
             counters['objects_removed'] += removed
             counters[f'cleanups_{outcome}'] += 1
@@ -568,6 +576,20 @@ def _finish(context, counters, planned, *, error=None):
     return summary
 
 
+def sync_yadisk(resources: ExitStack, settings: DocumentStorageSettings):
+    yadisk = YaDisk(settings.yadisk_token)
+    resources.callback(yadisk.close)
+    yadisk.default_args.update(
+        timeout=(config_integer("network", "yandex", "connect_timeout_seconds"),
+                 config_integer("network", "yandex", "read_timeout_seconds")),
+        poll_timeout=config_integer("network", "yandex", "poll_timeout_seconds"),
+        n_retries=config_integer("network", "yandex", "retries", minimum=0),
+    )
+    if yadisk.check_token() is not True:
+        raise RuntimeError('Yandex Disk token validation failed')
+    return yadisk
+
+
 def execute(context: RunContext) -> dict[str, Any]:
     if context.options.limit is not None:
         raise ValueError('Sync requires no limit')
@@ -586,11 +608,7 @@ def execute(context: RunContext) -> dict[str, Any]:
         context.log('sync setup acquiring catalog lock')
         with repository.sync_lock():
             context.log('sync setup catalog lock acquired; validating Yandex token')
-            yadisk = YaDisk(settings.yadisk_token)
-            resources.callback(yadisk.close)
-            yadisk.default_args.update(timeout=(config_integer("network", "yandex", "connect_timeout_seconds"), config_integer("network", "yandex", "read_timeout_seconds")), poll_timeout=config_integer("network", "yandex", "poll_timeout_seconds"), n_retries=config_integer("network", "yandex", "retries", minimum=0))
-            if yadisk.check_token() is not True:
-                raise RuntimeError('Yandex Disk token validation failed')
+            yadisk = sync_yadisk(resources, settings)
             context.log('sync setup Yandex token valid; initializing primary storage client')
             primary_s3 = create_s3_client(settings.primary, profile="sync")
             resources.callback(primary_s3.close)

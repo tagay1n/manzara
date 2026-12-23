@@ -9,8 +9,8 @@ from app.modules.maintenance.tasks import maintenance_task_definitions
 from app.task_runtime.contracts import RunContext, TaskDescriptor
 
 
-def _execute(module_name: str, context: RunContext) -> dict:
-    return import_module(module_name).execute(context)
+def _execute(module_name: str, context: RunContext, **controls) -> dict:
+    return import_module(module_name).execute(context, **controls)
 
 
 def build_descriptors(task_ids: tuple[str, ...] | None = None) -> list[TaskDescriptor]:

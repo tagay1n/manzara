@@ -60,6 +60,32 @@ Deploy the updated Sync worker before queuing work. With separate approval for p
 
 **Queued plans authorize permanent removal by daily Sync.** Sync rechecks the keeper and archive before retiring original Yandex resources, managed S3 versions, previews and catalog rows. Original share links cease working. The private archive and independent MD5 registry survive. Check the completed plans and retained source after Sync.
 
+## Run a duplicate batch
+
+Use the standalone command after [reconciling confirmed duplicates](../.agents/skills/collections/references/copies.md#reconcile-confirmed-duplicates-before-retirement). Close the interactive CLI first. Use the same private configuration as Sync. Run from the repository root in an activated virtual environment. For a long run, use a persistent terminal such as `tmux`.
+
+1. Preview the reviewed batch with `python -m app cleanup archive-batch NAME`. This checks source identities, storage and catalog revisions for new plans, and identifies matching resumable plans. It writes local run results only.
+2. With explicit approval for permanent cleanup, run `python -m app cleanup archive-batch NAME --apply`. Add `--limit 1` to either command to process just the next unfinished original.
+3. Press Ctrl+C once to stop after the current file. Repeat the same command to resume. A plan run never retires files. An apply run archives and **permanently removes** the listed originals from their former locations and the catalog. It runs only the named pairs, with no full Sync traversal or unrelated queue execution.
+
+The worker holds the Sync lock and processes one original at a time. It verifies the retained copy and private archive, queues the current file, executes its cleanup phases, then checks the PostgreSQL result. A completed plan with the original absent is skipped. A matching active plan resumes at its saved phase. **Daily Sync can also finish a queued file after an interruption.** Unstarted files remain outside the queue. Deploy the same archive guards to scheduled Sync before applying a batch.
+
+Stdout includes timestamped milestones, a progress bar, elapsed time and an estimated time remaining for the selected run. The final output links the per-file JSON report under `workspaces/task-runs/maintenance.archive_batch/` in the configured artifacts root. A safe stop returns 130. The first failure stops the run with a nonzero exit code. Inspect the reported original and cleanup ID, correct the cause and rerun. Recheck changed identities or revisions against the approved decision before preparing a replacement manifest. Never advance progress by editing reports.
+
+### Prepare a private batch
+
+Save a new owner-only JSON file under `durable/library/collections/duplicate-exclusions/batches/NAME.json` in the configured artifacts root. Use a short lowercase name made of letters, digits, hyphens and underscores, beginning with a letter or digit. Keep it out of Git. The file is a nonempty ordered array of pairs. Each pair contains exactly two objects, `keep` and `retire`. Each object has these fields from the reviewed catalog snapshot.
+
+| Field | Source |
+|---|---|
+| `md5` | Lowercase file MD5 |
+| `publication_id`, `publication_revision` | Publication ID and revision |
+| `document_revision` | Document revision |
+| `source_revision` | Yandex source location revision, or null for an S3-only original |
+| `primary_storage_revision` | Primary S3 location revision |
+
+Use positive JSON integers for IDs and revisions. Each original occurs once. A keeper can repeat with identical facts and cannot itself be retired. Both files must have the same MIME type, be unrestricted and complete, have reviewed library decisions and have no pending or deferred publication proposals. Keep the approved included file and retire only its excluded peer. The [archive requirements](#archive-approved-replacements) also apply.
+
 ## Execution and recovery
 
 Safe stops occur at persisted item boundaries. Reruns reuse active plans and reviews. Preparation and review never execute the queue.

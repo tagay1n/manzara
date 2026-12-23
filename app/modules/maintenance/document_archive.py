@@ -8,11 +8,32 @@ from sqlalchemy import text
 
 from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
 from app.catalog.contracts import CatalogConflict, document_md5
-from app.document_cleanup_contracts import ARCHIVE_REASONS, CLEANUP_PHASE_DATABASE
+from app.document_cleanup_contracts import ARCHIVE_CLEANUP, ARCHIVE_REASONS, CLEANUP_PHASE_DATABASE
 from app.document_cleanup_paths import source_path
 from app.document_resources import resource_meta, resource_value, verify_resource
 from app.document_storage import document_object_key, verify_primary_document_object
 from app.runtime_config import config_integer, config_text
+
+REVIEW_FIELDS = ("md5", "publication_id", "publication_revision", "document_revision",
+                 "source_revision", "primary_storage_revision")
+
+
+def verify_review(row, expected):
+    if any(row[key] != expected[key] for key in REVIEW_FIELDS):
+        raise CatalogConflict(f"Reviewed file {row['md5']} changed. Recheck the duplicate pair.")
+    if not row["reviewed"]:
+        raise CatalogConflict(f"Check completeness, library review and pending proposals for {row['md5']}")
+
+
+def verify_batch_plan(item, pair):
+    evidence = item["evidence_json"]
+    original = {key: evidence.get(key) for key in REVIEW_FIELDS}
+    original["md5"] = item["md5"]
+    if ((item["scope"], item["action"], item["reason"]) != ("document", "delete", ARCHIVE_CLEANUP)
+            or evidence.get("archive_reason") != "duplicates"
+            or evidence.get("retained_md5") != pair["keep"]["md5"]
+            or evidence.get("reviewed_keep") != pair["keep"] or original != pair["retire"]):
+        raise CatalogConflict(f"Cleanup {item['cleanup_id']} differs from the reviewed duplicate pair")
 
 
 def private_archive(storage, s3):
@@ -42,6 +63,10 @@ def catalog_file(conn, digest, *, retained, cleanup_id=None):
         SELECT d.md5, d.publication_id, d.revision AS document_revision,
                p.revision AS publication_revision, d.mime_type, d.inclusion,
                d.complete AND d.selected AND p.metadata_present AS usable,
+               d.complete AND p.metadata_present AND d.evaluation_method ~ '[^[:space:]]'
+                 AND EXISTS (SELECT FROM catalog_library_reviews r WHERE r.md5=d.md5)
+                 AND NOT EXISTS (SELECT FROM catalog_proposals t WHERE t.publication_id=p.publication_id
+                                 AND t.status IN ('pending','deferred')) AS reviewed,
                y.source_path AS ya_path, y.resource_id AS ya_resource_id,
                y.revision AS source_revision, s.locator AS document_url,
                s.size AS primary_storage_size, s.revision AS primary_storage_revision,
@@ -138,8 +163,12 @@ def verify_retirement(repository, item, storage, s3, yadisk):
         raise CatalogConflict("Archive plan or destination changed")
     with repository.engine.connect() as conn:
         retained = catalog_file(conn, keep, retained=True)
+        if "reviewed_keep" in evidence:
+            verify_review(retained, evidence["reviewed_keep"])
         if item["phase"] != CLEANUP_PHASE_DATABASE or repository.catalog._snapshot(conn, item["md5"]):
             old = catalog_file(conn, item["md5"], retained=False, cleanup_id=item["cleanup_id"])
+            if "reviewed_keep" in evidence:
+                verify_review(old, {**evidence, "md5": item["md5"]})
             if any(old[k] != evidence[k] for k in ("publication_revision", "primary_storage_revision", "preview_requests")):
                 raise CatalogConflict("Retiring publication or storage changed since approval")
     if (retained["publication_id"] != evidence["retained_publication_id"]

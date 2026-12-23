@@ -99,11 +99,11 @@ def run_batch(
     *,
     on_result: Callable[[dict[str, Any]], None],
     preflight: Callable[[Database], None],
-    budget_seconds: int,
+    budget_seconds: int | None,
 ) -> int:
     """Own local state and stop cooperatively between sequential task stages."""
     stop = threading.Event()
-    deadline = time.monotonic() + budget_seconds
+    deadline = float("inf") if budget_seconds is None else time.monotonic() + budget_seconds
     with ExitStack() as completion, ExitStack() as resources:
         # Register outside runtime resources so failures ring only after worker
         # shutdown and log draining, including start/preflight/read failures.
