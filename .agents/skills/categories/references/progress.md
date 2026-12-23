@@ -11,6 +11,10 @@ Use one worker, one open scope and private storage under `artifacts_root/durable
 - **Reassess** freezes only named cases or concrete contradictory evidence with a reason and prior batch UUID. Record a new contradiction once for targeted follow-up. Never recursively grow the current scope.
 - **Apply** follows [approved changes](taxonomy.md#apply-selected-changes). With no explicit mode and no open work, use design if needed, otherwise new.
 
+## Report coverage
+
+When asked about the initial pass, compare distinct publication IDs in the dated inventory with the saved review scopes and PostgreSQL judgments. Report publications outside those scopes separately from withdrawals, deferrals and blocked work inside them. Distinguish completed judgments from applied changes. A closed periodicals scope covers only its frozen targets. Keep the original inventory date visible and avoid estimating current eligibility from historical counts.
+
 ## Freeze and finish
 
 In one short repeatable-read read-only transaction use [eligible files](eligibility.md). Group by publication ID. Prioritize inconsistent collections, missing assignments, broad branches and remaining titles. Group related targets together and break ties by stable ID. Deduplicate multiple memberships. Never contact providers during discovery.

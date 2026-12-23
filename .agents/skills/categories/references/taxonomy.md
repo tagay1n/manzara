@@ -8,7 +8,11 @@ Save a compact starter proposal in private evidence. Ask the owner to select pat
 
 ## Apply selected changes
 
-Follow [administration writes](../../../../docs/database-reference.md#implementing-administration-writes) and [verification](../../../../docs/document-normalization.md#save-and-verify). Review authorizes only checkpoints and private evidence.
+Follow [administration writes](../../../../docs/database-reference.md#implementing-administration-writes) and [verification](../../../../docs/document-normalization.md#save-and-verify). Review alone authorizes only checkpoints and private evidence.
+
+For category work, check the owner's current instructions and any private `artifacts_root/durable/library/categories/standing-approval.json`. Honor the scope and limits of the owner's grant, including later changes or revocation. Without applicable standing approval, obtain explicit approval for each proposed change. Keep status and discussion read-only.
+
+When the owner delegates high-confidence decisions, record the supporting evidence, exact publication IDs, English path and verified DDC before applying. Document which actions the approval covers in the receipt. Leave ambiguous cases pending and respect deferrals across sessions. Category approval never extends to metadata corrections, publisher decisions, collection edits or file inclusion.
 
 1. Distinguish approval of a vocabulary entry from approval of specific publication assignments. Show wider effects on other publications, descendants, exported URLs and translations before any shared change. Defer impacts beyond the approved scope. Never silently rename, move, merge or delete shared nodes.
 2. Recheck the selected evidence, eligibility, protections, admin validation, pending proposals, revisions and current references. Acquire the catalog taxonomy advisory lock (`catalog-taxonomy:<schema>`) first, then ordered document operation locks and affected row locks. Repeat checks under lock. Abort on conflicts.
