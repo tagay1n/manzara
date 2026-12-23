@@ -244,6 +244,8 @@ def _verify_record(name, record, identifiers, references, paths):
             if relations[relation]:
                 references[filename].add(relations[relation])
     if name in {"collections.jsonl", "classifications.jsonl"}:
+        if name == "collections.jsonl" and "kind" in record and record["kind"] not in ("periodical", "collection"):
+            raise ValueError(f"Invalid Library export collection kind: {identifier}")
         documents = record["document_ids"]
         if (len(set(documents)) != len(documents) or type(record["document_count"]) is not int
                 or record["document_count"] != len(documents)):

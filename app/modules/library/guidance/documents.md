@@ -15,7 +15,7 @@ Startup schema/key checks are aggregated in one read-only PostgreSQL query. Unde
 Use configured primary storage/cache and dedicated public `documents.primary_storage.bucket.book_previews`. Pool size must be at least two. Detector packages are pinned in `requirements.txt`; the YAML-selected checkpoint downloads on the first nonempty run. Empty cohorts initialize no model/storage clients.
 
 - Populate source-cache misses only from MD5-verified Backblaze primary storage. Exceeding `documents.cache_max_gib` evicts completed least-recently-used entries to `documents.cache_target_percent`, protecting current sources/recent partials.
-- Detection uses pinned `yolov12l-doclaynet.pt`, CPU `imgsz=1024`, first/last three pages. Ignore header/footer/picture-only layouts; choose first useful front, last useful back, then next distinct front. Persist page numbers/distinct roles; fewer than three or zero useful pages is success.
+- Detection uses pinned `yolov12l-doclaynet.pt`, CPU `imgsz=1024`, and the first/last `previews.edge_search_limit` pages (five per edge in the supplied configuration, at most ten distinct pages). Ignore header/footer/picture-only layouts; choose first useful front, last useful back, then next distinct front. Persist page numbers/distinct roles; fewer than three or zero useful pages is success.
 - Upload immutable request/claim keys and verify all objects before publishing roles. Item failures continue and fail the run; shared storage/model/database failure stops it. Safe stop completes the current document. Retain previous/abandoned outputs and rendered workspaces for explicit maintenance review; no automatic preview pruning.
 
 ## Extraction and publication

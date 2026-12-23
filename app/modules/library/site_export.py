@@ -177,6 +177,14 @@ def _exclusion_reason(row: Mapping[str, Any], storage: ExportStorage) -> str | N
         return "not_full"
     if row.get("restricted") is not False:
         return "sharing_restricted"
+    if row.get("mime_type") != "application/pdf":
+        return "non_pdf"
+    if row.get("metadata_present") is not True:
+        return "metadata_not_extracted"
+    if row.get("evaluated") is not True:
+        return "not_evaluated"
+    if row.get("library_reviewed") is not True:
+        return "not_library_reviewed"
     if row.get("primary_storage_size") is None or row.get(
         "primary_storage_verified_at"
     ) is None:
@@ -349,6 +357,7 @@ def build_library_export(
                 {
                     "id": f"collection:{collection_id}",
                     "name": str(row.get("collection_title") or "").strip(),
+                    "kind": "periodical" if row["collection_kind"] == "periodical" else "collection",
                     "document_ids": [],
                 },
             )

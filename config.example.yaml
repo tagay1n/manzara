@@ -87,6 +87,7 @@ documents:
       archive: ttdocs-archive
       content: ttcontent
       content_images: ttimgs
+      site_export: ttyaruq-library-export
 
 encryption_key: "<REDACTED>"
 
@@ -133,6 +134,7 @@ terminal:
 # Network policies per operation; retries count the initial S3 attempt.
 network:
   s3:
+    site_export: {connect_timeout_seconds: 10, read_timeout_seconds: 120, total_attempts: 3, retry_mode: standard}
     extraction: {connect_timeout_seconds: 10, read_timeout_seconds: 120, total_attempts: 3, retry_mode: standard}
     metadata: {connect_timeout_seconds: 10, read_timeout_seconds: 30, total_attempts: 2, retry_mode: standard}
     previews: {connect_timeout_seconds: 30, read_timeout_seconds: 60, total_attempts: 3, retry_mode: standard}
@@ -186,7 +188,7 @@ metadata:
 
 # Preview generation policies; output roles/format and recipe identity are code-owned contracts.
 previews:
-  edge_search_limit: 3
+  edge_search_limit: 5
   lease_seconds: 3600
   webp_method: 6
   cache_control: "public, max-age=31536000, immutable"

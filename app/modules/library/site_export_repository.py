@@ -30,12 +30,13 @@ _COHORT = """
     )
 """
 _REQUIRED = {
-    "catalog_documents": {"md5", "publication_id", "mime_type", "complete", "restricted", "selected", "inclusion"},
+    "catalog_documents": {"md5", "publication_id", "mime_type", "complete", "restricted", "selected", "inclusion", "evaluation_method"},
+    "catalog_library_reviews": {"md5"},
     "catalog_publications": {"publication_id", "merged_into_id", "has_metadata", "metadata_present",
                              "classification_id", "audience_array", *SCALARS.values()},
     "catalog_locations": {"md5", "provider", "purpose", "locator", "size", "verified_at"},
     "catalog_collection_members": {"publication_id", "collection_id"},
-    "catalog_collections": {"collection_id", "title", "include_in_library"},
+    "catalog_collections": {"collection_id", "title", "kind", "include_in_library"},
     "catalog_classifications": {"classification_id", "node_id"},
     "catalog_classification_nodes": {"node_id", "parent_id", "ddc", "label_en", "label_tt"},
     "catalog_entities": {"entity_id", "kind", "display_name", "approval", "status"},
@@ -61,21 +62,25 @@ _REQUIRED = {
 }
 _CANDIDATES = """
     SELECT d.md5,d.publication_id,d.mime_type,d.complete,d.restricted,d.selected,d.inclusion,
+           d.evaluation_method ~ '[^[:space:]]' AS evaluated,
+           review.md5 IS NOT NULL AS library_reviewed,
            p.has_metadata,p.metadata_present,p.work_type,p.name,p.description,p.edition,
            p.date_published,p.page_count,p.audience_array,p.classification_id,collection.collection_id,
            host.work_type AS host_type,host.name AS host_name,
            s.locator AS document_url,s.size AS primary_storage_size,
            s.verified_at AS primary_storage_verified_at,
            content.locator AS content_url,content.verified_at AS content_verified_at,
-           collection.title AS collection_title,collection.include_in_library AS collection_include,
+           collection.title AS collection_title,collection.kind AS collection_kind,
+           collection.include_in_library AS collection_include,
            """ + active_document_cleanup_sql(table_sql="{catalog}document_cleanup_queue") + """ AS has_active_cleanup
     FROM export_documents d JOIN export_publications p USING(publication_id)
+    LEFT JOIN {catalog}catalog_library_reviews review ON review.md5=d.md5
     LEFT JOIN {catalog}catalog_publication_hosts host USING(publication_id)
     LEFT JOIN {catalog}catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
     LEFT JOIN {catalog}catalog_locations content ON content.md5=d.md5 AND content.provider='s3' AND content.purpose='content'
     LEFT JOIN LATERAL (
         -- The v1 bundle has a single collection slot. Keep its projection deterministic.
-        SELECT c.collection_id,c.title,c.include_in_library
+        SELECT c.collection_id,c.title,c.kind,c.include_in_library
         FROM {catalog}catalog_collection_members m
         JOIN {catalog}catalog_collections c USING(collection_id)
         WHERE m.publication_id=p.publication_id AND c.include_in_library
@@ -98,14 +103,20 @@ _CREDITS = """
     ORDER BY c.publication_id,c.role,c.position,c.nested_position
 """
 _ENTITIES = """
+    , entity_roles AS MATERIALIZED (
+        SELECT DISTINCT c.entity_id,
+               CASE c.role WHEN 'publisher' THEN 'publisher' ELSE 'personality' END AS entity_type
+        FROM {catalog}catalog_contributions c JOIN export_publications p USING(publication_id)
+        WHERE c.resolution='confirmed'
+    )
     SELECT DISTINCT e.entity_id,e.kind,e.display_name,
-           CASE c.role WHEN 'publisher' THEN 'publisher' ELSE 'personality' END AS entity_type,
+           c.entity_type,
            coalesce(n.raw_name,e.display_name) AS alias_name
-    FROM {catalog}catalog_contributions c JOIN export_publications p USING(publication_id)
+    FROM entity_roles c
     JOIN {catalog}catalog_entities e USING(entity_id)
     LEFT JOIN {catalog}catalog_aliases a ON a.entity_id=e.entity_id AND a.approval='confirmed'
     LEFT JOIN {catalog}catalog_names n ON n.name_id=a.name_id
-    WHERE c.resolution='confirmed' AND e.approval='confirmed' AND e.status='active'
+    WHERE e.approval='confirmed' AND e.status='active'
     ORDER BY entity_type,e.entity_id,alias_name
 """
 
