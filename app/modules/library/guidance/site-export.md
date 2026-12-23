@@ -24,4 +24,6 @@ When known, `work.isPartOf` carries the [host publication](../../../../docs/cata
 
 Every newly exported collection record includes `kind`. A catalog `periodical` exports as `periodical`; all other [catalog collection kinds](../../../../docs/catalog-model.md#collection-membership) export as `collection`. IDs, paths and membership projection stay stable. Existing v1 bundles without `kind` remain verifiable.
 
+A document whose projected collection is a periodical and whose membership role is `issue` includes `periodical_issue` with `number` (printed position), `number_status` (`confirmed`, `reported` or `provisional`), `year` (publication year as an integer), `date`, `date_end` and `cumulative_number`. Dates preserve the catalog's `YYYY-MM` or `YYYY-MM-DD` precision and inclusive ranges. Missing values are null; no numbering or dates are inferred. This optional object is outside the Schema.org `work` and uses the existing collection relationship. The export requires catalog revision `20261222_0081` or later.
+
 Additive optional fields/ignorable records are compatible; removed fields/semantic changes require a new version. `site_export_bundle.py:verify_export_bundle` verifies an existing bundle without database/storage/site build access.

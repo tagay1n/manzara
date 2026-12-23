@@ -35,7 +35,8 @@ _REQUIRED = {
     "catalog_publications": {"publication_id", "merged_into_id", "has_metadata", "metadata_present",
                              "classification_id", "audience_array", *SCALARS.values()},
     "catalog_locations": {"md5", "provider", "purpose", "locator", "size", "verified_at"},
-    "catalog_collection_members": {"publication_id", "collection_id"},
+    "catalog_collection_members": {"publication_id", "collection_id", "role", "position", "position_status",
+                                   "issue_date", "issue_date_end", "cumulative_number"},
     "catalog_collections": {"collection_id", "title", "kind", "include_in_library"},
     "catalog_classifications": {"classification_id", "node_id"},
     "catalog_classification_nodes": {"node_id", "parent_id", "ddc", "label_en", "label_tt"},
@@ -72,6 +73,9 @@ _CANDIDATES = """
            content.locator AS content_url,content.verified_at AS content_verified_at,
            collection.title AS collection_title,collection.kind AS collection_kind,
            collection.include_in_library AS collection_include,
+           collection.role AS collection_role,collection.position AS issue_number,
+           collection.position_status AS issue_number_status,collection.issue_date,
+           collection.issue_date_end,collection.cumulative_number,
            """ + active_document_cleanup_sql(table_sql="{catalog}document_cleanup_queue") + """ AS has_active_cleanup
     FROM export_documents d JOIN export_publications p USING(publication_id)
     LEFT JOIN {catalog}catalog_library_reviews review ON review.md5=d.md5
@@ -80,7 +84,8 @@ _CANDIDATES = """
     LEFT JOIN {catalog}catalog_locations content ON content.md5=d.md5 AND content.provider='s3' AND content.purpose='content'
     LEFT JOIN LATERAL (
         -- The v1 bundle has a single collection slot. Keep its projection deterministic.
-        SELECT c.collection_id,c.title,c.kind,c.include_in_library
+        SELECT c.collection_id,c.title,c.kind,c.include_in_library,m.role,m.position,m.position_status,
+               m.issue_date,m.issue_date_end,m.cumulative_number
         FROM {catalog}catalog_collection_members m
         JOIN {catalog}catalog_collections c USING(collection_id)
         WHERE m.publication_id=p.publication_id AND c.include_in_library
@@ -232,7 +237,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261221_0079", operation="Static Library export")
+                             minimum_revision="20261222_0081", operation="Static Library export")
 
     def load_snapshot(self, *, should_stop=lambda: False, log=lambda _message: None):
         """Read normalized facts and exact identities without any catalog mutation."""

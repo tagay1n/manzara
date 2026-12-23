@@ -307,6 +307,15 @@ def _build_document(
             "work_type": str(work.get("@type") or ""),
         },
     }
+    if collection_id and row.get("collection_kind") == "periodical" and row.get("collection_role") == "issue":
+        record["periodical_issue"] = {
+            "number": row["issue_number"],
+            "number_status": row["issue_number_status"],
+            "year": record["facets"]["publication_year"],
+            "date": row["issue_date"],
+            "date_end": row["issue_date_end"],
+            "cumulative_number": row["cumulative_number"],
+        }
     preview = _preview(row, storage)
     if preview:
         record["preview"] = preview

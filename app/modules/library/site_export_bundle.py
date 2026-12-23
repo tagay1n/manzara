@@ -6,11 +6,12 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import tarfile
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
@@ -220,6 +221,36 @@ def verify_export_bundle(path: Path, *, should_stop: Callable[[], bool] = lambda
     return manifest
 
 
+def _is_issue_date(value: Any) -> bool:
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?", value):
+        return False
+    try:
+        date.fromisoformat(value + "-01" if len(value) == 7 else value)
+    except ValueError:
+        return False
+    return True
+
+
+def _verify_periodical_issue(record: Mapping[str, Any]) -> None:
+    issue = record["periodical_issue"]
+    required = {"number", "number_status", "year", "date", "date_end", "cumulative_number"}
+    if not isinstance(issue, dict) or not required.issubset(issue):
+        raise ValueError(f"Invalid periodical issue fields: {record['id']}")
+    number, status, year = issue["number"], issue["number_status"], issue["year"]
+    start, end, cumulative = issue["date"], issue["date_end"], issue["cumulative_number"]
+    if (
+        not record["relations"].get("collection_id")
+        or (number is None and status is not None)
+        or (number is not None and (not isinstance(number, str) or status not in ("confirmed", "reported", "provisional")))
+        or (year is not None and type(year) is not int)
+        or year != record["facets"]["publication_year"]
+        or (start is not None and not _is_issue_date(start))
+        or (end is not None and (not _is_issue_date(end) or start is None or len(end) != len(start) or end <= start))
+        or (cumulative is not None and (not isinstance(cumulative, str) or not re.fullmatch(r"[0-9]+(?:[–-][0-9]+)?", cumulative)))
+    ):
+        raise ValueError(f"Invalid periodical issue details: {record['id']}")
+
+
 def _verify_record(name, record, identifiers, references, paths):
     if not isinstance(record, dict):
         raise ValueError(f"Library export record must be an object: {name}")
@@ -235,6 +266,8 @@ def _verify_record(name, record, identifiers, references, paths):
     if name == "documents.jsonl":
         if metadata_contract_issues(record["work"]):
             raise ValueError(f"Invalid exported metadata: {identifier}")
+        if "periodical_issue" in record:
+            _verify_periodical_issue(record)
         relations = record["relations"]
         entities = {credit["entity_id"] for credit in relations["contributors"] if credit["entity_id"]}
         if relations["publisher_id"]:
