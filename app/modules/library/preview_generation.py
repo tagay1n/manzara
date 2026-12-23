@@ -14,7 +14,7 @@ from botocore.exceptions import (
     EndpointConnectionError,
     ReadTimeoutError,
 )
-from PIL import Image
+from PIL import Image, ImageStat
 
 from app.document_storage import (
     find_valid_cache_file,
@@ -241,6 +241,7 @@ def _select_detected_pages(
     boundary: Callable[[], None],
 ) -> tuple[int, list[PreviewPage], dict[int, PageAssessment]]:
     assessments: dict[int, PageAssessment] = {}
+    nonblank_pages: set[int] = set()
     with fitz.open(pdf_path) as document:
         page_count = int(document.page_count)
 
@@ -251,11 +252,15 @@ def _select_detected_pages(
                 image = _render_page_image(document, page_number)
                 assessment = page_detector.assess(image, page_number=page_number)
                 assessments[page_number] = assessment
+                # Ignore nearly uniform scans while allowing illustrated covers.
+                if not assessment.useful and max(ImageStat.Stat(image).stddev) >= 5.0:
+                    nonblank_pages.add(page_number)
             return assessment.useful
 
         selected = select_informative_preview_pages(
             page_count,
             is_useful=is_useful,
+            is_nonblank=lambda page_number: page_number in nonblank_pages,
         )
     return page_count, selected, assessments
 
@@ -291,6 +296,8 @@ def process_book(
             f"classes={list(assessment.detected_classes)} "
             f"seconds={assessment.inference_seconds:.3f}"
         )
+    if selected_pages and not any(assessment.useful for assessment in assessments.values()):
+        log(f"library previews: fallback md5={md5} page={selected_pages[0].page_number}")
     log(f"library previews: process md5={md5} pages={page_count} expected_previews={len(selected_pages)}")
     uploaded = reused = 0
     pages = []

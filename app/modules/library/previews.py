@@ -25,6 +25,7 @@ def select_informative_preview_pages(
     page_count: int,
     *,
     is_useful: Callable[[int], bool],
+    is_nonblank: Callable[[int], bool] | None = None,
     edge_limit: int | None = None,
 ) -> list[PreviewPage]:
     """Select distinct first/second/last roles from bounded useful edge pages."""
@@ -58,6 +59,12 @@ def select_informative_preview_pages(
         if page_number not in used and useful(page_number):
             selected["second"] = page_number
             break
+
+    if not selected and is_nonblank is not None:
+        for page_number in sorted(decisions):
+            if is_nonblank(page_number):
+                selected["first"] = page_number
+                break
 
     return [
         PreviewPage(role, selected[role], _ROLE_ALIASES[role])
