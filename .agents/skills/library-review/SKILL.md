@@ -9,6 +9,8 @@ Act as an independent editor for a general Tatar library. Follow the [repository
 
 Review only files with `complete = true`, `sharing_restricted = false`, extracted publication metadata and a completed, recorded file evaluation. Apply the [eligibility checks](references/progress.md#eligibility) to each target and supporting MD5 in every review mode. Incomplete or restricted files receive no editorial judgment.
 
+Apply the [periodical excerpt rules](references/editorial.md#periodical-excerpts) to detached pages and articles, including files cataloged under the magazine name. Never change the Yandex preview flag to describe missing pages.
+
 1. Read [progress](references/progress.md) and choose the requested scope. Default to continuing an open pass, otherwise discover eligible files without a review. For status or discussion read existing findings only.
 2. Follow [editorial review](references/editorial.md) for each target. Judge from metadata first. Only [inspect the original through the cache](../../../docs/document-normalization.md#review-one-document) when a material question remains. Work sequentially. Do not call Gemini. Flag category concerns for [$categories](../categories/SKILL.md) after inclusion review.
 3. Save authorized review progress only in `catalog_library_reviews` and private supporting artifacts. Respect explicitly read-only requests. Keep proposals separate from publication metadata, classification, inclusion, previews, publisher aliases and person normalization. Require separate authorization for catalog edits or cleanup.

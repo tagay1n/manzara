@@ -23,6 +23,8 @@ Before retiring approved ISBN or other duplicates, [reconcile the retained publi
 
 Check [member titles](references/titles.md) when reviewing new arrivals or a requested title scope. Apply high-confidence corrections within the owner's authorization. Group exceptions for discussion.
 
+For periodical articles and clippings, apply the [excerpt rules](../library-review/references/editorial.md#periodical-excerpts). When an eligible issue arrives, revisit only matching clippings. Keep containment decisions outside the duplicate and archive queues.
+
 Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. A request to review new files or save progress authorizes no change to the public catalog.
 
 ## Keep these boundaries

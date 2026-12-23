@@ -18,7 +18,7 @@ Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/pro
 
 5. **Include a work with its own valid ISBN.** Check the checksum and attribution to this edition. Assess both extracted and upstream identifiers, including explicitly labeled bibliographic citations. A cited textbook's ISBN cannot qualify a lesson plan. Distinguish an absent identifier from one belonging elsewhere or one whose attribution is uncertain.
 
-6. **Include other complete periodical issues.** Newspapers, journals, magazines, school and workplace editions and recurring editorial bulletins qualify. A title, number, date or description can establish an issue without page inspection. Cite the identifying title or description. A host credit, broad type, detached listing, single article or isolated cover is insufficient. Evaluate an independent work on its own merits only within an [eligible file](eligibility.md).
+6. **Include other complete periodical issues.** Newspapers, journals, magazines, school and workplace editions and recurring editorial bulletins qualify. A title, number, date or description can establish an issue without page inspection. Cite the identifying title or description. A host credit, broad type, detached listing, single article or isolated cover is insufficient. Apply the [excerpt rules](#periodical-excerpts) to partial holdings.
 
 7. **Include works issued by a professional publishing organization.** Establish responsibility for issuing this edition from the organizational publisher credit or upstream imprint. An organization label, printer, repository, school, affiliation or official body alone does not establish that role.
 
@@ -29,6 +29,20 @@ Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/pro
 10. **Otherwise exclude individual activities and ephemeral material.** Exclude resources primarily organizing, delivering or assessing one class or event, including lesson plans with incidental exercises, single-lesson slides, schedules, one-off tests, isolated answer keys and celebration scripts. Treat a submission as completed only with explicit evidence, and exclude on that basis only when responses impede reuse. Exclude invitations, bare agendas, site-specific support notices, advertising and disconnected fragments without independent reading value. Raw frequency counts without an identifiable corpus or scope do not establish a reference work.
 
 11. **Defer material uncertainty.** An unclear purpose can still allow inclusion under a decisive ISBN or publication rule. Missing publisher, ISBN, title, author or date alone never establishes exclusion. If unresolved evidence could change the decision, record `uncertain`, state the competing interpretations and identify what would resolve them. Leave the existing decision in place.
+
+## Periodical excerpts
+
+Identify the actual reading unit under rule 1 in an [eligible file](eligibility.md). Check the heading, opening and ending, continuation notices and source pages where necessary. A cover followed by a complete article may carry only the magazine title in the catalog. An issue membership, short length, generic title or difficult category never decides inclusion on its own.
+
+Check each byline and source citation in a selection. Use the printed article title when available. For an untitled selection, flag any proposed descriptive title as supplied. Keep a cited volume's edition, page count, compiler and publisher separate from the selection's own credits.
+
+- **A. Keep independent reading material.** Retain a readable article, interview, story or meaningful selection under rule 8 when the corresponding issue is missing or cannot replace it. Recommend classification by the content's own subject. Flag a misleading magazine-only title for correction. Record partial issue coverage and seek the missing issue.
+- **B. Exclude a fully covered extract.** Require the same edition and a complete, legible, included, selected and publicly eligible issue. Verify the entire extract against the issue, including illustrations, notes and boundaries, at equal or better visual quality. Record both MD5s and page spans. Keep added material, improved scans and useful compilations across issues. If a number, completeness or coverage remains uncertain, retain the file pending verification.
+- **C. Exclude disconnected fragments.** Under rule 10, exclude arbitrary scraps with no independently useful reading material even if the host is missing. Cite what the actual pages contain. Preserve useful partial material under A and defer ambiguous cases under rule 11.
+
+An extract may skip pages within one issue. If a consecutive match breaks, look for the next heading or passage elsewhere in the issue. Verify each remaining page and record the paired PDF page ranges. A break alone cannot establish that the extract contains additional material.
+
+Record B and C as editorial exclusions, separate from duplicate findings. Obtain authorization before changing file inclusion. Leave selection, storage, classification, source links, collection positions and `catalog_documents.complete` unchanged. Never add these exclusions to duplicate retirement plans. A newly available issue or the loss of a relied-on issue warrants a targeted recheck of the affected clippings.
 
 ## Independent verification
 
