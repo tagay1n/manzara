@@ -9,8 +9,12 @@ from app.task_runtime.logging import redact
 
 DESCRIPTIONS = {"description", "upstream.summary", "upstream.integrated_description"}
 TITLE_OR_DESCRIPTION = DESCRIPTIONS | {"name", "upstream.title"}
-NEWSPAPER_SOURCES = DESCRIPTIONS | {
+PERIODICAL_SOURCES = DESCRIPTIONS | {
     "publisher", "upstream.publisher", "upstream.collection",
+}
+ARTICLE_HOSTS = {
+    "ordinary_newspaper_article": "Newspaper",
+    "ordinary_magazine_article": "Periodical",
 }
 ISBN_FIELDS = {"isbn", "upstream.isbn"}
 HISTORICAL_NEWSPAPERS = {"historical_newspaper_issue", "historical_newspaper_supplement"}
@@ -22,7 +26,8 @@ class Evaluation(BaseModel):
 
     purpose: Literal[
         "legislation", "administration", "historical_report", "independent_work", "independent_learning",
-        "ordinary_newspaper_article", "classroom_activity", "ephemera", "unclear", "conflict",
+        "ordinary_newspaper_article", "ordinary_magazine_article",
+        "classroom_activity", "ephemera", "unclear", "conflict",
     ]
     isbn_status: Literal["absent", "this_work", "other_work", "uncertain"]
     publication: Literal[
@@ -50,7 +55,7 @@ class Evaluation(BaseModel):
         if self.publication == "complete_issue":
             return self.publication, True
         uncertain = self.isbn_status == "uncertain" or self.publication == "uncertain"
-        if self.purpose == "ordinary_newspaper_article":
+        if self.purpose in ARTICLE_HOSTS:
             if uncertain:
                 return "insufficient_evidence", None
             return self.purpose, False
@@ -88,11 +93,11 @@ def _validate_evidence(result: Evaluation, metadata: dict) -> None:
         raise GeminiModelResponseError("Cite the title or description supporting independent historical analysis")
 
     rule, applicable = result.decision
-    if rule == "ordinary_newspaper_article":
+    if rule in ARTICLE_HOSTS:
         host = metadata.get("isPartOf") or {}
-        newspaper_host = "isPartOf" in fields and host.get("@type") == "Newspaper"
-        if not fields & TITLE_OR_DESCRIPTION or not (newspaper_host or fields & NEWSPAPER_SOURCES):
-            raise GeminiModelResponseError("Cite the detached article's content and newspaper source")
+        matching_host = "isPartOf" in fields and host.get("@type") == ARTICLE_HOSTS[rule]
+        if not fields & TITLE_OR_DESCRIPTION or not (matching_host or fields & PERIODICAL_SOURCES):
+            raise GeminiModelResponseError("Cite the detached article's content and periodical source")
         return
     if applicable is None or rule in {"isbn", "professional_publisher"} or fields & TITLE_OR_DESCRIPTION:
         return

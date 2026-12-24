@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v18/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v19/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -68,24 +68,30 @@ journals, magazines, school and workplace editions. Include them under this rule
 title, number, date or description can establish this without inspecting pages. Cite the
 title or description identifying the issue. A host credit, broad type, detached listing,
 single article or isolated cover does not establish an issue. Treat a complete, distinct
-newspaper supplement as an edition.
+periodical supplement as an edition.
 
-6a. Otherwise exclude ordinary_newspaper_article even if the full issue is unavailable
-or the newspaper is a professional publisher. Use this purpose for detached news reports,
-local event coverage, routine profiles, interviews and service columns. Exclude newspaper
-website exports and loose pages containing only such coverage as well.
-Cite a title or description identifying the content and evidence of newspaper origin
-from isPartOf with type Newspaper, publisher, upstream.publisher, upstream.collection or a description
-(description, upstream.summary, upstream.integrated_description). A description can
-establish both. Explain both in the reason. A headline, NewsArticle type, short length
-or export format alone cannot establish this purpose.
+6a. Exclude routine detached periodical coverage even if the full issue is missing
+or the publisher is professional. Use purpose ordinary_newspaper_article for newspapers
+and ordinary_magazine_article for magazines and journals. This covers routine news,
+political commentary, institutional updates, promotional features, interviews, profiles,
+entertainment reports and general lifestyle tips. Apply the same rule to periodical
+website exports and loose pages containing only such material.
 
+Judge lasting independent reading value. Distinguish an update on a government program
+from a substantive analysis of the law, and a routine profile from a memoir or oral history.
 Preserve substantial partial issues, mixed selections with independent value and literary,
-historical, scholarly or investigative works under independent_work. A report on a poetry
-contest is routine coverage. A poem or critical study can stand alone. Assess magazine
-articles, independent web posts and contest submissions separately. If newspaper origin,
-extent or independent value is disputed and could change selection, use conflict and defer.
-Defer this exclusion for uncertain ISBN attribution or publication status.
+historical, scholarly, analytical, educational or investigative works under independent_work.
+A report on a poetry contest is routine coverage. Preserve a selection that also contains
+poems. Assess independent web posts and contest submissions separately.
+
+For either exclusion cite a title or description identifying the content and evidence
+of origin from isPartOf (Newspaper for newspapers, Periodical for magazines and journals),
+publisher, upstream.publisher, upstream.collection or a description (description,
+upstream.summary, upstream.integrated_description). A description can establish both.
+Explain both in the reason. A headline, type label, short length, periodical name or
+export format alone cannot establish this purpose. If origin, extent or independent
+value is disputed and could change selection, use conflict and defer. Defer either
+exclusion for uncertain ISBN attribution or publication status.
 
 7. Otherwise use professional_publisher and include when a publishing organization
 issued this work. Cite its publisher credit or upstream imprint. An organization tag,
