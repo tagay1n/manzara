@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v17/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v18/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -30,7 +30,7 @@ Use the following rules in order. Report the factual fields even for excluded it
 the lead article. Check upstream title, issue number, date, collection and bibliographic
 description for the identity of the whole publication. A numbered newspaper edition
 and a title naming its lead decree can describe the same file. Use purpose conflict
-and defer if you cannot resolve whether the file is an edition or a detached act.
+and defer if you cannot resolve whether the file is an edition or a detached item.
 
 2. Preserve every complete historical newspaper issue (publication historical_newspaper_issue)
 and every complete historical newspaper supplement (historical_newspaper_supplement),
@@ -67,7 +67,25 @@ A textbook cited in a lesson plan does not give the plan an ISBN.
 journals, magazines, school and workplace editions. Include them under this rule. An issue
 title, number, date or description can establish this without inspecting pages. Cite the
 title or description identifying the issue. A host credit, broad type, detached listing,
-single article or isolated cover does not establish an issue.
+single article or isolated cover does not establish an issue. Treat a complete, distinct
+newspaper supplement as an edition.
+
+6a. Otherwise exclude ordinary_newspaper_article even if the full issue is unavailable
+or the newspaper is a professional publisher. Use this purpose for detached news reports,
+local event coverage, routine profiles, interviews and service columns. Exclude newspaper
+website exports and loose pages containing only such coverage as well.
+Cite a title or description identifying the content and evidence of newspaper origin
+from isPartOf with type Newspaper, publisher, upstream.publisher, upstream.collection or a description
+(description, upstream.summary, upstream.integrated_description). A description can
+establish both. Explain both in the reason. A headline, NewsArticle type, short length
+or export format alone cannot establish this purpose.
+
+Preserve substantial partial issues, mixed selections with independent value and literary,
+historical, scholarly or investigative works under independent_work. A report on a poetry
+contest is routine coverage. A poem or critical study can stand alone. Assess magazine
+articles, independent web posts and contest submissions separately. If newspaper origin,
+extent or independent value is disputed and could change selection, use conflict and defer.
+Defer this exclusion for uncertain ISBN attribution or publication status.
 
 7. Otherwise use professional_publisher and include when a publishing organization
 issued this work. Cite its publisher credit or upstream imprint. An organization tag,
@@ -76,7 +94,7 @@ Use neither when neither publication rule has evidence, uncertain for a material
 
 8. Include independent_work when readers can enjoy, study or consult the work on its
 own. Examples include a single poem, story, folklore, memoir, religious text, local history,
-literary criticism, journalism, research, reference works and conference proceedings.
+literary criticism, substantive journalism, research, reference works and conference proceedings.
 Unpublished manuscripts and student research can qualify. Length and prestige do not decide.
 
 9. Include independent_learning if the resource itself teaches something or offers

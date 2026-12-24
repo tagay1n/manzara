@@ -7,9 +7,10 @@ from pydantic import BaseModel, ConfigDict, StrictInt, ValidationError
 from app.gemini_model_pool import GeminiModelResponseError
 from app.task_runtime.logging import redact
 
-TITLE_OR_DESCRIPTION = {
-    "name", "description", "upstream.title", "upstream.summary",
-    "upstream.integrated_description",
+DESCRIPTIONS = {"description", "upstream.summary", "upstream.integrated_description"}
+TITLE_OR_DESCRIPTION = DESCRIPTIONS | {"name", "upstream.title"}
+NEWSPAPER_SOURCES = DESCRIPTIONS | {
+    "publisher", "upstream.publisher", "upstream.collection",
 }
 ISBN_FIELDS = {"isbn", "upstream.isbn"}
 HISTORICAL_NEWSPAPERS = {"historical_newspaper_issue", "historical_newspaper_supplement"}
@@ -21,7 +22,7 @@ class Evaluation(BaseModel):
 
     purpose: Literal[
         "legislation", "administration", "historical_report", "independent_work", "independent_learning",
-        "classroom_activity", "ephemera", "unclear", "conflict",
+        "ordinary_newspaper_article", "classroom_activity", "ephemera", "unclear", "conflict",
     ]
     isbn_status: Literal["absent", "this_work", "other_work", "uncertain"]
     publication: Literal[
@@ -46,11 +47,18 @@ class Evaluation(BaseModel):
             return self.purpose, False
         if self.isbn_status == "this_work":
             return "isbn", True
-        if self.publication in {"complete_issue", "professional_publisher"}:
+        if self.publication == "complete_issue":
+            return self.publication, True
+        uncertain = self.isbn_status == "uncertain" or self.publication == "uncertain"
+        if self.purpose == "ordinary_newspaper_article":
+            if uncertain:
+                return "insufficient_evidence", None
+            return self.purpose, False
+        if self.publication == "professional_publisher":
             return self.publication, True
         if self.purpose in {"independent_work", "independent_learning"}:
             return self.purpose, True
-        if self.purpose == "unclear" or self.isbn_status == "uncertain" or self.publication == "uncertain":
+        if self.purpose == "unclear" or uncertain:
             return "insufficient_evidence", None
         return self.purpose, False
 
@@ -80,6 +88,12 @@ def _validate_evidence(result: Evaluation, metadata: dict) -> None:
         raise GeminiModelResponseError("Cite the title or description supporting independent historical analysis")
 
     rule, applicable = result.decision
+    if rule == "ordinary_newspaper_article":
+        host = metadata.get("isPartOf") or {}
+        newspaper_host = "isPartOf" in fields and host.get("@type") == "Newspaper"
+        if not fields & TITLE_OR_DESCRIPTION or not (newspaper_host or fields & NEWSPAPER_SOURCES):
+            raise GeminiModelResponseError("Cite the detached article's content and newspaper source")
+        return
     if applicable is None or rule in {"isbn", "professional_publisher"} or fields & TITLE_OR_DESCRIPTION:
         return
     corroborated = "genre" in fields and fields & {"isPartOf", "audience", "author", "editor"}
