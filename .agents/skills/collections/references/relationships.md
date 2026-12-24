@@ -55,7 +55,7 @@ For bibliographic membership and gap tracking, use the following rules.
 Require evidence of a publication sequence that readers can browse. A recurring event, common organizer or anniversary alone cannot establish one.
 
 - **Competition submissions.** Exclude groups based solely on entries and announcements for the same competition. A separately documented publication series can still qualify.
-- **Conference contributions.** Attach verified papers and extracts to the corresponding proceedings volume when identifiable. Count only the material present toward coverage.
+- **Conference contributions.** Exclude extracts and individual papers from published proceedings under the [publication excerpt rule](../../library-review/references/editorial.md#periodical-excerpts). A separately submitted manuscript can qualify independently. An event credit alone cannot establish publication.
 - **Schedules and commemorations.** Skip event timetables, annual programs and incidental groupings of speeches or anniversary books. Anniversary numbers describe the occasion. Check independently for an established publication series.
 - **Published proceedings.** Retain proceedings, festival anthologies and competition yearbooks. Distinguish the event number and date from the publication date and volume number.
 
@@ -65,10 +65,10 @@ For qualifying sets, record each document's role and event year or round when kn
 
 - Consolidate an explicit rename or documented resumption of the same publication under its latest verified title, even if the latest title is absent from the holdings. Preserve printed titles, run boundaries and numbering. Exclude confirmed suspensions from gap searches.
 - Keep a newly established successor separate, including one founded on an earlier publication or replacing it under the same name. Shared editorial heritage alone cannot establish continuity. When accounts conflict, document both and keep runs separate pending stronger evidence. Check the [periodical histories](../knowledge/periodicals.md) first.
-- Retain the periodical even when its only eligible holdings are articles or clippings reliably attributed to it. Apply the [periodical excerpt rules](../../library-review/references/editorial.md#periodical-excerpts) to each file. Count retained clippings as partial issue coverage. If the issue is unknown, link only to the periodical.
-- For a covered extract, record the withdrawal under `periodical-excerpts/<scope>/withdrawals.jsonl` in the private collections directory. Link the library evidence batch, both file identities and all matching page ranges. If an issue leaves the library, use these references to request targeted library reconsideration before counting any excluded clipping again.
+- Count eligible issues and distinct supplements, including whole-publication copies with gaps. Apply the [publication excerpt rule](../../library-review/references/editorial.md#periodical-excerpts) even when only clippings survive. A detached article supplies no public membership or coverage.
+- Record authorized withdrawals under `periodical-excerpts/<scope>/withdrawals.jsonl` in the private collections directory. Link each file to its library evidence batch and known source locators. Keep verified missing issues on the private search list. A change in host availability alone does not reopen the decision.
 - Exclude articles reprinted elsewhere from the original periodical's membership and coverage. Skip checks for reproduction methods.
-- Do not create separate collections or missing lists for recurring columns or works serialized in a periodical. Their original articles and pages can still belong to the periodical. Assess separately issued books or volumes on their own evidence.
+- Do not create separate collections or missing lists for recurring columns or works serialized in a periodical. Assess separately issued books or volumes on their own evidence.
 
 ## Publisher credits and series
 
@@ -87,9 +87,9 @@ Give each group a stable review ID independent of its display name. Preserve his
 | Literary cycle | Authorial intent, publisher statements or explicit narrative continuation | Retain independently published works in documented cycles, including unnumbered sequels. Recurring characters alone are insufficient. |
 | Publisher project | Series imprint, list or documented editorial project | Apply the reader test to numbered and unnumbered series. Shared design or topic alone is insufficient. |
 | [Courses and companions](#courses-and-companion-publications) | Program statements, grade sequences or explicit companion references | Count roles separately within each grade, level and edition. |
-| [Events and institutions](#events-and-institutions) | Proceedings imprint, volume sequence or anthology series statement | Count published volumes separately from event rounds and partial contributions. |
+| [Events and institutions](#events-and-institutions) | Proceedings imprint, volume sequence or anthology series statement | Count published volumes separately from event rounds. Individual contributions supply no volume coverage. |
 | Editions of the same book | Work identity, revision statements, imprint, publication year and text comparison | Exclude edition-only groups even when content differs. Apply the [library edition rule](copies.md#choose-the-library-edition). Preserve independent series memberships. |
-| Excerpt or bound compilation | Host, installment labels, page spans and continuation statements | Record containment for coverage. Require a qualifying relationship beyond containment, such as a documented conference contribution. |
+| Anthology or bound compilation | Host, installment labels, page spans and continuation statements | Count the eligible publication. Exclude individual texts from named digital anthologies. Containment alone creates no collection. |
 
 Group an author's multivolume collected works by their publication sequence. Keep edition details internally for each volume. Record a publication's immediate set and each independently supported membership in the review index. Distinguish inherited grouping from direct membership when counting positions.
 
@@ -101,7 +101,7 @@ Record documented abridgments and mark their reduced extent without creating an 
 
 - Link every relevant MD5 to the publication and positions it represents. A file can contain multiple volumes. A combined issue occupies one issued unit and may cover several labels.
 - Apply [copy review](copies.md) within each edition and format. Extra copies and formats do not add numbered positions. An edition can have several preferred files across formats. Preserve each file identity and its actual coverage.
-- Record complete, partial or unknown content with page or part ranges when known. Several fragments can jointly cover content only when the spans and edition alignment are verified. An unmatched page is evidence of a fragment.
+- Record complete, partial or unknown content with page or part ranges when known. Combine coverage across eligible copies only when spans and edition alignment are verified. Excluded components never supply coverage.
 
 ## Maintain two completeness assessments
 

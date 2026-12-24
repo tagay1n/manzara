@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v19/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v20/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -31,6 +31,26 @@ the lead article. Check upstream title, issue number, date, collection and bibli
 description for the identity of the whole publication. A numbered newspaper edition
 and a title naming its lead decree can describe the same file. Use purpose conflict
 and defer if you cannot resolve whether the file is an edition or a detached item.
+
+Apply purpose publication_excerpt before any inclusion rule. Exclude individual
+newspaper, magazine and journal articles, clippings, offprints, detached chapters,
+selected pages and papers taken from proceedings. Exclude individual texts and
+supporting sections distributed as components of a named digital anthology or reader,
+even without a print edition. This applies even to a complete poem, story or scholarly
+article, a selection of several contributions, or a component whose host is unavailable.
+
+Cite the title or description identifying the item and evidence of its source from
+isPartOf, publisher, upstream.publisher, upstream.collection, description, upstream.summary
+or upstream.integrated_description. A description may establish both. Explain both facts.
+An ISBN of the containing edition belongs to other_work. A type, headline, short length,
+host name, project name or overlap with a collected edition alone is insufficient.
+Use conflict if the item's extent, provenance, edition status or ISBN attribution
+is materially disputed.
+
+Continue with the rules below for whole publications, including copies with missing
+pages, complete anthologies, independently issued volumes, supplements and standalone
+works. Assess an independent manuscript or edition on its own even if the same text
+also appears in an anthology. A shared website or publisher does not make an anthology.
 
 2. Preserve every complete historical newspaper issue (publication historical_newspaper_issue)
 and every complete historical newspaper supplement (historical_newspaper_supplement),
@@ -69,29 +89,6 @@ title, number, date or description can establish this without inspecting pages. 
 title or description identifying the issue. A host credit, broad type, detached listing,
 single article or isolated cover does not establish an issue. Treat a complete, distinct
 periodical supplement as an edition.
-
-6a. Exclude routine detached periodical coverage even if the full issue is missing
-or the publisher is professional. Use purpose ordinary_newspaper_article for newspapers
-and ordinary_magazine_article for magazines and journals. This covers routine news,
-political commentary, institutional updates, promotional features, interviews, profiles,
-entertainment reports and general lifestyle tips. Apply the same rule to periodical
-website exports and loose pages containing only such material.
-
-Judge lasting independent reading value. Distinguish an update on a government program
-from a substantive analysis of the law, and a routine profile from a memoir or oral history.
-Preserve substantial partial issues, mixed selections with independent value and literary,
-historical, scholarly, analytical, educational or investigative works under independent_work.
-A report on a poetry contest is routine coverage. Preserve a selection that also contains
-poems. Assess independent web posts and contest submissions separately.
-
-For either exclusion cite a title or description identifying the content and evidence
-of origin from isPartOf (Newspaper for newspapers, Periodical for magazines and journals),
-publisher, upstream.publisher, upstream.collection or a description (description,
-upstream.summary, upstream.integrated_description). A description can establish both.
-Explain both in the reason. A headline, type label, short length, periodical name or
-export format alone cannot establish this purpose. If origin, extent or independent
-value is disputed and could change selection, use conflict and defer. Defer either
-exclusion for uncertain ISBN attribution or publication status.
 
 7. Otherwise use professional_publisher and include when a publishing organization
 issued this work. Cite its publisher credit or upstream imprint. An organization tag,
