@@ -25,7 +25,7 @@ Before retiring approved ISBN or other duplicates, [reconcile the retained publi
 
 Check [member titles](references/titles.md) when reviewing new arrivals or a requested title scope. Apply high-confidence corrections within the owner's authorization. Group exceptions for discussion.
 
-Apply the [publication excerpt rule](../library-review/references/editorial.md#periodical-excerpts) before counting holdings. Flag detached articles, chapters, proceedings papers and individual texts in named digital anthologies for editorial exclusion even when the source is missing. Preserve verified leads for the whole publication. Keep eligible issues and volumes with page gaps. Keep withdrawals outside the duplicate and archive queues.
+Apply the [publication excerpt rule](../library-review/references/editorial.md#periodical-excerpts) before counting holdings or confirming standalone status. Check [periodical names in publisher credits](../library-review/references/editorial.md#periodical-names-in-publisher-credits) even when the catalog shows a book with no host. Flag detached articles, chapters, proceedings papers and individual texts in named digital anthologies for editorial exclusion even when the source is missing. Preserve verified leads for the whole publication. Keep eligible issues and volumes with page gaps. Keep withdrawals outside the duplicate and archive queues.
 
 Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. A request to review new files or save progress authorizes no change to the public catalog.
 
