@@ -25,6 +25,8 @@ Use the [collection model](../../../../docs/catalog-model.md#collection-membersh
 
 For a new file of an existing publication, check its inherited memberships before proposing new links. For a new publication, compare matching titles, historical aliases, sections and gaps with the catalog. Keep a proposed link in the evidence until approved. Record the catalog ID alongside the research group ID when known. A private shortlist or a historical `member` outcome cannot establish a current link.
 
+For each verified periodical issue in scope, reconcile the review evidence with the live publication and **all** memberships before reporting completion. Check `PublicationIssue`, a visible `periodical` with role `issue`, and the [printed issue details](titles.md#what-to-normalize). Include historical single-holding, single-position and source-only decisions when reassessing a run. Verify the actual file extent before counting an issue. Report unlinked, hidden or conflicting records separately, including when a lower-ID visible collection would displace the issue in the [site export](../../../../app/modules/library/guidance/site-export.md#bundle-v1). After authorized edits repeat the check and report remaining exceptions.
+
 When the owner authorizes catalog edits, recheck eligibility and the affected rows immediately before saving. Apply only the approved changes in one transaction. Preserve unrelated memberships, stable IDs and visibility. Follow the model for kind, section, role, position, position status and sort order. Verify the affected rows after commit and refresh only the corresponding evidence and gap lists. Never replace the full catalog during incremental review.
 
 ## Carry forward evidence

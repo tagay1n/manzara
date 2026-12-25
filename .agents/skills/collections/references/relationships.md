@@ -6,11 +6,13 @@ A collection is a bibliographically identifiable group of documents linked by a 
 
 Maintain a collection when it helps a reader find another distinct publication, follow a sequence or browse a coherent set. Explain what the reader can navigate to. Count accessible publication positions. Several scans, formats, printings or editions of one book provide no such navigation. A section within a page adds no separate page.
 
-Apply this test before every relationship rule below. Ignore relationships that would only support internal classification or direct book links. Skip their membership records, histories and gap searches. Continue checking each file independently for copies, editions and other qualifying collections.
+Apply the periodical exception below before this navigation test. Ignore relationships that would only support internal classification or direct book links. Skip their membership records, histories and gap searches. Continue checking each file independently for copies, editions and other qualifying collections.
 
 ## Single-file collections
 
-Retain an incomplete collection even with one eligible file when the documented larger set would provide reader navigation. Cite a volume statement, periodical masthead or publisher’s series list. For example, keep volume 3 of a documented five-volume work and track the other volumes. Defer the page until distinct holdings are navigable. A lone book, edition number or generic imprint cannot establish a larger set.
+**Periodicals.** Recommend a visible `periodical` collection and an `issue` membership from the first verified issue, even with one file or one position. Verify the masthead, locality, issuing body, dates and numbering against existing runs before creating a collection. Qualify namesakes by locality or institution in the collection title. Preserve the printed publication title. Apply the [issue title and type rules](titles.md#what-to-normalize) and [reconcile the link](progress.md#check-catalog-membership). A whole-issue scan with gaps still qualifies. A detached article, a single annual date or a numbered book alone cannot establish an issue.
+
+**Other sets.** Retain an incomplete collection even with one eligible file when the documented larger set would provide reader navigation. Cite a volume statement or publisher’s series list. For example, keep volume 3 of a documented five-volume work and track the other volumes. Defer the page until distinct holdings are navigable. A lone book, edition number or generic imprint cannot establish a larger set.
 
 Record missing publications in the [separate research list](progress.md#keep-supporting-artifacts-small). Distinguish confirmed gaps from inferred or planned entries. Never create placeholder catalog records.
 

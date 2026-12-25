@@ -7,7 +7,7 @@ description: Discover and review bibliographic collections in Manzara’s Tatar 
 
 Review the owner's library as a bibliographer. Give the owner traceable findings, a finite workload and a way to resume in a fresh conversation.
 
-Maintain only collections that help readers navigate, including documented incomplete sets that would do so with further holdings. Skip incidental relationships and direct book links. Keep file checkpoints, duplicate screening and latest-edition selection independent of collection membership. For new arrivals, retrieve matching evidence only.
+Maintain collections that help readers navigate, including documented incomplete sets that would do so with further holdings. [Publish verified periodicals from the first issue](references/relationships.md#single-file-collections). Skip incidental relationships and direct book links. Keep file checkpoints, duplicate screening and latest-edition selection independent of collection membership. For new arrivals, retrieve matching evidence only.
 
 ## Choose the task
 
@@ -35,7 +35,7 @@ Use the [current catalog](references/progress.md#check-catalog-membership) for a
 
 - Follow the repository [instructions](../../../AGENTS.md) and [ownership map](../../../docs/architecture.md). Read the catalog in read-only transactions. Keep status reports and explicitly read-only investigations free of database writes. Never run upstream tasks or alter eligibility or editorial judgments to qualify a file.
 - Save public review checkpoints only in `catalog_collection_reviews`. Use the guarded [ISBN commands](../../../docs/document-cleanup.md#review-commands) to refresh `library_isbn_duplicate_reviews` and save verified keep-all decisions. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.
-- This review allows singletons and multiple memberships. Recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
+- Allow multiple memberships. Except for verified periodicals, recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
 - Preserve the original Tatar titles and scripts. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
 
 Close with coverage, changes since the previous checkpoint, copy recommendations, uncertainties, gaps worth searching for and links to the saved findings. Record and report [metadata discrepancies](../../../docs/document-normalization.md#metadata-discrepancies-for-owner-review) separately, including those found in supporting files. State the next unfinished scope or that the selected review is complete.

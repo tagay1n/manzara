@@ -8,7 +8,7 @@ Select works for a general Tatar public library serving readers of all ages and 
 
 Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/prompts/metadata_evaluation.py) and the [backend decision order](../../../../app/modules/library/runtime/metadata/evaluation_response.py) documented in the [metadata contract](../../../../app/modules/library/guidance/metadata.md#evaluation-evidence-and-validation). Establish identity first, then use the first decisive rule. Resolve material uncertainty under rule 11 before recommending exclusion.
 
-1. **Identify the whole file.** Apply the [owner exclusion](#jehovahs-witnesses-publications) and the [publication excerpt rule](#periodical-excerpts) before any inclusion rule. Compare extracted title, description and credits with upstream title, issue number, date, collection and bibliographic description. Distinguish the file from its host, a cited book or a source work. A decree title may describe only the lead article in a numbered newspaper. If the file's identity or official function remains in conflict, record `uncertain` before applying any inclusion rule.
+1. **Identify the whole file.** Check [Jehovah’s Witnesses publications](#jehovahs-witnesses-publications), [Electronic Tatarstan documents](#electronic-tatarstan-documents), [publication excerpts](#periodical-excerpts) and [individual poems](#individual-poems) before any inclusion rule. Compare extracted title, description and credits with upstream title, issue number, date, collection and bibliographic description. Distinguish the file from its host, a cited book or a source work. A decree title may describe only the lead article in a numbered newspaper. If the file's identity or official function remains in conflict, record `uncertain` before applying any inclusion rule.
 
 2. **Include complete historical newspapers and supplements.** Preserve every complete historical issue and every complete supplement, including a separately cataloged supplement tied to a parent issue. This overrides rule 4 even when the entire edition prints a decree, award roll, election list or budget. Cite the title or description identifying the edition and explain its historical context. No fixed age cutoff applies. A newspaper citation, printer credit, isolated page, detached list or separately reprinted act cannot establish completeness.
 
@@ -22,7 +22,7 @@ Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/pro
 
 7. **Include works issued by a professional publishing organization.** Apply the [excerpt rules](#periodical-excerpts) before treating a periodical credit as an imprint. Establish responsibility for issuing this edition from the organizational publisher credit or upstream imprint. An organization label, printer, repository, school, affiliation or official body alone does not establish that role.
 
-8. **Include independent works.** Include material readers can enjoy, study or consult on its own. Examples include a single poem, stories, folklore, memoirs, religious texts, local histories, literary criticism, substantive journalism, research, reference works and conference proceedings. Unpublished manuscripts and student research can qualify.
+8. **Include independent works.** Include material readers can enjoy, study or consult on its own. Examples include poetry collections, stories, folklore, memoirs, religious texts, local histories, literary criticism, substantive journalism, research, reference works and conference proceedings. Unpublished manuscripts and student research can qualify.
 
 9. **Include independent learning resources.** The material itself must explain a subject or provide substantial practice beyond a particular lesson. Examples include grammar explanations, workbooks, blank Olympiad papers, reusable exam models, question banks across topics, self-check exercises and teaching guides with concrete methods and examples.
 
@@ -38,6 +38,12 @@ Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/pro
 - Follow issue links even when the title is only a date, headline or `Өйрәнү басмасы`. Check `The Watchtower` / `Күзәтү манарасы` / `Сторожевая башня` and `Awake!` / `Уяныгыз!` / `Пробудитесь!`. Use source grouping and `jw.org` as leads for uncredited items. A folder, isolated link, Bible quotation, divine name or subject mention alone cannot establish authorship or publication.
 - Cite the responsible imprint, official authorship or verified issue identity for this edition. If unclear, [inspect the original](../../../../docs/document-normalization.md#review-one-document), including the EPUB package publisher and creator or the printed masthead or colophon. Defer unresolved attribution under rule 11. Record missing credits separately.
 
+## Electronic Tatarstan documents
+
+**1b. Exclude Electronic Tatarstan administrative documents.** Check observed publisher credits, portal aliases such as `Электрон Татарстан`, and official document markings. Inspect the heading and footer when a guide or news story could be an administrative attachment. Compare the addressee, registration number, generation date and original pagination with the file's extent. Record the evidence before applying general reference or journalism criteria.
+
+A document-processing logo alone does not establish a [publishing role](../../../../docs/document-normalization.md#establish-the-publishing-role). Flag unsupported credits separately. A portal mention, recent date or instructional format alone does not disqualify an independent work.
+
 ## Periodical excerpts
 
 **F. Exclude detached publication components.** Apply this rule to all publication types. It supersedes cases A through E for new decisions and requested reconsiderations. Preserve historical evidence. The decisive question is whether the file represents a publication in its own right or only material selected from a larger publication.
@@ -51,6 +57,14 @@ Start with [eligible](eligibility.md) metadata and prior evidence. Establish bot
 Record the source and page locators when known, using the printed title for each work. Flag supplied titles and metadata discrepancies. Preserve verified leads for missing whole publications. Reconsider an exclusion on new evidence of the file's identity or at the owner's request. Changes in host availability alone do not affect it.
 
 Obtain authorization before changing file inclusion. Preserve selection, storage, classification, source links, collection positions and `catalog_documents.complete`. Keep these editorial decisions outside duplicate retirement and archival plans.
+
+## Individual poems
+
+**1c. Exclude loose copies of one poem.** Use the excerpt rule first when a source publication is established. Otherwise exclude a single poem circulated on its own sheet or as a plain digital transcription. This applies with or without a printed title, byline, date, dedication, portrait or illustration. The author's reputation and the poem's age do not establish the value of this particular copy.
+
+- Search titles, descriptions, genre variants and upstream records across formats. One or two pages, a first line used as a title and missing imprint details are leads only. Check longer files too. Never infer a loose poem from length, genre or missing fields alone.
+- Establish that the file contains one text. When metadata is inconclusive, inspect the opening, intervening headings, ending, pagination and any edition or provenance marks. Record the evidence and locators. Distinguish a composition date from the date of the copy. Assess song sheets and other genres separately.
+- Preserve collections, anthologies, independently issued editions of one poem, original manuscripts, archival originals, historical facsimiles and substantive annotated or scholarly editions under the usual rules. If the distinction remains unresolved, defer under rule 11.
 
 ## Independent verification
 

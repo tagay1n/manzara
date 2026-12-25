@@ -22,7 +22,7 @@ class Evaluation(BaseModel):
 
     purpose: Literal[
         "legislation", "administration", "historical_report", "independent_work", "independent_learning",
-        "publication_excerpt",
+        "publication_excerpt", "individual_poem",
         "classroom_activity", "ephemera", "unclear", "conflict",
     ]
     isbn_status: Literal["absent", "this_work", "other_work", "uncertain"]
@@ -41,8 +41,10 @@ class Evaluation(BaseModel):
         if self.purpose == "conflict":
             return "conflict", None
         uncertain = self.isbn_status == "uncertain" or self.publication == "uncertain"
-        if self.purpose == "publication_excerpt":
+        if self.purpose in {"publication_excerpt", "individual_poem"}:
             if self.publication in WHOLE_EDITIONS or self.isbn_status == "this_work":
+                return "conflict", None
+            if self.purpose == "individual_poem" and self.publication == "professional_publisher":
                 return "conflict", None
             if uncertain:
                 return "insufficient_evidence", None
@@ -91,6 +93,10 @@ def _validate_evidence(result: Evaluation, metadata: dict) -> None:
         raise GeminiModelResponseError("Cite the title or description supporting independent historical analysis")
 
     rule, applicable = result.decision
+    if rule == "individual_poem":
+        if not fields & DESCRIPTIONS and not ("genre" in fields and fields & TITLE_OR_DESCRIPTION):
+            raise GeminiModelResponseError("Cite a description or title with genre identifying a loose poem")
+        return
     if rule == "publication_excerpt":
         if not fields & TITLE_OR_DESCRIPTION or not fields & EXCERPT_SOURCES:
             raise GeminiModelResponseError("Cite the detached component and its publication or anthology source")

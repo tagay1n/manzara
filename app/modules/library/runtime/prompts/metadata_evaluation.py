@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v20/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v21/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -46,6 +46,16 @@ An ISBN of the containing edition belongs to other_work. A type, headline, short
 host name, project name or overlap with a collected edition alone is insufficient.
 Use conflict if the item's extent, provenance, edition status or ISBN attribution
 is materially disputed.
+
+Next use purpose individual_poem to exclude a loose copy of one poem, including a
+plain digital retyping, even without a known host. A title, dedication, portrait,
+byline, early composition date or famous author does not turn it into an edition.
+Cite a description or a title with genre and explain what identifies a lone text.
+Length, genre or missing publication data alone cannot establish this.
+Assess poetry collections, anthologies, independently issued single-poem editions,
+original manuscripts, archival originals, historical facsimiles and substantive
+annotated or scholarly editions under the remaining rules. Use conflict and defer
+if the metadata cannot distinguish a loose poem from one of these works.
 
 Continue with the rules below for whole publications, including copies with missing
 pages, complete anthologies, independently issued volumes, supplements and standalone
@@ -96,7 +106,7 @@ printer, repository, school, affiliation or official body alone does not establi
 Use neither when neither publication rule has evidence, uncertain for a material ambiguity.
 
 8. Include independent_work when readers can enjoy, study or consult the work on its
-own. Examples include a single poem, story, folklore, memoir, religious text, local history,
+own. Examples include a poetry collection, story, folklore, memoir, religious text, local history,
 literary criticism, substantive journalism, research, reference works and conference proceedings.
 Unpublished manuscripts and student research can qualify. Length and prestige do not decide.
 
