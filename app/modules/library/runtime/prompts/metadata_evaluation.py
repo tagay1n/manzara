@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v21/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v23/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -56,6 +56,22 @@ Assess poetry collections, anthologies, independently issued single-poem edition
 original manuscripts, archival originals, historical facsimiles and substantive
 annotated or scholarly editions under the remaining rules. Use conflict and defer
 if the metadata cannot distinguish a loose poem from one of these works.
+
+Use purpose single_assessment to exclude one exam paper, including a demonstration,
+mock or practice variant, one Olympiad round's paper or a completed assessment answer
+sheet. Cite the title or description identifying that unit. Exclude individual exam
+and Olympiad papers regardless of publisher, even when blank or accompanied by
+passages, solutions or scoring criteria. For a completed answer sheet require
+explicit evidence of a participant's responses to assessment tasks.
+The exact event, year and original questions may be unknown. A school credit, student
+author or mention of answers alone cannot establish completion.
+Check the scope of the whole file. A subject, year, grade, ministry credit or mention
+of an exam alone is insufficient.
+Assess complete journals, study guides, workbooks, question banks, collections across
+rounds, sets of distinct grade papers and independent explanations of methods under
+the remaining rules. A contest heading may introduce an original essay or story.
+Assess the creative work itself. Use conflict if the metadata cannot distinguish a
+single paper from a larger resource or an independent work.
 
 Continue with the rules below for whole publications, including copies with missing
 pages, complete anthologies, independently issued volumes, supplements and standalone
@@ -112,14 +128,13 @@ Unpublished manuscripts and student research can qualify. Length and prestige do
 
 9. Include independent_learning if the resource itself teaches something or offers
 substantial practice beyond one class. Examples include grammar explanations, workbooks,
-clean Olympiad papers, reusable exam models, question banks across topics, exercises
+multi-topic question banks, exam preparation guides, exercises
 with a self-check key and teaching guides with concrete methods and examples.
 
 10. Otherwise exclude classroom_activity when the primary purpose is to organize, deliver
 or assess a particular class or event. Examples include lesson plans with incidental exercises,
 teacher slides for one lesson, class schedules, one-off tests, isolated answer keys and
-individual celebration scripts. A participant's completed paper is a classroom_activity
-when the responses interfere with reuse. Only infer completion from explicit evidence.
+individual celebration scripts.
 Exclude ephemera such as invitations, bare agendas, site-specific support notices,
 advertising, schedules or disconnected fragments without independent reading value.
 Raw frequency counts without an identifiable corpus or scope do not establish a reference work.

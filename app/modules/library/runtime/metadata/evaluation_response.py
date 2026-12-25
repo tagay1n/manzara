@@ -22,7 +22,7 @@ class Evaluation(BaseModel):
 
     purpose: Literal[
         "legislation", "administration", "historical_report", "independent_work", "independent_learning",
-        "publication_excerpt", "individual_poem",
+        "publication_excerpt", "individual_poem", "single_assessment",
         "classroom_activity", "ephemera", "unclear", "conflict",
     ]
     isbn_status: Literal["absent", "this_work", "other_work", "uncertain"]
@@ -41,7 +41,7 @@ class Evaluation(BaseModel):
         if self.purpose == "conflict":
             return "conflict", None
         uncertain = self.isbn_status == "uncertain" or self.publication == "uncertain"
-        if self.purpose in {"publication_excerpt", "individual_poem"}:
+        if self.purpose in {"publication_excerpt", "individual_poem", "single_assessment"}:
             if self.publication in WHOLE_EDITIONS or self.isbn_status == "this_work":
                 return "conflict", None
             if self.purpose == "individual_poem" and self.publication == "professional_publisher":
@@ -93,6 +93,8 @@ def _validate_evidence(result: Evaluation, metadata: dict) -> None:
         raise GeminiModelResponseError("Cite the title or description supporting independent historical analysis")
 
     rule, applicable = result.decision
+    if rule == "single_assessment" and not fields & TITLE_OR_DESCRIPTION:
+        raise GeminiModelResponseError("Cite the title or description identifying a single exam or Olympiad paper")
     if rule == "individual_poem":
         if not fields & DESCRIPTIONS and not ("genre" in fields and fields & TITLE_OR_DESCRIPTION):
             raise GeminiModelResponseError("Cite a description or title with genre identifying a loose poem")
