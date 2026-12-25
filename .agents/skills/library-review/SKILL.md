@@ -13,6 +13,8 @@ Before any inclusion rule, check each edition for [Jehovah’s Witnesses publica
 
 Check [single assessment papers](references/editorial.md#single-assessment-papers) before relying on a publisher or independent practice value. Exclude clearly completed answer sheets even when the event is unknown. Preserve independent creative submissions, study guides, question banks and complete issues that contain sample papers.
 
+Check [bibliographies and link lists](references/editorial.md#bibliographies-and-link-lists) before accepting reference value. Exclude bare links and loose citations. Verify the scope of indexes, distinguish cited books from the file and compare superseded lists with their fuller versions.
+
 1. Read [progress](references/progress.md) and choose the requested scope. Default to continuing an open pass, otherwise discover eligible files without a review. For status or discussion read existing findings only.
 2. Follow [editorial review](references/editorial.md) for each target. Judge from metadata first. Only [inspect the original through the cache](../../../docs/document-normalization.md#review-one-document) when a material question remains. Work sequentially. Do not call Gemini. Flag category concerns for [$categories](../categories/SKILL.md) after inclusion review.
 3. Save authorized review progress only in `catalog_library_reviews` and private supporting artifacts. Respect explicitly read-only requests. Keep proposals separate from publication metadata, classification, inclusion, previews, publisher aliases and person normalization. Require separate authorization for catalog edits or cleanup.

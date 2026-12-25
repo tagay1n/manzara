@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v23/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v24/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -73,6 +73,21 @@ the remaining rules. A contest heading may introduce an original essay or story.
 Assess the creative work itself. Use conflict if the metadata cannot distinguish a
 single paper from a larger resource or an independent work.
 
+Use purpose loose_reference_list for a file consisting only of web links, download
+pointers or loose bibliographic citations. Cite a title or description establishing
+what the file offers. Destination labels, catalog notes, topic headings and dates
+on individual citations alone do not establish independent reference value.
+Distinguish a list of books from the books themselves. Attribute a cited work's
+ISBN to other_work. Its publisher, author, pagination and title do not identify
+the list. Use publication_excerpt for a detached entry from a known handbook.
+
+Assess standalone published bibliographies, historical catalogs, indexes organized
+by year or specialist subject, guides to defined holdings, author profiles and
+reading guides with substantive annotations or a selection rationale under the
+remaining rules. Explain the scope or guidance readers can use. The word bibliography,
+length or a missing credit cannot decide. Use conflict and defer when the evidence
+cannot distinguish a bare list from an independent reference work.
+
 Continue with the rules below for whole publications, including copies with missing
 pages, complete anthologies, independently issued volumes, supplements and standalone
 works. Assess an independent manuscript or edition on its own even if the same text
@@ -97,8 +112,8 @@ distinguish a substantive survey from routine official reporting, use conflict a
 4. Otherwise exclude legislation and administration regardless of ISBN or publisher.
 Use legislation for the legal text itself, including laws, decrees and regulations.
 Use administration for orders, resolutions, minutes, budgets, routine institutional
-activity reports, forms and certificates. A resolution adopting a speech's proposals
-remains an official act. Distinguish it from a published speech, study of law, annotated
+activity reports, internal payment logs, forms and certificates. A resolution adopting
+a speech's proposals remains an official act. Distinguish it from a published speech, study of law, annotated
 sourcebook or substantial debate accompanied by official texts. A government issuer or
 work type alone cannot decide. A recurring bulletin reporting on events can qualify
 as a periodical. A compendium issued to promulgate official acts stays excluded.
@@ -135,8 +150,9 @@ with a self-check key and teaching guides with concrete methods and examples.
 or assess a particular class or event. Examples include lesson plans with incidental exercises,
 teacher slides for one lesson, class schedules, one-off tests, isolated answer keys and
 individual celebration scripts.
-Exclude ephemera such as invitations, bare agendas, site-specific support notices,
-advertising, schedules or disconnected fragments without independent reading value.
+Exclude ephemera such as invitations, bare agendas, standalone contest results,
+site-specific support notices, advertising, schedules or disconnected fragments
+without independent reading value.
 Raw frequency counts without an identifiable corpus or scope do not establish a reference work.
 
 11. Use purpose unclear when the purpose is unknown. A clear publication or ISBN rule can
