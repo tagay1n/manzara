@@ -11,6 +11,22 @@ Apply [eligibility](eligibility.md) before using any holding. Review three quest
 
 For a large pass, build a private lookup from the frozen relevant names and structured components. Retrieve candidates by surname variants with compatible initials, alternative word order, script equivalents and independently attested aliases. Include work and collection links to find pseudonyms or unexpected spellings. Reuse earlier decisions for the same pair and context. For new arrivals query existing candidates and add the new keys once. Avoid comparing every pair or reopening each earlier book.
 
+## Tatar and Russified spellings
+
+Search in both directions within Cyrillic, even when Gemini returned separate identities. Compare surnames, given names, initials and patronymics. Try forms such as `ә` with `а` or `е`, `ө` with `о`, `ү` with `у`, `җ` with `ж` or `дж`, `ң` with `н` and `һ` with `х`. Also look for conventional spellings that change several sounds or endings. Use these comparisons to retrieve candidates only. Check each attribution against work and role evidence and look for namesakes that the simpler spelling could hide.
+
+For a Tatar person, use verified modern Tatar Cyrillic for the canonical name, even when the Russified spelling is more frequent, more complete or attached to the approved identity. Apply this preference to both [literary and biographical names](#literary-and-biographical-names). Verify the person's background and the spelling from reliable biographical or bibliographic evidence. A book's language, a surname or a single letter alone cannot establish either. If only a partial Tatar form is supported, keep the verified components and investigate the gaps. If the Tatar spelling cannot be established, leave that question open. Never restore letters mechanically or Tatarize other people's names by analogy.
+
+Keep the exact printed credits. Retain attested Russified forms as searchable aliases for the supported person or people. A faithful variant is not a metadata discrepancy. Keep transcription errors out of the aliases. Choose the surviving identity separately from its spelling. If an approved record needs a different display name or components, present the change for [owner approval](approval.md).
+
+## Literary and biographical names
+
+Use the established literary name for public display. This can be a pen name or the familiar form without a patronymic. Verify sustained use in bylines or authoritative bibliographies and an explicit connection to the same person in a reliable source. A single short signature is insufficient. Where no literary name is established, use the best supported canonical form.
+
+Keep the full verified biographical name, its components and their sources in the internal identity evidence. Record the two forms separately. Never combine a pen surname with a birth patronymic to invent a longer name. Keep the printed credit intact.
+
+Propose one identity searchable under both forms. Keep the display name and its catalog components consistent. When the full name differs, include it as a separate confirmed search alias in the [approval proposal](approval.md). Verify the exported name and aliases lead to the same person. A confirmed alias can appear in the public bundle, so include only documented public forms. Keep private evidence internal. If the link is uncertain, a name is shared, or a separate identity already exists, handle the affected occurrences and any merge independently.
+
 ## Seek the fullest supported name
 
 Actively investigate initials, abbreviated given names, missing surnames and patronymics where applicable. Compare the candidate against competing namesakes. Verify both the expanded form and its connection to this work and role.
@@ -31,6 +47,6 @@ Group occurrences by work history, documented roles, collaborators, institutions
 | One spelling genuinely shared | Allow multiple alias targets. Resolve only supported occurrences. Keep disambiguating notes such as occupation and period outside the name. |
 | Insufficient evidence | Keep an ambiguous credit unresolved. Record competing readings and a precise question. Avoid speculative splits as well as false merges. |
 
-Propose the fullest verified components using [build_canonical_name](../../../../app/modules/library/personality_normalization.py) and the [normalizer's script rules](../../../../app/modules/library/personality_normalization_prompt.py). Order surname, given name and father's base name, retaining supported initials. Add `улы` or `кызы` only with a full father's name and known corresponding sex. A title comes last and carries no identity weight. Preserve Latin forms and original Arabic aliases. For several verified forms prefer an established approved identity, otherwise recommend the best documented complete form and expose meaningful alternatives. Preserve exact credit wording separately.
+Format each name separately using [build_canonical_name](../../../../app/modules/library/personality_normalization.py) and the [normalizer's script rules](../../../../app/modules/library/personality_normalization_prompt.py). Order surname, given name and father's base name, retaining supported initials. Add `улы` or `кызы` only with a full father's name and known corresponding sex. A title comes last and carries no identity weight. Preserve Latin forms and original Arabic aliases. Prefer an established approved identity as survivor. Follow the [Tatar spelling rule](#tatar-and-russified-spellings) for Tatar people and the [literary name rule](#literary-and-biographical-names) for display.
 
 Report [discrepancies](../../../../docs/document-normalization.md#metadata-discrepancies-for-owner-review) as soon as found. A genuine historical spelling or a correct initial is not an extraction error.
