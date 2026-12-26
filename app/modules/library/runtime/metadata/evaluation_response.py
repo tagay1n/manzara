@@ -100,7 +100,7 @@ def _validate_evidence(result: Evaluation, metadata: dict) -> None:
         raise GeminiModelResponseError("Cite the title or description identifying the single assessment")
     if rule == "individual_poem":
         if not fields & DESCRIPTIONS and not ("genre" in fields and fields & TITLE_OR_DESCRIPTION):
-            raise GeminiModelResponseError("Cite a description or title with genre identifying a loose poem")
+            raise GeminiModelResponseError("Cite a description or title with genre identifying a loose poetry sheet")
         return
     if rule == "publication_excerpt":
         if not fields & TITLE_OR_DESCRIPTION or not fields & EXCERPT_SOURCES:

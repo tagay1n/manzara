@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v25/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v26/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -54,15 +54,15 @@ Attribute the referenced work's ISBN and publisher to that work alone. Assess
 substantive reviews and self-contained instructional sheets separately. Never
 infer the number of pages in a file from a cited extent or a series position.
 
-Next use purpose individual_poem to exclude a loose copy of one poem, including a
-plain digital retyping, even without a known host. A title, dedication, portrait,
-byline, early composition date or famous author does not turn it into an edition.
-Cite a description or a title with genre and explain what identifies a lone text.
-Length, genre or missing publication data alone cannot establish this.
-Assess poetry collections, anthologies, independently issued single-poem editions,
+Next use purpose individual_poem for a loose poetry sheet containing one poem
+or a pair circulated together, even without a known host. Cite a description
+or a title with genre and explain what establishes the loose format. A portrait,
+byline or second heading alone does not establish a collection. Never decide
+from poem count, page count, genre or missing publication data alone.
+Assess substantive poetry collections, anthologies, independently issued editions,
 original manuscripts, archival originals, historical facsimiles and substantive
 annotated or scholarly editions under the remaining rules. Use conflict and defer
-if the metadata cannot distinguish a loose poem from one of these works.
+if the metadata cannot distinguish a loose sheet from one of these works or a whole issue.
 
 Use purpose single_assessment to exclude one exam paper, including a demonstration,
 mock or practice variant, one graded dictation, one Olympiad round's paper or a
@@ -138,9 +138,9 @@ of this edition, other_work if all refer elsewhere, or uncertain for unclear att
 A textbook cited in a lesson plan does not give the plan an ISBN.
 
 6. Set publication to complete_issue for other whole periodical issues including newspapers,
-journals, magazines, school and workplace editions. Include them under this rule. An issue
-title, number, date or description can establish this without inspecting pages. Cite the
-title or description identifying the issue. A host credit, broad type, detached listing,
+journals, magazines, school and workplace editions. Cite a title or description showing
+that the file represents the issue. A number or date alone cannot establish completeness,
+including on a poetry sheet. A host credit, broad type, detached listing,
 single article or isolated cover does not establish an issue. Treat a complete, distinct
 periodical supplement as an edition.
 
@@ -153,6 +153,9 @@ Use neither when neither publication rule has evidence, uncertain for a material
 own. Examples include a poetry collection, story, folklore, memoir, religious text, local history,
 literary criticism, substantive journalism, research, reference works and conference proceedings.
 Unpublished manuscripts and student research can qualify. Length and prestige do not decide.
+For personal posts, identify what the account offers readers beyond greetings,
+thanks or quoted verse. A memoir label or named neighbours alone cannot establish
+independent value. Preserve substantive local history. Defer when that value is unclear.
 
 9. Include independent_learning if the resource itself teaches something or offers
 substantial practice beyond one class. Examples include grammar explanations, workbooks,
@@ -163,7 +166,8 @@ with a self-check key and teaching guides with concrete methods and examples.
 or assess a particular class or event. Examples include lesson plans with incidental exercises,
 teacher slides for one lesson, class schedules, one-off tests, isolated answer keys and
 individual celebration scripts.
-Exclude ephemera such as invitations, bare agendas, standalone contest results,
+Exclude ephemera such as personal greetings or thanks with no independent account,
+invitations, bare agendas, standalone contest results,
 site-specific support notices, advertising, schedules or disconnected fragments
 without independent reading value.
 Raw frequency counts without an identifiable corpus or scope do not establish a reference work.

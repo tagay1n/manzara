@@ -12,6 +12,8 @@ Apply the periodical exception below before this navigation test. Ignore relatio
 
 **Periodicals.** Recommend a visible `periodical` collection and an `issue` membership from the first verified issue, even with one file or one position. Verify the masthead, locality, issuing body, dates and numbering against existing runs before creating a collection. Qualify namesakes by locality or institution in the collection title. Preserve the printed publication title. Apply the [issue title and type rules](titles.md#what-to-normalize) and [reconcile the link](progress.md#check-catalog-membership). A whole-issue scan with gaps still qualifies. A detached article, a single annual date or a numbered book alone cannot establish an issue.
 
+A number and date above [loose poetry](../../library-review/references/editorial.md#individual-poems) can identify a possible source. Verify that the file represents the issue before counting a holding. Keep unverified numbering in the evidence and refer conflicting earlier inclusion decisions to library review.
+
 **Other sets.** Retain an incomplete collection even with one eligible file when the documented larger set would provide reader navigation. Cite a volume statement or publisher’s series list. For example, keep volume 3 of a documented five-volume work and track the other volumes. Defer the page until distinct holdings are navigable. A lone book, edition number or generic imprint cannot establish a larger set.
 
 Record missing publications in the [separate research list](progress.md#keep-supporting-artifacts-small). Distinguish confirmed gaps from inferred or planned entries. Never create placeholder catalog records.
