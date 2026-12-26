@@ -22,7 +22,7 @@ Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/pro
 
 7. **Include works issued by a professional publishing organization.** Apply the [excerpt rules](#periodical-excerpts) before treating a periodical credit as an imprint. Establish responsibility for issuing this edition from the organizational publisher credit or upstream imprint. An organization label, printer, repository, school, affiliation or official body alone does not establish that role.
 
-8. **Include independent works.** Include material readers can enjoy, study or consult on its own. Examples include poetry collections, stories, folklore, memoirs, religious texts, local histories, literary criticism, substantive journalism, research, reference works and conference proceedings. Unpublished manuscripts and student research can qualify.
+8. **Include independent works.** Include material readers can enjoy, study or consult on its own. Examples include poetry collections, stories, folklore, memoirs, religious texts, local histories, literary criticism, [substantive journalism](#news-and-event-reports), research, reference works and conference proceedings. Unpublished manuscripts and student research can qualify.
 
 9. **Include independent learning resources.** Apply [rule 1d](#single-assessment-papers) first. The material itself must explain a subject or provide substantial practice beyond a particular lesson. Examples include grammar explanations, study guides, workbooks, question banks across topics, self-check exercises and teaching guides with concrete methods and examples.
 
@@ -84,6 +84,14 @@ Obtain authorization before changing file inclusion. Preserve selection, storage
 - When metadata is inconclusive, inspect the opening, headings, ending, pagination and publication marks. Check whether a line is a title, a refrain or a continuation across pages. Record the locators and explain what establishes a substantive selection, such as a broader sequence of distinct works, a documented cycle or editorial commentary. Avoid numerical cutoffs.
 - For a numbered sheet, look for issue-level evidence such as an imprint, editorial structure, a description of the complete issue or a matching run with the same format. Preserve an unverified heading, date and number as a lead. For example, «Күркәм кыш» has a portrait and verse under «Серле сандык» № 9, December 2024. The number did not establish that the sheet represented a complete issue.
 - Preserve genuine collections, anthologies, independently issued poetry editions, verified issues, original manuscripts, archival originals, historical facsimiles and substantive scholarly material. Assess song sheets separately. Defer under rule 11 if unresolved publication evidence could change the decision.
+
+## News and event reports
+
+Identify the file before judging its subject. Neither a Journalism category, an article type, an outlet credit nor a prior standalone collection finding establishes independent reading value. When a group decision is challenged, search for the same rationale across file formats and categories. Present related candidates separately and preserve earlier decisions until the owner approves changes.
+
+- **Source and extent (rule 1).** Check running heads, printed pagination, adjacent texts and web footers when the source is uncertain. A cropped article with an issue date and a research paper between portions of two other articles are [publication excerpts](#periodical-excerpts). A website template alone cannot establish a periodical. A title and download link without the named work fall under [rule 1e](#bibliographies-and-link-lists). Preserve complete issues and independently issued bulletins, recording missing pages separately.
+- **Routine updates (rules 4 and 10).** Exclude routine administrative activity reports under rule 4. Under rule 10 exclude publicity releases, short-lived news, event recaps, results, congratulations and donor acknowledgments when the reader learns little beyond the occasion. Record what the document actually supplies. Photos, quotations or a question-and-answer format alone cannot establish a developed account. A report that a veteran spoke at school may contain none of the testimony.
+- **Independent reading (rule 8).** Identify the specific analysis, reporting, testimony or sustained interview available in the file. Preserve substantive journalism, original profiles and studies of journalism. Distinguish an original interview manuscript from a clipping even when a compilation later includes the text. Refer unresolved cases under rule 11. Never exclude by length, author, publisher or category alone.
 
 ## Memoirs, personal messages and illustrated poems
 

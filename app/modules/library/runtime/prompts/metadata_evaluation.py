@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v26/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v27/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -38,6 +38,9 @@ selected pages and papers taken from proceedings. Exclude individual texts and
 supporting sections distributed as components of a named digital anthology or reader,
 even without a print edition. This applies even to a complete poem, story or scholarly
 article, a selection of several contributions, or a component whose host is unavailable.
+Look for descriptions of adjacent articles, printed page ranges within a larger work
+or a single story copied from a periodical website. A shared website alone cannot
+establish extraction. An original manuscript can later appear in a compilation.
 
 Cite the title or description identifying the item and evidence of its source from
 isPartOf, publisher, upstream.publisher, upstream.collection, description, upstream.summary
@@ -147,12 +150,18 @@ periodical supplement as an edition.
 7. Otherwise use professional_publisher and include when a publishing organization
 issued this work. Cite its publisher credit or upstream imprint. An organization tag,
 printer, repository, school, affiliation or official body alone does not establish this.
+A news source or press office credited for an update need not be its issuing publisher.
 Use neither when neither publication rule has evidence, uncertain for a material ambiguity.
 
 8. Include independent_work when readers can enjoy, study or consult the work on its
 own. Examples include a poetry collection, story, folklore, memoir, religious text, local history,
 literary criticism, substantive journalism, research, reference works and conference proceedings.
 Unpublished manuscripts and student research can qualify. Length and prestige do not decide.
+For journalism, identify the reporting, analysis, profile or testimony readers can
+consult beyond the immediate event. Distinguish a study of news writing from a news
+brief and a developed interview from a report that a speaker attended. An article
+label, quotations or a question-and-answer format alone cannot establish value.
+Use conflict if the metadata cannot distinguish these cases.
 For personal posts, identify what the account offers readers beyond greetings,
 thanks or quoted verse. A memoir label or named neighbours alone cannot establish
 independent value. Preserve substantive local history. Defer when that value is unclear.
@@ -166,8 +175,10 @@ with a self-check key and teaching guides with concrete methods and examples.
 or assess a particular class or event. Examples include lesson plans with incidental exercises,
 teacher slides for one lesson, class schedules, one-off tests, isolated answer keys and
 individual celebration scripts.
-Exclude ephemera such as personal greetings or thanks with no independent account,
-invitations, bare agendas, standalone contest results,
+Use ephemera for short-lived news, routine event recaps, publicity releases,
+personal greetings, congratulations or thanks without independent reading value.
+Examples include a weekend forecast, a school outing recap and a sports result.
+Other examples include invitations, bare agendas, standalone contest results,
 site-specific support notices, advertising, schedules or disconnected fragments
 without independent reading value.
 Raw frequency counts without an identifiable corpus or scope do not establish a reference work.
