@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v24/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v25/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -47,6 +47,13 @@ host name, project name or overlap with a collected edition alone is insufficien
 Use conflict if the item's extent, provenance, edition status or ISBN attribution
 is materially disputed.
 
+A copyright page with a dictionary abstract and ISBN can describe the entire
+dictionary while providing no entries. Use publication_excerpt for an identified
+detached leaf. Use ephemera for a bare announcement pointing to a book or film.
+Attribute the referenced work's ISBN and publisher to that work alone. Assess
+substantive reviews and self-contained instructional sheets separately. Never
+infer the number of pages in a file from a cited extent or a series position.
+
 Next use purpose individual_poem to exclude a loose copy of one poem, including a
 plain digital retyping, even without a known host. A title, dedication, portrait,
 byline, early composition date or famous author does not turn it into an edition.
@@ -58,15 +65,21 @@ annotated or scholarly editions under the remaining rules. Use conflict and defe
 if the metadata cannot distinguish a loose poem from one of these works.
 
 Use purpose single_assessment to exclude one exam paper, including a demonstration,
-mock or practice variant, one Olympiad round's paper or a completed assessment answer
-sheet. Cite the title or description identifying that unit. Exclude individual exam
-and Olympiad papers regardless of publisher, even when blank or accompanied by
-passages, solutions or scoring criteria. For a completed answer sheet require
+mock or practice variant, one graded dictation, one Olympiad round's paper or a
+completed assessment answer sheet. Cite the title or description identifying that
+unit. Exclude single assessments regardless of publisher, even when blank or
+accompanied by passages, solutions or scoring criteria. For a completed answer sheet require
 explicit evidence of a participant's responses to assessment tasks.
 The exact event, year and original questions may be unknown. A school credit, student
 author or mention of answers alone cannot establish completion.
 Check the scope of the whole file. A subject, year, grade, ministry credit or mention
 of an exam alone is insufficient.
+Check whether a literary synopsis describes the passage used for a dictation.
+A single dictation with its grading rubric remains an assessment even if the
+passage is a complete story. When the genre and grade-specific audience suggest
+school material but the synopsis covers only a narrative, use conflict if the
+whole file's purpose remains unresolved. Preserve independent collections of
+dictations and evaluate original student writing on its own merits.
 Assess complete journals, study guides, workbooks, question banks, collections across
 rounds, sets of distinct grade papers and independent explanations of methods under
 the remaining rules. A contest heading may introduce an original essay or story.
