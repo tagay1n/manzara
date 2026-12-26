@@ -6,7 +6,7 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v27/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v29/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
     "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
@@ -41,6 +41,9 @@ article, a selection of several contributions, or a component whose host is unav
 Look for descriptions of adjacent articles, printed page ranges within a larger work
 or a single story copied from a periodical website. A shared website alone cannot
 establish extraction. An original manuscript can later appear in a compilation.
+Check for metadata describing a single page under a dated masthead or transcribed
+stories with separate issue and page citations. A section heading can be mistaken
+for the title. Distinguish a selection from a whole issue with missing pages.
 
 Cite the title or description identifying the item and evidence of its source from
 isPartOf, publisher, upstream.publisher, upstream.collection, description, upstream.summary
@@ -151,6 +154,8 @@ periodical supplement as an edition.
 issued this work. Cite its publisher credit or upstream imprint. An organization tag,
 printer, repository, school, affiliation or official body alone does not establish this.
 A news source or press office credited for an update need not be its issuing publisher.
+If the evidence identifies only a hashtag, sponsor, event organiser or award issuer,
+that mention does not establish who published the report.
 Use neither when neither publication rule has evidence, uncertain for a material ambiguity.
 
 8. Include independent_work when readers can enjoy, study or consult the work on its
@@ -170,6 +175,11 @@ independent value. Preserve substantive local history. Defer when that value is 
 substantial practice beyond one class. Examples include grammar explanations, workbooks,
 multi-topic question banks, exam preparation guides, exercises
 with a self-check key and teaching guides with concrete methods and examples.
+For school and library activities, cite what the file teaches or lets readers
+practice. A description of pupils attending a lesson, using slides or entering
+a contest does not establish that the resource or student work is included.
+Preserve independent research, testimony and original submissions under rule 8.
+Use conflict if the distinction could change the decision and remains unclear.
 
 10. Otherwise exclude classroom_activity when the primary purpose is to organize, deliver
 or assess a particular class or event. Examples include lesson plans with incidental exercises,
@@ -178,6 +188,12 @@ individual celebration scripts.
 Use ephemera for short-lived news, routine event recaps, publicity releases,
 personal greetings, congratulations or thanks without independent reading value.
 Examples include a weekend forecast, a school outing recap and a sports result.
+Descriptions such as фестивале тасвирлана or катнашуы яктыртыла can signal
+a participation report. A festival recap naming a workshop and book display
+may supply neither instructions nor a reading list. Judge the content described.
+A recap of children making paper doves for Peace Day is ephemera even if labeled
+teaching experience. Distinguish it from a script for running that one activity
+(classroom_activity) and a reusable guide with substantive methods (independent_learning).
 Other examples include invitations, bare agendas, standalone contest results,
 site-specific support notices, advertising, schedules or disconnected fragments
 without independent reading value.
