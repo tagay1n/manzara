@@ -1,6 +1,6 @@
 # Correct verified discrepancies
 
-A requested [dates-only pass](dates.md) grants the same evidence, protection and transaction rules for the three date fields alone. Use its independent checkpoint. A focused lookup or request for examples stays read-only.
+A requested [dates-only pass](dates.md) grants the same evidence, protection and transaction rules for composition and edition dates alone. Use its independent checkpoint. A focused lookup or request for examples stays read-only.
 
 ## Full audit authority
 

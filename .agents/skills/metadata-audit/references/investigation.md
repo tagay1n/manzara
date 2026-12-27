@@ -23,7 +23,7 @@ Identify the language and orthography of the actual prose in each distinct secti
 
 Compare the [shared checklist](../../../../docs/document-normalization.md#shared-checklist) with the actual item. Check missing as well as populated fields. Distinguish a citation, host, source work or advertisement from the work being described.
 
-- Verify actual format using the file signature and container where needed, separately from [work type](../../../../app/catalog/metadata_vocabulary.py), edition, issue, title, year, page extent and identifiers. Verify [composition, first publication and edition](dates.md) separately, including conflicts with issue dates. Compare physical pages with printed pagination. Record missing or repeated pages, legibility, access modes, sufficient mode groups and duplicate leads.
+- Verify actual format using the file signature and container where needed, separately from [work type](../../../../app/catalog/metadata_vocabulary.py), edition, issue, title, year, page extent and identifiers. Verify [composition and edition dates](dates.md) separately, including conflicts with issue dates. Compare physical pages with printed pagination. Record missing or repeated pages, legibility, access modes, sufficient mode groups and duplicate leads.
 - Verify author order and spelling, organizations, contributor groups and roles, publisher, host and source-work title, authors and references. Check the description against the contents. Review genre, subject codes, audience and ages independently of category.
 - Record supported values, justified absences, discrepancies and specific unresolved questions. Distinguish a completed uncertain finding from a check that could not be performed.
 

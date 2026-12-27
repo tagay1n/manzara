@@ -9,7 +9,7 @@ from app.catalog.metadata_projection import unmanaged_subjects
 EVALUATION_PROMPT_VERSION = "prompt.v30/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
-    "editor", "translator", "illustrator", "publisher", "dateCreated", "firstPublishedYear", "datePublished", "bookEdition",
+    "editor", "translator", "illustrator", "publisher", "dateCreated", "datePublished", "bookEdition",
     "numberOfPages", "audience", "isPartOf",
 )
 UPSTREAM_FIELDS = (
@@ -32,8 +32,8 @@ description for the identity of the whole publication. A numbered newspaper edit
 and a title naming its lead decree can describe the same file. Use purpose conflict
 and defer if you cannot resolve whether the file is an edition or a detached item.
 
-dateCreated describes composition, possibly over several years. firstPublishedYear
-describes the work's first release. Only datePublished describes the edition here.
+dateCreated describes composition, possibly over several years. datePublished
+describes the edition here.
 These dates may legitimately differ. A reprint, translation or annotated edition
 can postdate the original. Never transfer an upstream year, ISBN or publisher from
 a different edition. A signature, copyright, digitization date, historical event

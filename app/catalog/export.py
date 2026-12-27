@@ -36,7 +36,7 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
             """)]
             publications = {row["publication_id"]: dict(row) for row in rows("""
                 SELECT p.publication_id, p.classification_id, p.has_metadata, p.metadata_present,
-                       p.work_type, p.name, p.description, p.edition, p.date_created, p.first_published_year,
+                       p.work_type, p.name, p.description, p.edition, p.date_created,
                        p.date_published, p.page_count, p.audience_array,
                        host.work_type AS host_type, host.name AS host_name
                 FROM {catalog}catalog_publications p

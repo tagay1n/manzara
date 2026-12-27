@@ -88,7 +88,7 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 
 | Table / primary key | Contents and important fields |
 | --- | --- |
-| `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_created`, `first_published_year`, `date_published`, `page_count`. Nullable links: `classification_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), revision/timestamp. |
+| `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_created`, `date_published`, `page_count`. Nullable links: `classification_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), revision/timestamp. |
 | `catalog_documents` / `md5` | Required `publication_id`; `mime_type`, `complete`, `restricted`, `selected`, `inclusion`, `evaluation_method`, `content_extraction_method`, `meta_extraction_method`, revision/timestamp. Bibliographic title, ISBN, language, and credits belong to its publication. |
 | `catalog_collection_reviews` / `md5` | Optional latest research decision for a file. `outcome` (member, standalone, uncertain), `evidence_batch` UUID and `reviewed_at`. Deleting the document cascades. See [collection review](../.agents/skills/collections/SKILL.md). |
 | `catalog_library_reviews` / `md5` | Latest editorial outcome (confirmed, proposed_change, uncertain) and `evidence_batch` UUID. Deleting the document cascades. See [library review](../.agents/skills/library-review/SKILL.md). |
@@ -116,15 +116,14 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 
 Credit roles supported by the metadata envelope are `author`, `editor`, `translator`, `illustrator`, `publisher`, and `contributor`. A custom role label belongs to the credit group. Resolving one contribution does not resolve every occurrence of its spelling, and adding an alias does not automatically resolve matching credits.
 
-Revision `20261227_0084` separates three independently nullable text fields. Nothing is backfilled. The catalog envelope extends Schema.org with `firstPublishedYear` and year spans.
+Composition and edition dates are independently nullable text fields. The catalog envelope supports composition year spans.
 
 | Publication column | Envelope | Evidence |
 | --- | --- | --- |
 | `date_created` | `dateCreated` | Original composition, `YYYY` or an explicit inclusive span `YYYY-YYYY` with strictly increasing endpoints. |
-| `first_published_year` | `firstPublishedYear` | First publication of this work, `YYYY`. |
 | `date_published` | `datePublished` | This edition or issue, `YYYY`. Sole source for publication year filters and issue years. |
 
-Use four ASCII digits per year. Creation must start by first publication and by the edition year. First publication cannot follow this edition. Serialization can begin before composition ends. A range of guesses is unknown. Dates of components, sources and cited works belong outside the whole item's dates.
+Use four ASCII digits per year. Composition must start by the edition year. Serialization can begin before composition ends. A range of guesses is unknown. Dates of components, sources and cited works belong outside the whole item's dates.
 
 `page_count` must be positive when supplied. Some source/historical timestamp fields are text; inspect actual column types before imposing a single timestamp serializer.
 

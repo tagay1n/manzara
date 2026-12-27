@@ -134,7 +134,6 @@ def _normalize_base_schema_org(schema_org: dict) -> dict:
     _set_or_drop(updated, "audience", _normalize_audience(updated.get("audience")))
     _set_or_drop(updated, "inLanguage", _normalize_in_language(updated.get("inLanguage")))
     _set_or_drop(updated, "dateCreated", _normalize_creation(updated.get("dateCreated")))
-    _set_or_drop(updated, "firstPublishedYear", _normalize_date_published(updated.get("firstPublishedYear"), minimum=1))
     _set_or_drop(updated, "datePublished", _normalize_date_published(updated.get("datePublished")))
     _set_or_drop(updated, "numberOfPages", _normalize_int(updated.get("numberOfPages"), 1, 20_000))
     _set_or_drop(updated, "bookEdition", _clean_text(updated.get("bookEdition"), max_len=120))

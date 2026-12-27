@@ -163,7 +163,7 @@ class MetadataProcessingStore:
             required.update(library_upstream_metadata={'md5', 'payload_json'},
                             document_cleanup_queue={'md5', 'scope', 'status'})
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261221_0080" if evaluate else "20261213_0073",
+                                 minimum_revision="20261227_0087",
                                  operation="Metadata processing")
             for name, key in (('catalog_documents', ['md5']), ('catalog_publications', ['publication_id'])):
                 if inspector.get_pk_constraint(name, schema=self.schema)['constrained_columns'] != key:

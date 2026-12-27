@@ -4,7 +4,7 @@ Categories, collections, library review, [personalities](../.agents/skills/perso
 
 ## Metadata audit handoffs
 
-A requested [dates-only pass](../.agents/skills/metadata-audit/references/dates.md) verifies composition, first release and the edition year separately. It has its own checkpoint and date-only authority. A specialist referral remains a focused lookup.
+A requested [dates-only pass](../.agents/skills/metadata-audit/references/dates.md) verifies composition and the edition year separately. It has its own checkpoint and date-only authority. A specialist referral remains a focused lookup.
 
 Use the receiving skill's rules on the named MD5, publication, field or credit only. Pass the caller, question, scope, permitted actions and existing evidence references. Apply both skills' eligibility checks. Return the observed and proposed values, evidence locations, confidence, remaining question and any committed batch or receipt. Never launch the receiving skill's default pass, expand either inventory or delegate back to the caller.
 

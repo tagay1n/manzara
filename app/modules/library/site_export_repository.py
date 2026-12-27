@@ -68,7 +68,7 @@ _CANDIDATES = """
            d.evaluation_method ~ '[^[:space:]]' AS evaluated,
            review.md5 IS NOT NULL AS library_reviewed,
            p.has_metadata,p.metadata_present,p.work_type,p.name,p.description,p.edition,
-           p.date_created,p.first_published_year,p.date_published,p.page_count,
+           p.date_created,p.date_published,p.page_count,
            p.audience_array,p.classification_id,collection.collection_id,
            host.work_type AS host_type,host.name AS host_name,
            s.locator AS document_url,s.size AS primary_storage_size,
@@ -244,7 +244,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261227_0086", operation="Static Library export")
+                             minimum_revision="20261227_0087", operation="Static Library export")
 
     def load_snapshot(self, *, should_stop=lambda: False, log=lambda _message: None):
         """Read normalized facts and exact identities without any catalog mutation."""

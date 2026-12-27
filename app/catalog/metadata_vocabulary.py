@@ -19,7 +19,7 @@ BOOK_ONLY_FIELDS = frozenset({"isbn", "numberOfPages", "bookEdition", "illustrat
 STANDARD_ROLE_PROPERTIES = {role: role for role in ("author", "editor", "illustrator", "translator")}
 SCALARS = {
     "@type": "work_type", "name": "name", "description": "description",
-    "dateCreated": "date_created", "firstPublishedYear": "first_published_year",
+    "dateCreated": "date_created",
     "datePublished": "date_published", "numberOfPages": "page_count", "bookEdition": "edition",
 }
 RELATIONS = frozenset({*STANDARD_ROLE_PROPERTIES, "publisher", "contributor"})

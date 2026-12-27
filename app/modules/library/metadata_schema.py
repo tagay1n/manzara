@@ -130,10 +130,6 @@ class Book(BaseModel):
         default=None, pattern=CREATION_YEAR_PATTERN, min_length=4, max_length=9,
         description="Original composition year or documented span (YYYY or YYYY-YYYY).",
     )
-    firstPublishedYear: Optional[str] = Field(
-        default=None, pattern=PUBLICATION_YEAR_PATTERN, min_length=4, max_length=4,
-        description="First publication of the work in any edition (YYYY).",
-    )
     datePublished: Optional[str] = Field(
         default=None, pattern=PUBLICATION_YEAR_PATTERN, min_length=4, max_length=4,
         description="Publication year of this edition or issue (YYYY).",

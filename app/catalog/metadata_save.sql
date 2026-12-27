@@ -204,7 +204,6 @@ BEGIN
             work_type=desired->'scalars'->>'work_type', name=desired->'scalars'->>'name',
             description=desired->'scalars'->>'description', edition=desired->'scalars'->>'edition',
             date_created=desired->'scalars'->>'date_created',
-            first_published_year=desired->'scalars'->>'first_published_year',
             date_published=desired->'scalars'->>'date_published', page_count=(desired->'scalars'->>'page_count')::integer,
             audience_array=(desired->>'audience_array')::boolean,
             has_metadata=true,metadata_present=true,

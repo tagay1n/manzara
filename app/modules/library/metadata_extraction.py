@@ -37,7 +37,6 @@ _SUPPORTING_METADATA_FIELDS = (
     "contributor",
     "publisher",
     "dateCreated",
-    "firstPublishedYear",
     "datePublished",
     "isbn",
     "inLanguage",

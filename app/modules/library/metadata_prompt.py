@@ -120,16 +120,14 @@ Choose the top-level `@type` for the item itself. The host has its own type in `
   - `dateCreated`: original composition year or explicit span of writing as `YYYY-YYYY`.
     A dated author signature can support composition when it clearly closes the work.
     A preface signature dates only that preface. A span of alternative dates is uncertain.
-  - `firstPublishedYear`: only an explicit first publication of this work, including a serial
-    debut. A source text, earlier edition, first translation or first performance alone is insufficient.
   - `datePublished`: year this edition or issue was issued. Prefer the title-page imprint,
     colophon or masthead. A plain scan retains the edition year. An independently reissued
     digital edition may have its own publication statement. A scan timestamp, copyright,
     printing deadline, author signature or historical event alone cannot establish this year.
   Never import a component's dates into an anthology, or the dates of a text discussed in
   a lesson or review. Check that upstream dates and identifiers describe this exact edition.
-  For example, a work written in 1897, first printed in 1898 and reissued here in 1952
-  has dateCreated "1897", firstPublishedYear "1898" and datePublished "1952".
+  For example, a work written in 1897 and reissued here in 1952 has dateCreated "1897"
+  and datePublished "1952".
 - `publisher`: One object with `@type` (Person or Organization) and `name`.
   Omit the field if the evidence does not establish a publisher.
 - `isbn`: array of ISBN numbers if available

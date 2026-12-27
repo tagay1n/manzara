@@ -48,7 +48,7 @@ def build_metadata(schema: str) -> MetaData:
           UniqueConstraint("node_id", deferrable=True), versioned=True)
     table("publications", identifier("publication_id"), Column("name", Text), Column("work_type", Text),
           Column("description", Text), Column("edition", Text), Column("date_published", Text),
-          Column("date_created", Text), Column("first_published_year", Text),
+          Column("date_created", Text),
           Column("page_count", Integer),
           Column("audience_array", Boolean, nullable=False, server_default="false"),
           foreign("classification_id", "classifications.classification_id", nullable=True),
@@ -63,10 +63,7 @@ def build_metadata(schema: str) -> MetaData:
           CheckConstraint("date_created ~ '^[0-9]{4}(-[0-9]{4})?$' AND left(date_created,4) <> '0000' "
                           "AND (length(date_created) = 4 OR left(date_created,4) < right(date_created,4))",
                           name="ck_catalog_creation_year"),
-          CheckConstraint("first_published_year ~ '^[0-9]{4}$' AND first_published_year <> '0000'",
-                          name="ck_catalog_first_publication_year"),
-          CheckConstraint("first_published_year <= date_published AND "
-                          "left(date_created,4) <= coalesce(first_published_year,date_published)",
+          CheckConstraint("left(date_created,4) <= date_published",
                           name="ck_catalog_work_chronology"),
           CheckConstraint("merged_into_id IS NULL OR merged_into_id <> publication_id", name="ck_catalog_publication_merge_target"), versioned=True)
     members = table("collection_members",
