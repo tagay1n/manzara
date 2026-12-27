@@ -1,6 +1,6 @@
 # Finite publisher reviews
 
-Use [PostgreSQL revision 0078](../../../../docs/database-reference.md#primary-tables-and-fields) in the configured schema and [private storage](../../../../docs/operations.md#local-storage) under `artifacts_root/durable/library/publishers/`. Read the [eligibility and subject query](eligibility.md) first. Use one worker and one open scope. Stop on a missing schema or missing referenced batch. Never reset coverage, substitute SQLite or reconstruct a judgment from absence.
+Use [PostgreSQL revision 0086](../../../../docs/database-reference.md#primary-tables-and-fields) in the configured schema and [private storage](../../../../docs/operations.md#local-storage) under `artifacts_root/durable/library/publishers/`. Read the [eligibility and subject query](eligibility.md) first. Use one worker and one open scope. Stop on a missing schema or missing referenced batch. Never reset coverage, substitute SQLite or reconstruct a judgment from absence.
 
 ## Select the request
 

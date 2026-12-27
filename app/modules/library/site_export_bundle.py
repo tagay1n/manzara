@@ -21,6 +21,7 @@ from app.modules.library.site_export import ExportStopped, LibraryExport
 
 EXPORT_FORMAT = "manzara-library-export"
 EXPORT_VERSION = 1
+PRE_WORK_DATES_CONTRACT = "schema-org.v7"
 EXPORT_BUNDLE_NAME = "library-export-v1.tar.gz"
 EXPORT_FILES = (
     "documents.jsonl",
@@ -194,7 +195,7 @@ def verify_export_bundle(path: Path, *, should_stop: Callable[[], bool] = lambda
             manifest = json.load(member)
         if (not isinstance(manifest, dict) or manifest.get("format") != EXPORT_FORMAT
                 or type(manifest.get("version")) is not int or manifest["version"] != EXPORT_VERSION
-                or manifest.get("metadata_contract") != CONTRACT_VERSION
+                or manifest.get("metadata_contract") not in (PRE_WORK_DATES_CONTRACT, CONTRACT_VERSION)
                 or not isinstance(manifest.get("files"), dict) or set(manifest["files"]) != set(EXPORT_FILES)):
             raise ValueError("Unsupported Library export manifest")
         for name in EXPORT_FILES:
@@ -206,7 +207,7 @@ def verify_export_bundle(path: Path, *, should_stop: Callable[[], bool] = lambda
                         raise ExportStopped("Static Library export stopped during bundle verification")
                     digest.update(line)
                     record = json.loads(line)
-                    _verify_record(name, record, identifiers[name], references, paths)
+                    _verify_record(name, record, identifiers[name], references, paths, manifest["metadata_contract"])
                     count += 1
             declared = manifest["files"][name]
             if (not isinstance(declared, dict) or type(declared.get("records")) is not int
@@ -251,7 +252,24 @@ def _verify_periodical_issue(record: Mapping[str, Any]) -> None:
         raise ValueError(f"Invalid periodical issue details: {record['id']}")
 
 
-def _verify_record(name, record, identifiers, references, paths):
+def _verify_publisher_history(record):
+    periods = record["name_history"]
+    aliases = record.get("aliases")
+    if (not record["id"].startswith("publisher:") or not isinstance(periods, list)
+            or not periods or not isinstance(aliases, list)):
+        raise ValueError("Invalid publisher history")
+    for period in periods:
+        if not isinstance(period, dict) or set(period) != {"name", "start_year", "end_year"}:
+            raise ValueError("Invalid publisher name period")
+        name, start, end = period["name"], period["start_year"], period["end_year"]
+        if (not isinstance(name, str) or not name.strip() or name not in aliases
+                or any(year is not None and (type(year) is not int or not 1 <= year <= 9999)
+                       for year in (start, end))
+                or (start is not None and end is not None and start > end)):
+            raise ValueError("Invalid publisher name or years")
+
+
+def _verify_record(name, record, identifiers, references, paths, contract):
     if not isinstance(record, dict):
         raise ValueError(f"Library export record must be an object: {name}")
     if name == "redirects.jsonl":
@@ -263,8 +281,14 @@ def _verify_record(name, record, identifiers, references, paths):
         raise ValueError(f"Duplicate/invalid Library export path: {name}")
     identifiers.add(identifier)
     paths.add(path)
+    if "name_history" in record:
+        if name != "entities.jsonl":
+            raise ValueError("Publisher history must belong to an entity")
+        _verify_publisher_history(record)
     if name == "documents.jsonl":
-        if metadata_contract_issues(record["work"]):
+        if metadata_contract_issues(record["work"]) or (
+            contract == PRE_WORK_DATES_CONTRACT and ("dateCreated" in record["work"] or "firstPublishedYear" in record["work"])
+        ):
             raise ValueError(f"Invalid exported metadata: {identifier}")
         if "periodical_issue" in record:
             _verify_periodical_issue(record)

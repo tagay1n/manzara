@@ -48,6 +48,7 @@ def build_metadata(schema: str) -> MetaData:
           UniqueConstraint("node_id", deferrable=True), versioned=True)
     table("publications", identifier("publication_id"), Column("name", Text), Column("work_type", Text),
           Column("description", Text), Column("edition", Text), Column("date_published", Text),
+          Column("date_created", Text), Column("first_published_year", Text),
           Column("page_count", Integer),
           Column("audience_array", Boolean, nullable=False, server_default="false"),
           foreign("classification_id", "classifications.classification_id", nullable=True),
@@ -59,6 +60,14 @@ def build_metadata(schema: str) -> MetaData:
           CheckConstraint("page_count IS NULL OR page_count > 0"),
           CheckConstraint("date_published IS NULL OR date_published ~ '^[0-9]{4}$'",
                           name="ck_catalog_publication_year"),
+          CheckConstraint("date_created ~ '^[0-9]{4}(-[0-9]{4})?$' AND left(date_created,4) <> '0000' "
+                          "AND (length(date_created) = 4 OR left(date_created,4) < right(date_created,4))",
+                          name="ck_catalog_creation_year"),
+          CheckConstraint("first_published_year ~ '^[0-9]{4}$' AND first_published_year <> '0000'",
+                          name="ck_catalog_first_publication_year"),
+          CheckConstraint("first_published_year <= date_published AND "
+                          "left(date_created,4) <= coalesce(first_published_year,date_published)",
+                          name="ck_catalog_work_chronology"),
           CheckConstraint("merged_into_id IS NULL OR merged_into_id <> publication_id", name="ck_catalog_publication_merge_target"), versioned=True)
     members = table("collection_members",
                     foreign("collection_id", "collections.collection_id", ondelete="CASCADE"),
@@ -117,6 +126,12 @@ def build_metadata(schema: str) -> MetaData:
           Column("evidence_batch", UUID, nullable=False),
           Column("reviewed_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
           CheckConstraint("outcome IN ('member', 'standalone', 'uncertain')", name="ck_catalog_collection_review_outcome"))
+    for ledger in ("metadata_audits", "date_audits"):
+        table(ledger, Column("md5", Text, primary_key=True),
+              Column("outcome", Text, nullable=False), Column("evidence_batch", UUID, nullable=False),
+              Column("audited_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")),
+              CheckConstraint("md5 ~ '^[0-9a-f]{32}$'"),
+              CheckConstraint("outcome IN ('verified', 'corrected', 'proposed_change', 'uncertain')"))
     table("library_reviews",
           Column("md5", Text, ForeignKey(docs.c.md5, ondelete="CASCADE"), primary_key=True),
           Column("outcome", Text, nullable=False),
@@ -164,6 +179,20 @@ def build_metadata(schema: str) -> MetaData:
           Column("approval", Text, nullable=False, server_default="unconfirmed"),
           UniqueConstraint("name_id", "entity_id"),
           CheckConstraint("approval IN ('unconfirmed','confirmed')", name="ck_catalog_alias_approval"), versioned=True)
+    table("publisher_name_history",
+          Column("history_id", BigInteger, Identity(always=True), primary_key=True),
+          Column("entity_id", BigInteger, nullable=False), Column("name_id", BigInteger, nullable=False),
+          Column("start_year", Integer), Column("end_year", Integer),
+          Column("approval", Text, nullable=False, server_default="unconfirmed"),
+          Column("evidence_batch", UUID, nullable=False),
+          CheckConstraint("start_year BETWEEN 1 AND 9999"), CheckConstraint("end_year BETWEEN 1 AND 9999"),
+          CheckConstraint("start_year <= end_year"),
+          CheckConstraint("approval IN ('unconfirmed','confirmed')"),
+          ForeignKeyConstraint(["name_id", "entity_id"],
+                               [f"{schema}.catalog_aliases.{field}" for field in ("name_id", "entity_id")],
+                               ondelete="RESTRICT", onupdate="RESTRICT"),
+          UniqueConstraint("entity_id", "name_id", "start_year", "end_year", postgresql_nulls_not_distinct=True),
+          versioned=True)
     table("alias_reviews", identifier("alias_id"), foreign("name_id", "names.name_id"),
           Column("entity_type", Text, nullable=False), foreign("entity_id", "entities.entity_id", nullable=True),
           Column("normalized_name", Text, nullable=False), Column("script_label", Text, nullable=False),

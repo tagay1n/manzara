@@ -1,6 +1,8 @@
 # Finite audit passes
 
-Use the [shared PostgreSQL engine](../../../../docs/database-reference.md#how-to-connect) and configured schema at revision `20261227_0083` or later. [catalog_metadata_audits](../../../../docs/database-reference.md#primary-tables-and-fields) owns completed audits. Keep private supporting files under `artifacts_root/durable/library/metadata-audit/`. Stop on missing required schema, manifest or referenced evidence. Never reconstruct completion from drafts, specialist judgments or SQLite.
+Use the [shared PostgreSQL engine](../../../../docs/database-reference.md#how-to-connect) and configured schema at revision `20261227_0086` or later for full audits and publisher checks. Dates-only reviews require `20261227_0084` or later. [catalog_metadata_audits](../../../../docs/database-reference.md#primary-tables-and-fields) owns completed audits. Keep private supporting files under `artifacts_root/durable/library/metadata-audit/`. Stop on missing required schema, manifest or referenced evidence. Never reconstruct completion from drafts, specialist judgments or SQLite.
+
+These are the full audit defaults. For [dates only](dates.md), use the same safety, recovery and stop rules with its own directories and ledger. Resolve the requested mode before looking for an open scope.
 
 ## Choose a mode
 
@@ -12,7 +14,9 @@ Use the [shared PostgreSQL engine](../../../../docs/database-reference.md#how-to
 
 ## Inventory
 
-Use the [shared file query](../../library-review/references/eligibility.md) including the current active cleanup predicate. Add `AND d.inclusion = 'included'` inside that query. Keep both reviewed and unreviewed files. Require complete, unrestricted, evaluated files with extracted metadata and an unmerged publication. No language, format, selection or public-export filter. Apply the same gate to supporting files, with stricter specialist gates as applicable.
+Use the [shared file query](../../library-review/references/eligibility.md) including the current active cleanup predicate. Add `AND d.inclusion = 'included' AND d.mime_type = 'application/pdf'` inside the file query before grouping, ordering or limiting. Keep both reviewed and unreviewed PDFs. Require complete, unrestricted, evaluated files with extracted metadata and an unmerged publication. No language, selection or public-export filter.
+
+Apply this gate to targets and supporting files during discovery, resume, retry, focused handoffs, explicit reaudit and precommit checks. A PDF preview, conversion or sibling cannot qualify another format. Return out of scope for non-PDF requests without inspecting sources or writing checkpoints. Preserve all earlier judgments and historical scope totals, including non-PDF audits. Count only eligible PDFs in current coverage.
 
 Use a short read-only repeatable-read transaction for discovery. Substitute that query for `{{included_files}}`. For targeted lookups and explicit reaudit bind keys inside the file query and omit the final null filter so previous decisions are visible. For a reaudit keep only requested files with an existing audit.
 

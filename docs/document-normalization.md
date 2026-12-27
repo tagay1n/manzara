@@ -4,6 +4,8 @@ Categories, collections, library review, [personalities](../.agents/skills/perso
 
 ## Metadata audit handoffs
 
+A requested [dates-only pass](../.agents/skills/metadata-audit/references/dates.md) verifies composition, first release and the edition year separately. It has its own checkpoint and date-only authority. A specialist referral remains a focused lookup.
+
 Use the receiving skill's rules on the named MD5, publication, field or credit only. Pass the caller, question, scope, permitted actions and existing evidence references. Apply both skills' eligibility checks. Return the observed and proposed values, evidence locations, confidence, remaining question and any committed batch or receipt. Never launch the receiving skill's default pass, expand either inventory or delegate back to the caller.
 
 - **Specialist to audit.** Request a [focused check](../.agents/skills/metadata-audit/references/investigation.md) when a bibliographic fact could change the decision. Look up the [audit checkpoint](../.agents/skills/metadata-audit/references/progress.md) first. For an audited MD5 use saved findings and current links only. Report gaps or contradictions for explicit owner reconsideration. New evidence alone cannot trigger a metadata reinspection. The caller retains its own permissions and saves the result. No full audit credit or additional edit authority follows.
@@ -35,6 +37,8 @@ Before any cache lookup or S3 download, confirm [current eligibility](../.agents
 
 Flag any conflict or omission you notice, even outside the skill's main question. Check that the evidence belongs to this item and edition. Distinguish spelling variants, uncertain readings and missing pages from confirmed errors. Keep the inspection focused on the original task.
 
+Full PDF metadata audits and public collection reviews automatically apply [verified publication title corrections](../.agents/skills/collections/references/titles.md) within their existing scope. Library review, categories, publishers and personalities refer title discrepancies with evidence for those workflows. A referral never launches a review or reopens a completed audit.
+
 - Record the title, publication ID, MD5, field, stored value (including absence) and document reading side by side. Cite the PDF page index and printed page if known, or a precise section locator. Include a short original-script transcription where useful and give the proposed correction or a specific question.
 - Save the finding promptly in the skill's private evidence under `artifacts_root`. Link it from the batch or manifest so it survives interruption even if the main decision is blocked. Reuse the reference on resume. In read-only mode report it without saving. Keep full pages, raw responses and private URLs out of findings.
 - List discrepancies separately in the owner's report and carry unresolved findings into subsequent recommendations for that scope. Complete independent work where possible. A finding alone never authorizes catalog edits, changes to other queues or reopening completed reviews. For explicitly approved changes, record the affected revisions and follow [save and verification](#save-and-verify).
@@ -43,7 +47,7 @@ Flag any conflict or omission you notice, even outside the skill's main question
 
 | Area | What to look for |
 | --- | --- |
-| Item and title | Identify the item being described. Check title, subtitle, volume, issue, edition, punctuation and OCR errors against the title page or article heading. |
+| Item and title | Verify title, subtitle, volume, issue, edition and OCR against the heading or title page. Compare the Tatar Cyrillic catalog form and shared wording within the same collection run. Keep the printed form in evidence. |
 | Authors | Read bylines and signatures. Check initials, pseudonyms, collective authorship, missing names and order. Distinguish a person discussed in the text from its author. |
 | Other contributors | Look for explicit editor, translator, compiler, illustrator and other credits. Preserve the wording needed to distinguish their roles. |
 | [Publisher and host](#publisher-normalization) | Identify who issued this edition and where the item appeared. Resolve each independently. |
@@ -115,6 +119,15 @@ The article ends with the signature М. Солтангалиев followed by «�
 - **Ambiguity.** A spelling can refer to several entities. For example, Татарстан, Казан and Идел require context. Resolve the individual occurrence when possible. Avoid assigning all uses of a shared word to one publisher.
 - **Existing groups.** Мәгариф оешмалары and Совет чоры дәүләт һәм партия оешмалары are publisher groups. Use them only after establishing the publishing role and group fit. School affiliation, Soviet publication date or Яңалиф spelling alone is insufficient. Preserve distinct presses where appropriate.
 - **Global changes.** Before merging or retiring an identity, inspect all roles, aliases, confirmed and unconfirmed credits, proposals, separations and references outside the library. Report any wider impact separately. Archive a redundant publisher-only identity only after all legitimate uses are accounted for. Preserve people and organizations that retain other roles.
+
+### Historical publisher names
+
+For a documented rename, link the occurrence to the continuing entity while retaining the imprint actually credited on that edition. Use the current preferred name for navigation. Keep separately operated presses or successors distinct unless continuity is established. A merger, common parent, group membership, shared address or reused brand alone does not establish a rename.
+
+1. Compare the edition's title page, colophon or masthead with the observed name and resolved publisher. Use `datePublished` for chronology. Ignore composition, first publication, digitization and source edition years for this purpose. Preserve an undated imprint even when the institution's history is known.
+2. Check [name history](catalog-model.md#publisher-name-history) for the publisher and spelling. Use documented periods as corroboration. A matching year alone never picks a name. If an observed name falls outside a known boundary, check reprints, competing credits and uncertain endpoints. Preserve the imprint and flag any unresolved conflict. Keep prior decisions intact pending review.
+3. Distinguish an official rename from translations, abbreviations, orthographic reforms and OCR errors. Preserve legitimate variants as aliases. Correct a faulty transcription only from evidence under the applicable approval. Never rewrite a historical name simply to match the canonical one.
+4. For a history recommendation, document the continuing identity, relevant alias, supported start and end years, dates left unknown, evidence of continuity and exceptions. Cite the institutional or archival source for the change and edition evidence for individual credits. Use the [publisher application rules](../.agents/skills/publishers/references/methodology.md#apply-requested-changes).
 
 ### What to bring to review
 

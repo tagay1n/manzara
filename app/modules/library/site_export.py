@@ -393,26 +393,34 @@ def build_library_export(
     documents.sort(key=lambda item: str(item["id"]))
     by_entity_id = {}
     alias_names: dict[str, set[str]] = {}
+    publisher_history: dict[str, list[dict[str, Any]]] = {}
     for row in entity_rows:
         entity_id = f"{row['entity_type']}:{row['entity_id']}"
         by_entity_id[entity_id] = row
         alias_names.setdefault(entity_id, set()).add(row["alias_name"])
+        if row["entity_type"] == "publisher" and row.get("historical"):
+            publisher_history.setdefault(entity_id, []).append({
+                "name": row["alias_name"], "start_year": row["start_year"], "end_year": row["end_year"],
+            })
     exported_entities: list[dict[str, Any]] = []
     for entity_id in sorted(used_entity_ids):
         source = by_entity_id[entity_id]
         entity_type = str(source["entity_type"])
         catalog_id = int(source["entity_id"])
         name = str(source.get("display_name") or "").strip()
-        exported_entities.append(
-            {
-                "id": entity_id,
-                "kind": source["kind"],
-                "name": name,
-                "path": _entity_path(entity_type, name, catalog_id),
-                "aliases": sorted(alias_names.get(entity_id, set()), key=lambda name: (name.casefold(), name)),
-                "document_count": entity_document_counts[entity_id],
-            }
-        )
+        entity = {
+            "id": entity_id,
+            "kind": source["kind"],
+            "name": name,
+            "path": _entity_path(entity_type, name, catalog_id),
+            "aliases": sorted(alias_names.get(entity_id, set()), key=lambda name: (name.casefold(), name)),
+            "document_count": entity_document_counts[entity_id],
+        }
+        if periods := publisher_history.get(entity_id):
+            entity["name_history"] = sorted(periods, key=lambda period: (
+                period["start_year"] or 0, period["end_year"] or 10000, period["name"],
+            ))
+        exported_entities.append(entity)
 
     collections: list[dict[str, Any]] = []
     for collection_id, item in sorted(collection_rows.items()):

@@ -22,6 +22,14 @@ New files start pending unless restricted, in which case they start excluded. A 
 
 One spelling can identify multiple entities. An alias alone resolves no occurrences. Confirm contributions individually. Publisher types derive from publisher mentions, then aliases. Active status and AI success do not imply human confirmation.
 
+## Publisher name history
+
+Use one identity for a publisher with documented continuity through a rename. Keep the current preferred name in `catalog_entities.display_name`. The edition's publisher credit retains its `name_id` even after a rename. Preserve each historical form as an alias. [Name periods](database-reference.md#primary-tables-and-fields) add evidence for the names actually in use over time. An alias alone can also represent an abbreviation, script variant or spelling.
+
+Periods have inclusive bounds from 1 through 9999. Equal endpoints denote one year. Null means the boundary is unknown. A name can recur after a gap, and different names can coexist. Exact duplicate periods are rejected even with missing bounds. Keep unsupported endpoints null. Do not infer date ranges from the oldest and newest holdings. The alias pair is protected against reassignment or deletion while history references it. Check history explicitly before any merge, retirement or split.
+
+The [publisher review](document-normalization.md#historical-publisher-names) owns continuity and evidence. The [site export](../app/modules/library/guidance/site-export.md#publisher-credits) exposes confirmed periods for navigation. A date alone cannot resolve or replace an edition credit.
+
 ## Store ownership
 
 PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns disposable orchestration/provider/retry state under [root rules](../AGENTS.md).
@@ -35,7 +43,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | Previews | Requests, leases, generations/pages | Attempts/errors |
 | Metadata | Normalized facts, methods, protections and reviews | AI attempts/errors/deferrals/exclusions |
 | [Library review](../.agents/skills/library-review/SKILL.md) | Latest editorial judgment per MD5, independent of inclusion and classification | None |
-| [Metadata audit](../.agents/skills/metadata-audit/SKILL.md) | Latest completed full audit per MD5, retained across removal and reimport. Only explicit reassessment replaces it. | None |
+| [Metadata audit](../.agents/skills/metadata-audit/SKILL.md) | Independent full and [date](../.agents/skills/metadata-audit/references/dates.md) audit checkpoints per MD5, retained across removal and reimport. Only explicit reassessment replaces it. | None |
 | [Collection review](database-reference.md#primary-tables-and-fields) | Latest review per document, independent of curated membership | None |
 | [Publishers skill](../.agents/skills/publishers/SKILL.md) | Latest decision per publisher identity, observed name or publication, scoped through current library reviews | None |
 | [Categories skill](../.agents/skills/categories/SKILL.md) | Latest review and separate private Gemini suggestion per publication. Only explicitly approved changes affect the public classification. | None |

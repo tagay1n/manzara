@@ -1,11 +1,14 @@
 # Correct verified discrepancies
 
+A requested [dates-only pass](dates.md) grants the same evidence, protection and transaction rules for the three date fields alone. Use its independent checkpoint. A focused lookup or request for examples stays read-only.
+
 ## Full audit authority
 
-The owner's full-audit instruction delegates the following high-confidence actions for frozen targets. Record the grant and subsequent limits in the manifest. Honor narrower requests and revocations immediately. A focused check, status request or standalone specialist review grants none of this authority.
+The owner's full-audit instruction delegates the following high-confidence actions for frozen targets. Record the grant and subsequent limits in the manifest. Honor narrower requests and revocations immediately. Focused checks and status requests grant no edits. Standalone specialists follow their own approvals, including the separate title grant for public collection reviews.
 
-- Correct unprotected bibliographic facts supported by the edition. Preserve raw names, credit order, unrelated fields and provenance. Reconcile the description with a changed primary language.
-- Resolve an unconfirmed credit to one existing active, verified publisher or person when the relevant specialist's criteria are met. Preserve the observed spelling. A matching alias alone is insufficient. Limit the change to the specific occurrence. Never propagate it across a spelling.
+- Correct unprotected bibliographic facts supported by the edition. Apply the [publication title rules](../../collections/references/titles.md) to the current target. Record the printed form, prior name, new name, locator and any collection precedent before saving. A Cyrillic catalog title leaves the source language tags intact.
+- Preserve raw contributor names, credit order, unrelated fields and provenance. Reconcile the description with a changed primary language.
+- Resolve an unconfirmed credit to one existing active, verified publisher or person when the relevant specialist's criteria are met. Preserve the observed spelling even when a publisher has since changed its name. Never create or change shared publisher name history under occurrence-level authority. A matching alias alone is insufficient. Limit the change to the specific occurrence. Never propagate it across a spelling.
 - Link a publication to verified existing collections, including multiple memberships and supported issue details. Follow the [membership contract](../../../../docs/catalog-model.md#collection-membership). Preserve existing ordering and unrelated members. Bump affected collection revisions. Apply an existing approved [category assignment](../../categories/references/taxonomy.md#apply-selected-changes) only when path and DDC are established.
 - Confirm retention or apply a clear editorial exclusion under [library review](../../library-review/references/progress.md). Preserve prior inclusion, method and review batch. Change inclusion and evaluation method together only for an actual decision change. Attribute the new method to the delegated audit. Keep the document, selection, sharing and completeness flags intact.
 

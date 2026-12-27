@@ -54,6 +54,8 @@ class PublicationSnapshot(TypedDict):
     name: str | None
     description: str | None
     edition: str | None
+    date_created: str | None
+    first_published_year: str | None
     date_published: str | None
     page_count: int | None
 

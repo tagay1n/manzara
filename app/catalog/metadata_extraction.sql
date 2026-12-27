@@ -72,7 +72,8 @@ JOIN LATERAL (
             'publication_id', p.publication_id, 'revision', p.revision,
             'scalars', jsonb_strip_nulls(jsonb_build_object(
                 'work_type', p.work_type, 'name', p.name, 'description', p.description,
-                'edition', p.edition, 'date_published', p.date_published, 'page_count', p.page_count)),
+                'edition', p.edition, 'date_published', p.date_published, 'page_count', p.page_count,
+                'date_created', p.date_created, 'first_published_year', p.first_published_year)),
             'languages', COALESCE(languages.value, '[]'::jsonb),
             'credits', COALESCE(credits.value, '[]'::jsonb),
             'identifiers', COALESCE(identifiers.value, '[]'::jsonb),

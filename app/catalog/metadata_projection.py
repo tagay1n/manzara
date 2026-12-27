@@ -83,7 +83,12 @@ def compose_export_metadata(publication, md5, lists, *, credits, path: Classific
     return compose_classified_metadata({
         'scalars': {column: publication[column] for column in SCALARS.values()},
         'languages': lists['languages'][key],
-        'credits': credits,
+        # Entity names drive navigation. A publisher credit belongs to the edition.
+        'credits': [
+            credit if credit['role'] == 'publisher'
+            else {**credit, 'raw_name': credit.get('display_name') or credit['raw_name']}
+            for credit in credits
+        ],
         'identifiers': lists['identifiers'][key],
         'genres': lists['genres'][key],
         'subjects': lists['subjects'][key],

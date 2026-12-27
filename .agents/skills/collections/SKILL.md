@@ -1,11 +1,11 @@
 ---
 name: collections
-description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, editions, duplicate detection, ISBN conflicts and cleanup reviews, preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections.
+description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, consistent publication titles, Tatar Cyrillic title corrections, editions, duplicate detection, ISBN conflicts and cleanup reviews, preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections.
 ---
 
 # Collections
 
-Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of uncertain titles, issue details or editions. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for verified links to existing collections and issue details, without starting duplicate or ISBN discovery. The standalone scope and approval rules below remain unchanged.
+Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of uncertain PDF titles, issue details or editions. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for publication titles, verified links to existing collections and issue details, without starting duplicate or ISBN discovery.
 
 Review the owner's library as a bibliographer. Give the owner traceable findings, a finite workload and a way to resume in a fresh conversation.
 
@@ -25,7 +25,7 @@ For [every duplicate decision](references/copies.md#recommend-retention), preser
 
 Before excluding or retiring approved ISBN or other duplicates, [reconcile the retained publication](references/copies.md#reconcile-confirmed-duplicates-before-retirement). Resolve conflicts against the retained copy. Keep its own file artifacts and never archive the discarded metadata. Metadata approval does not resume paused file cleanup.
 
-Check [member titles](references/titles.md) when reviewing new arrivals or a requested title scope. Apply high-confidence corrections within the owner's authorization. Group exceptions for discussion.
+During public collection reviews automatically [correct publication titles](references/titles.md) for eligible targets. Write verified Tatar titles in modern Tatar Cyrillic, including standalone works. Check shared names and numbering against the same collection run. Keep other languages untranslated. Report changes and group uncertainties for discussion.
 
 Check [newspapers and magazines](references/relationships.md#newspapers-and-magazines) for issues distributed as separate page files. Compare mastheads and editorial footers with related files before counting a single sheet as an issue.
 
@@ -33,7 +33,7 @@ Compare source observations with the existing library evidence. When an apparent
 
 Apply the [publication excerpt rule](../library-review/references/editorial.md#periodical-excerpts) before counting holdings or confirming standalone status. Check [periodical names in publisher credits](../library-review/references/editorial.md#periodical-names-in-publisher-credits) even when the catalog shows a book with no host. Flag detached articles, chapters, proceedings papers and individual texts in named digital anthologies for editorial exclusion even when the source is missing. Preserve verified leads for the whole publication. Keep eligible issues and volumes with page gaps. Keep withdrawals outside the duplicate and archive queues.
 
-Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. A request to review new files or save progress authorizes no change to the public catalog.
+Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. The standing title approval grants no other public catalog edits.
 
 ## Keep these boundaries
 
@@ -42,7 +42,7 @@ Use the [current catalog](references/progress.md#check-catalog-membership) for a
 - Follow the repository [instructions](../../../AGENTS.md) and [ownership map](../../../docs/architecture.md). Read the catalog in read-only transactions. Keep status reports and explicitly read-only investigations free of database writes. Never run upstream tasks or alter eligibility or editorial judgments to qualify a file.
 - Save public review checkpoints only in `catalog_collection_reviews`. Use the guarded [ISBN commands](../../../docs/document-cleanup.md#review-commands) to refresh `library_isbn_duplicate_reviews` and save verified keep-all decisions. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.
 - Allow multiple memberships. Except for verified periodicals, recommend a public collection only when it provides meaningful navigation between distinct holdings for a reader.
-- Preserve the original Tatar titles and scripts. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
+- Preserve the original Tatar titles and scripts in private evidence. Write explanations in English. Distinguish files, publications, numbered positions and readable content in every count.
 
 Close with coverage, changes since the previous checkpoint, copy recommendations, uncertainties, gaps worth searching for and links to the saved findings. Record and report [metadata discrepancies](../../../docs/document-normalization.md#metadata-discrepancies-for-owner-review) separately, including those found in supporting files. State the next unfinished scope or that the selected review is complete.
 

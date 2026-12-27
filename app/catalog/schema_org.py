@@ -10,12 +10,12 @@ from urllib.parse import urlparse
 
 from app.catalog.languages import LEGACY_ZAMANALIF_LANGUAGE_TAGS, ZAMANALIF_LANGUAGE_TAG
 from app.catalog.metadata_vocabulary import (
-    ACCESS_MODES, BOOK_ONLY_FIELDS, FIELDS, HOST_WORK_TYPES, PUBLICATION_YEAR_PATTERN, SCHEMA_CONTEXT,
+    ACCESS_MODES, BOOK_ONLY_FIELDS, CREATION_YEAR_PATTERN, FIELDS, HOST_WORK_TYPES, PUBLICATION_YEAR_PATTERN, SCHEMA_CONTEXT,
     STANDARD_ROLE_PROPERTIES, SUPPORTED_TYPES,
 )
 
 
-CONTRACT_VERSION = "schema-org.v7"
+CONTRACT_VERSION = "schema-org.v8"
 _ENGLISH_LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 &'()/:,+.\-]*$")
 _PUBLICATION_YEAR_RE = re.compile(PUBLICATION_YEAR_PATTERN)
 _BCP47_RE = re.compile(
@@ -246,6 +246,28 @@ def _language_issues(value: Any, *, path: str) -> list[dict[str, str]]:
     return []
 
 
+def _date_issues(record: Mapping) -> list[dict[str, str]]:
+    created = record.get("dateCreated")
+    first = record.get("firstPublishedYear")
+    published = record.get("datePublished")
+    if created is not None and (
+        not isinstance(created, str) or not re.fullmatch(CREATION_YEAR_PATTERN, created)
+        or created[:4] == "0000" or (len(created) > 4 and created[:4] >= created[-4:])
+    ):
+        return [_issue("date_created", "$.dateCreated", "expected YYYY or ascending YYYY-YYYY")]
+    if first is not None and (
+        not isinstance(first, str) or not _PUBLICATION_YEAR_RE.fullmatch(first) or first == "0000"
+    ):
+        return [_issue("first_published_year", "$.firstPublishedYear", "expected YYYY")]
+    if published is not None and (not isinstance(published, str) or not _PUBLICATION_YEAR_RE.fullmatch(published)):
+        return [_issue("date_published", "$.datePublished", "publication year must be YYYY")]
+    # A serialized work may first appear before composition finishes.
+    years = [year for year in (created and created[:4], first, published) if year is not None]
+    if years != sorted(years):
+        return [_issue("work_chronology", "$", "creation start, first publication and edition out of order")]
+    return []
+
+
 def metadata_contract_issues(schema_org: Any) -> list[dict[str, str]]:
     """Return stable issue records for one schema.org payload."""
     if not isinstance(schema_org, Mapping):
@@ -388,13 +410,7 @@ def metadata_contract_issues(schema_org: Any) -> list[dict[str, str]]:
             "isPartOf requires a supported host type and a nonblank title",
         ))
 
-    date_published = schema_org.get("datePublished")
-    if date_published is not None and (
-        not isinstance(date_published, str) or not _PUBLICATION_YEAR_RE.fullmatch(date_published)
-    ):
-        issues.append(
-            _issue("date_published", "$.datePublished", "publication year must be YYYY")
-        )
+    issues.extend(_date_issues(schema_org))
     for field in ("numberOfPages",):
         value = schema_org.get(field)
         if value is not None and (

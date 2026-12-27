@@ -1,0 +1,20 @@
+# Work and edition dates
+
+## Evidence for full audits and dates-only passes
+
+Apply the [date contract](../../../../docs/database-reference.md#primary-tables-and-fields) to the work represented by this edition. Follow [source rules](investigation.md#evidence) including exact-MD5 upstream comparison and the verified cache. Inspect title, imprint, verso, closing text and colophon. Look for publication history, editorial notes and mastheads. Check ambiguous OCR visually.
+
+- `dateCreated` records composition. Use a dated author sign-off clearly attached to the whole work or an explicit statement of writing. Use `YYYY-YYYY` only for documented work over that span. A preface signature dates the preface. A title in parentheses, bare year, historical setting or range of possible dates alone cannot establish composition.
+- `firstPublishedYear` requires explicit evidence of the work's first release, including a serial debut. Keep source editions, premières, first translations, first editions with a particular publisher and earlier reprints separate.
+- `datePublished` records the edition or issue in hand. Prefer its publication statement or dated masthead. A plain scan keeps the scanned edition's year. A separately issued digital edition can have its own year. A signature, copyright, print approval, scan/upload date or library stamp alone is insufficient. Verify issue dates against memberships and refer conflicts.
+- Distinguish the whole item from a cited text, a work discussed in teaching material or a component. Never combine contributors' dates into an anthology span. A date for a different edition may also reveal an incorrect ISBN or publisher. Report it separately.
+- Check chronological order and record evidence or justified absence for every field. Keep a disputed date for owner review. Clear a value only on positive evidence it belongs elsewhere, leaving an unknown year null. Never fill gaps by copying a different date. Apply supported changes under [correction safeguards](corrections.md#save-and-verify). Record previous and proposed values, locators, conflicting readings and unresolved questions.
+
+## Independent dates-only pass
+
+Start or resume only on explicit request. Use [progress](progress.md) with `dates/scopes/` and `dates/batches/` below the audit root. Use PostgreSQL `catalog_date_audits` for predecessor, commit and read-back. Never write `catalog_metadata_audits` or change the full scope. A dates-only checkpoint does not waive date verification in a later full audit. Reuse its saved findings for unchanged evidence.
+
+1. Use the same included PDF inventory. Join both ledgers by MD5 inside the snapshot and require both absent for ordinary discovery. Exclude targets reserved by an open full scope, parked items and completed date reviews. Require explicit owner direction for any revisit, recording the predecessor from each ledger. Apply any limit after filtering. Freeze exact keys and order before inspection.
+2. Process sequentially. Check both predecessors, eligibility, ownership, upstream evidence and revisions before access, on resume and under lock. Save compact findings after each file. No other domain review, edits, Gemini calls or specialist checkpoints. Refer unrelated concerns through the [shared rules](../../../../docs/document-normalization.md#metadata-discrepancies-for-owner-review).
+3. For an authorized dates-only pass automatically apply high-confidence corrections to these three unprotected publication fields alone. Respect administrator validation, proposals, other holdings and prior owner decisions. Record proposals privately when changes must wait. Leave inclusion and language untouched. Refer every observed absence of substantive Tatar for individual owner decision.
+4. Use the same immutable preparation, atomic per-file save with the date checkpoint, verification, pause, recovery and reconciliation as a full pass. Preserve evidence and unresolved findings for each terminal outcome. Report date changes separately by field and distinguish confirmed errors from missing evidence. Stop at scope completion.

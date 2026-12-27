@@ -5,7 +5,9 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 
 from app.catalog.languages import ZAMANALIF_LANGUAGE_TAG
-from app.catalog.metadata_vocabulary import AccessMode, HostWorkType, PUBLICATION_YEAR_PATTERN, WorkType
+from app.catalog.metadata_vocabulary import (
+    AccessMode, CREATION_YEAR_PATTERN, HostWorkType, PUBLICATION_YEAR_PATTERN, WorkType,
+)
 
 LANGUAGE_DESCRIPTION = (
     "All substantive languages of this work as comma-separated BCP 47 tags in one string, "
@@ -124,9 +126,17 @@ class Book(BaseModel):
     translator: Optional[list[PersonOrOrganization]] = None
     illustrator: Optional[list[PersonOrOrganization]] = None
     publisher: Optional[PersonOrOrganization] = None
+    dateCreated: Optional[str] = Field(
+        default=None, pattern=CREATION_YEAR_PATTERN, min_length=4, max_length=9,
+        description="Original composition year or documented span (YYYY or YYYY-YYYY).",
+    )
+    firstPublishedYear: Optional[str] = Field(
+        default=None, pattern=PUBLICATION_YEAR_PATTERN, min_length=4, max_length=4,
+        description="First publication of the work in any edition (YYYY).",
+    )
     datePublished: Optional[str] = Field(
         default=None, pattern=PUBLICATION_YEAR_PATTERN, min_length=4, max_length=4,
-        description="Four-digit publication year (YYYY); omit month and day.",
+        description="Publication year of this edition or issue (YYYY).",
     )
     isbn: Optional[list[str]] = None
     inLanguage: Optional[str] = Field(default=None, description=LANGUAGE_DESCRIPTION)

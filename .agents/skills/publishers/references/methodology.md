@@ -20,10 +20,29 @@ Follow [publisher normalization](../../../../docs/document-normalization.md#publ
 
 Use readable Tatar Cyrillic display names except established foreign names and brands. Preserve original aliases. Keep Мәгариф оешмалары and Совет чоры дәүләт һәм партия оешмалары as existing publisher groups. Check publishing role and group fit separately. For credits, use [shared inspection](evidence.md) before proposing a correction. For a merge, show the proposed survivor by name, redirected aliases, affected roles and distinct eligible publication count. Show uncertainty and wider effects separately.
 
+## Publisher name history
+
+Use the [historical name rules](../../../../docs/document-normalization.md#historical-publisher-names) during identity, spelling and publication review. Treat the [history table](../../../../docs/database-reference.md#primary-tables-and-fields) as a catalog fact, independent of review coverage. Inspect history for the selected entity, including unconfirmed and overlapping periods. Match aliases by both keys.
+
+```sql
+SELECT e.entity_id, e.display_name, n.name_id, n.raw_name,
+       a.approval AS alias_approval, h.history_id, h.start_year, h.end_year,
+       h.approval, h.evidence_batch, h.revision
+FROM catalog_entities e
+JOIN catalog_aliases a USING (entity_id)
+JOIN catalog_names n USING (name_id)
+LEFT JOIN catalog_publisher_name_history h USING (entity_id, name_id)
+WHERE e.entity_id = :entity_id
+ORDER BY n.name_id, h.start_year NULLS FIRST, h.end_year, h.history_id
+```
+
+Record whether the imprint is a historical name, another variant, an unrelated issuer or unresolved. For an existing history row read its private evidence before relying on it. A confirmed alias or historical period alone grants no occurrence resolution. Record recommendations with the relevant existing subject. Never reopen reviews just to populate history.
+
 ## Apply requested changes
 
 Recommendations stay in private evidence until explicitly selected. Progress authorization covers only publisher reviews. A request to review, continue, discuss or show a recommendation never authorizes catalog edits.
 
 1. Recheck the selected recommendations against the current gate, observed values, revisions and prior decisions. Follow [save and verification](../../../../docs/document-normalization.md#save-and-verify) and [administration writes](../../../../docs/database-reference.md#implementing-administration-writes). Check protections, pending work, separations and all references for wider impact. Inspect out-of-scope dependencies only as aggregate safety checks. Never review or edit ineligible files. Defer a shared or global change that would affect them. Prefer a scoped occurrence correction where supported and requested.
 2. Keep downloads and investigation outside locks. Use the catalog identity review lock for shared changes, ordered document operation locks for affected files, and stable row locks. Revalidate under lock and apply only the approved facts together. Preserve unrelated credits, aliases, protection and order. A conflict requires a fresh decision.
-3. Read back the resulting facts and check affected references. Save an application receipt in private evidence. Resolve only the selected recommendations. Keep other decisions and library judgments intact. Do not replay an applied change.
+3. For an explicitly approved history change, save the supporting evidence first in `batches/<UUID>/evidence.jsonl`. Bind `evidence_batch` to that UUID. Lock the continuing entity, exact alias and history rows. Confirm the publisher identity and alias independently. Bind only supported inclusive years as integers, leaving unknown endpoints null. Check period conflicts and affected editions. Use `confirmed` only for documented, approved periods. Insert only missing periods, or update the selected history ID at the expected revision, advancing revision and timestamp. Record the previous values and evidence reference. Never manufacture periods by copying alias lists. Resolve dependent history before redirecting or removing an alias.
+4. Read back the resulting facts and check affected references. Save an application receipt in private evidence. Resolve only the selected recommendations. Keep other decisions and library judgments intact. Do not replay an applied change.

@@ -6,10 +6,10 @@ import re
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.metadata_projection import unmanaged_subjects
 
-EVALUATION_PROMPT_VERSION = "prompt.v29/library-selection"
+EVALUATION_PROMPT_VERSION = "prompt.v30/library-selection"
 EXTRACTED_FIELDS = (
     "@type", "name", "description", "genre", "inLanguage", "author", "contributor",
-    "editor", "translator", "illustrator", "publisher", "datePublished", "bookEdition",
+    "editor", "translator", "illustrator", "publisher", "dateCreated", "firstPublishedYear", "datePublished", "bookEdition",
     "numberOfPages", "audience", "isPartOf",
 )
 UPSTREAM_FIELDS = (
@@ -31,6 +31,14 @@ the lead article. Check upstream title, issue number, date, collection and bibli
 description for the identity of the whole publication. A numbered newspaper edition
 and a title naming its lead decree can describe the same file. Use purpose conflict
 and defer if you cannot resolve whether the file is an edition or a detached item.
+
+dateCreated describes composition, possibly over several years. firstPublishedYear
+describes the work's first release. Only datePublished describes the edition here.
+These dates may legitimately differ. A reprint, translation or annotated edition
+can postdate the original. Never transfer an upstream year, ISBN or publisher from
+a different edition. A signature, copyright, digitization date, historical event
+or date of a work discussed in a lesson cannot establish this edition's year.
+Missing dates or differing years alone do not decide inclusion.
 
 Apply purpose publication_excerpt before any inclusion rule. Exclude individual
 newspaper, magazine and journal articles, clippings, offprints, detached chapters,

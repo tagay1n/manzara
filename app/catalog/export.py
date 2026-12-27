@@ -36,7 +36,8 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
             """)]
             publications = {row["publication_id"]: dict(row) for row in rows("""
                 SELECT p.publication_id, p.classification_id, p.has_metadata, p.metadata_present,
-                       p.work_type, p.name, p.description, p.edition, p.date_published, p.page_count, p.audience_array,
+                       p.work_type, p.name, p.description, p.edition, p.date_created, p.first_published_year,
+                       p.date_published, p.page_count, p.audience_array,
                        host.work_type AS host_type, host.name AS host_name
                 FROM {catalog}catalog_publications p
                 LEFT JOIN {catalog}catalog_publication_hosts host USING(publication_id)
@@ -60,7 +61,7 @@ def fetch_document_export(engine: Engine, *, schema: str) -> list[dict[str, Any]
             """, "publication_id", lambda row: row["language"])
             credits = grouped("""
                 SELECT c.publication_id, c.role, c.position, c.nested_position,
-                       g.role_name, n.kind, coalesce(e.display_name,n.raw_name) AS raw_name
+                       g.role_name, n.kind, n.raw_name, e.display_name
                 FROM {catalog}catalog_contributions c
                 JOIN {catalog}catalog_credit_groups g
                   ON g.publication_id=c.publication_id AND g.role=c.role AND g.position=c.position

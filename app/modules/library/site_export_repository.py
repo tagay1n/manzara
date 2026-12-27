@@ -43,6 +43,7 @@ _REQUIRED = {
     "catalog_entities": {"entity_id", "kind", "display_name", "approval", "status"},
     "catalog_personality_reviews": {"entity_id"},
     "catalog_aliases": {"name_id", "entity_id", "approval"},
+    "catalog_publisher_name_history": {"entity_id", "name_id", "start_year", "end_year", "approval"},
     "catalog_names": {"name_id", "kind", "raw_name"},
     "catalog_credit_groups": {"publication_id", "role", "position", "role_name"},
     "catalog_contributions": {"publication_id", "role", "position", "nested_position", "name_id", "entity_id", "resolution"},
@@ -67,7 +68,8 @@ _CANDIDATES = """
            d.evaluation_method ~ '[^[:space:]]' AS evaluated,
            review.md5 IS NOT NULL AS library_reviewed,
            p.has_metadata,p.metadata_present,p.work_type,p.name,p.description,p.edition,
-           p.date_published,p.page_count,p.audience_array,p.classification_id,collection.collection_id,
+           p.date_created,p.first_published_year,p.date_published,p.page_count,
+           p.audience_array,p.classification_id,collection.collection_id,
            host.work_type AS host_type,host.name AS host_name,
            s.locator AS document_url,s.size AS primary_storage_size,
            s.verified_at AS primary_storage_verified_at,
@@ -119,13 +121,16 @@ _ENTITIES = """
     )
     SELECT DISTINCT e.entity_id,e.kind,e.display_name,
            c.entity_type,
-           coalesce(n.raw_name,e.display_name) AS alias_name
+           coalesce(n.raw_name,e.display_name) AS alias_name,
+           h.name_id IS NOT NULL AS historical, h.start_year, h.end_year
     FROM entity_roles c
     JOIN {catalog}catalog_entities e USING(entity_id)
     LEFT JOIN {catalog}catalog_aliases a ON a.entity_id=e.entity_id AND a.approval='confirmed'
     LEFT JOIN {catalog}catalog_names n ON n.name_id=a.name_id
+    LEFT JOIN {catalog}catalog_publisher_name_history h
+      ON c.entity_type='publisher' AND h.entity_id=a.entity_id AND h.name_id=a.name_id AND h.approval='confirmed'
     WHERE e.approval='confirmed' AND e.status='active'
-    ORDER BY entity_type,e.entity_id,alias_name
+    ORDER BY entity_type,e.entity_id,alias_name,h.start_year,h.end_year
 """
 
 
@@ -220,8 +225,7 @@ def _attach_metadata(document, lists, previews):
     if path:
         document.update(ddc=path["ddc"], path_en=path["path_en"], path_tt=path.get("path_tt"))
     contributions = lists["credits"][key]
-    credits = [{**credit, "raw_name": credit["display_name"]} for credit in contributions]
-    document["schema_org"] = compose_export_metadata(document, md5, lists, credits=credits, path=path)
+    document["schema_org"] = compose_export_metadata(document, md5, lists, credits=contributions, path=path)
     document["contributions"] = contributions
     document["preview"] = previews.get(md5)
 
@@ -240,7 +244,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261222_0081", operation="Static Library export")
+                             minimum_revision="20261227_0086", operation="Static Library export")
 
     def load_snapshot(self, *, should_stop=lambda: False, log=lambda _message: None):
         """Read normalized facts and exact identities without any catalog mutation."""

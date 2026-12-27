@@ -77,6 +77,7 @@ erDiagram
     catalog_entities o|--o{ catalog_contributions : resolved_to
     catalog_names ||--o{ catalog_aliases : has_alias_links
     catalog_entities ||--o{ catalog_aliases : named_by
+    catalog_aliases ||--o{ catalog_publisher_name_history : dates
 ```
 
 Each file belongs to one publication. Changing collection membership affects all its files. [Sync and cleanup](catalog-model.md#durable-model) govern publication creation and removal.
@@ -87,10 +88,11 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 
 | Table / primary key | Contents and important fields |
 | --- | --- |
-| `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_published`, `page_count`. Nullable links: `classification_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), revision/timestamp. |
+| `catalog_publications` / `publication_id` | Bibliography: `name`, `work_type`, `description`, `edition`, `date_created`, `first_published_year`, `date_published`, `page_count`. Nullable links: `classification_id`, `merged_into_id`. Also `audience_array`, `has_metadata`, `metadata_present`, `metadata_review_order` (`-1` admin protected, nonnegative values retained for compatibility), revision/timestamp. |
 | `catalog_documents` / `md5` | Required `publication_id`; `mime_type`, `complete`, `restricted`, `selected`, `inclusion`, `evaluation_method`, `content_extraction_method`, `meta_extraction_method`, revision/timestamp. Bibliographic title, ISBN, language, and credits belong to its publication. |
 | `catalog_collection_reviews` / `md5` | Optional latest research decision for a file. `outcome` (member, standalone, uncertain), `evidence_batch` UUID and `reviewed_at`. Deleting the document cascades. See [collection review](../.agents/skills/collections/SKILL.md). |
 | `catalog_library_reviews` / `md5` | Latest editorial outcome (confirmed, proposed_change, uncertain) and `evidence_batch` UUID. Deleting the document cascades. See [library review](../.agents/skills/library-review/SKILL.md). |
+| `catalog_date_audits` / `md5` | Revision `20261227_0084`. Independent [dates-only](../.agents/skills/metadata-audit/references/dates.md) checkpoint with the same keys, outcomes and retention as full audits. Neither ledger grants credit in the other. |
 | `catalog_metadata_audits` / `md5` | Revision `20261227_0083`. Latest [full audit](../.agents/skills/metadata-audit/references/progress.md) per lowercase MD5 with terminal `outcome` (verified, corrected, proposed_change, uncertain), `evidence_batch` UUID and `audited_at`. Deliberately independent of document deletion, publication links and specialist reviews. Join to currently eligible documents for current coverage. |
 | `catalog_publisher_reviews` / `review_id` | Latest publisher decision. Exactly one unique subject FK (`entity_id`, `name_id` or `publication_id`) with cascading deletion. `outcome` (confirmed, proposed_change, uncertain), `evidence_batch` UUID and `reviewed_at`. Only [eligible subjects](../.agents/skills/publishers/references/eligibility.md) count toward current coverage. |
 | `catalog_personality_reviews` / `review_id` | Revision `20261222_0082`. Latest editorial judgment for exactly one unique cascading FK (`entity_id`, `name_id` or `contribution_id`), `outcome` (confirmed, proposed_change, uncertain), `evidence_batch` UUID and `reviewed_at`. [Credit screening](../.agents/skills/personalities/references/progress.md) can finish without resolving a person. A judgment grants no alias, identity or contribution approval. |
@@ -105,6 +107,7 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 | `catalog_entity_roles` / `(entity_id, role)` | Identity roles. There are no independent author/publisher identity tables; people and organizations share `catalog_entities`. |
 | `catalog_names` / `name_id` | Observed spelling: `kind`, `raw_name`; unique `(kind, raw_name)`. A spelling is not proof of identity. |
 | `catalog_aliases` / `alias_id` | Link from `name_id` to `entity_id`, with `approval`, revision/timestamp. Unique `(name_id, entity_id)` allows a spelling to be linked to multiple identities. |
+| `catalog_publisher_name_history` / `history_id` | Revision `20261227_0086`. Each period references an existing `(name_id, entity_id)` alias pair. The name is its `catalog_names.raw_name`. Inclusive integer `start_year` and `end_year` may independently be null. `approval` defaults to `unconfirmed`. Required `evidence_batch` UUID links private publisher evidence. Revision and timestamp track changes. |
 | `catalog_alias_reviews` / `alias_id` | Name review/normalization record: `name_id`, `entity_type`, nullable `entity_id`, `decision_status`, script/name decomposition, counts, confidence, reason, model/contract fields. Unique `(entity_type, name_id)`. Its IDs are separate from `catalog_aliases.alias_id`; do not join them by matching ID values. |
 | `catalog_credit_groups` / `(publication_id, role, position)` | Outer credit group and optional custom `role_name`. Positions preserve the bibliographic grouping. |
 | `catalog_contributions` / `contribution_id` | A particular credit occurrence: `publication_id`, `role`, `position`, `nested_position`, required `name_id`, nullable resolved `entity_id`, `resolution`, revision/timestamp. Unique `(publication_id, role, position, nested_position)`; references its parent credit group. |
@@ -113,7 +116,17 @@ All tables in this section live in `database_schema`. Integer IDs are PostgreSQL
 
 Credit roles supported by the metadata envelope are `author`, `editor`, `translator`, `illustrator`, `publisher`, and `contributor`. A custom role label belongs to the credit group. Resolving one contribution does not resolve every occurrence of its spelling, and adding an alias does not automatically resolve matching credits.
 
-`date_published` is nullable text projected as Schema.org `datePublished`. Metadata extraction and evaluation normalize new values to a four-digit publication year (`YYYY`). `ck_catalog_publication_year` enforces year precision for all writers. `page_count` must be positive when supplied. Some source/historical timestamp fields are text; inspect actual column types before imposing a single timestamp serializer.
+Revision `20261227_0084` separates three independently nullable text fields. Nothing is backfilled. The catalog envelope extends Schema.org with `firstPublishedYear` and year spans.
+
+| Publication column | Envelope | Evidence |
+| --- | --- | --- |
+| `date_created` | `dateCreated` | Original composition, `YYYY` or an explicit inclusive span `YYYY-YYYY` with strictly increasing endpoints. |
+| `first_published_year` | `firstPublishedYear` | First publication of this work, `YYYY`. |
+| `date_published` | `datePublished` | This edition or issue, `YYYY`. Sole source for publication year filters and issue years. |
+
+Use four ASCII digits per year. Creation must start by first publication and by the edition year. First publication cannot follow this edition. Serialization can begin before composition ends. A range of guesses is unknown. Dates of components, sources and cited works belong outside the whole item's dates.
+
+`page_count` must be positive when supplied. Some source/historical timestamp fields are text; inspect actual column types before imposing a single timestamp serializer.
 
 `has_metadata` determines whether the legacy metadata record exists. `metadata_present` determines whether its Schema.org payload is present. The legacy `public.metadata` view has no row when `has_metadata=false`, and can have a row with a null payload when `metadata_present=false`. Use the publication/document tables for complete inventory.
 
@@ -200,6 +213,8 @@ Row revisions support concurrency checks. The catalog keeps no per-change audit 
 | `catalog_schema_org(md5)` | PostgreSQL function producing the bibliographic Schema.org JSONB envelope from normalized facts. |
 | `public.document`, `public.metadata`, `public.classification` | Legacy adapter views; no independent domain rows. |
 | `normalization_canonicals`, `normalization_aliases` | Legacy adapter views in the catalog schema. |
+
+For `publisher`, the SQL projection and both exports preserve the observed edition name. The resolved entity remains independently available through `catalog_contributions.entity_id`. See [publisher history](catalog-model.md#publisher-name-history).
 
 Schema.org JSON is generated transport, not the authoritative document to overwrite. [app/catalog/metadata.py](../app/catalog/metadata.py) maps supported envelope fields to normalized relations; [app/catalog/schema_org.py](../app/catalog/schema_org.py) validates the envelope. JSONB remains appropriate for evidence, proposals, snapshots, and manifests.
 

@@ -133,6 +133,8 @@ def _normalize_base_schema_org(schema_org: dict) -> dict:
     _set_or_drop(updated, "description", _clean_text(updated.get("description"), max_len=5000))
     _set_or_drop(updated, "audience", _normalize_audience(updated.get("audience")))
     _set_or_drop(updated, "inLanguage", _normalize_in_language(updated.get("inLanguage")))
+    _set_or_drop(updated, "dateCreated", _normalize_creation(updated.get("dateCreated")))
+    _set_or_drop(updated, "firstPublishedYear", _normalize_date_published(updated.get("firstPublishedYear"), minimum=1))
     _set_or_drop(updated, "datePublished", _normalize_date_published(updated.get("datePublished")))
     _set_or_drop(updated, "numberOfPages", _normalize_int(updated.get("numberOfPages"), 1, 20_000))
     _set_or_drop(updated, "bookEdition", _clean_text(updated.get("bookEdition"), max_len=120))
@@ -376,14 +378,22 @@ def _normalize_is_based_on(value):
     return normalized
 
 
-def _normalize_date_published(value):
+def _normalize_creation(value):
+    raw = value.strip() if isinstance(value, str) else ""
+    if re.fullmatch(r"[0-9]{4}[-–][0-9]{4}", raw):
+        start, end = raw[:4], raw[-4:]
+        return f"{start}-{end}" if "0000" < start < end <= "2100" else None
+    return _normalize_date_published(value, minimum=1)
+
+
+def _normalize_date_published(value, *, minimum=1500):
     """Keep only a certain publication year, discarding month/day precision."""
     if isinstance(value, bool) or not isinstance(value, (str, int)):
         return None
     raw = str(value).strip().replace("/", "-")
     if re.fullmatch(r"[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?", raw):
         year = int(raw[:4])
-        return raw[:4] if 1500 <= year <= 2100 else None
+        return raw[:4] if minimum <= year <= 2100 else None
     return None
 
 
