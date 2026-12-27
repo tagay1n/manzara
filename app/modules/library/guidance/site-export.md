@@ -20,6 +20,8 @@ Stable member order: `manifest.json`, `documents.jsonl`, `entities.jsonl`, `coll
 
 Documents use `work` for JSON-LD and `file`/`relations`/`facets`/optional `preview` for build data. IDs are opaque namespaced strings; stable MD5/short suffix distinguish paths. Contributor/publisher routes remain role projections of `catalog_entities`; contributor role never changes organization kind. Only confirmed active entities plus confirmed contributions receive canonical names/entity relations; unresolved credits retain observed names. Alias lists contain confirmed aliases and never resolve credits by spelling. The v1 bundle carries at most one classification and the visible collection with the lowest ID per document. Read all memberships from the catalog when a complete set is required. Latest successful public previews survive failed regeneration.
 
+Personal contributor links also require a recorded identity-level personality review on the linked person. Any saved outcome counts. Credits without that review retain their names and use a null `entity_id`. The document stays eligible, and its unlinked person has no personality route in the bundle. Publisher and organization contributor links follow their existing approval rules.
+
 When known, `work.isPartOf` carries the [host publication](../../../../docs/catalog-model.md#relations-and-constraints) title and type. It creates no entity route or collection membership.
 
 Every newly exported collection record includes `kind`. A catalog `periodical` exports as `periodical`; all other [catalog collection kinds](../../../../docs/catalog-model.md#collection-membership) export as `collection`. IDs, paths and membership projection stay stable. Existing v1 bundles without `kind` remain verifiable.

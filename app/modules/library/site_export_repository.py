@@ -41,6 +41,7 @@ _REQUIRED = {
     "catalog_classifications": {"classification_id", "node_id"},
     "catalog_classification_nodes": {"node_id", "parent_id", "ddc", "label_en", "label_tt"},
     "catalog_entities": {"entity_id", "kind", "display_name", "approval", "status"},
+    "catalog_personality_reviews": {"entity_id"},
     "catalog_aliases": {"name_id", "entity_id", "approval"},
     "catalog_names": {"name_id", "kind", "raw_name"},
     "catalog_credit_groups": {"publication_id", "role", "position", "role_name"},
@@ -96,6 +97,7 @@ _CANDIDATES = """
 _CREDITS = """
     SELECT c.publication_id,c.role,c.position,c.nested_position,g.role_name,n.raw_name,
            CASE WHEN c.resolution='confirmed' AND e.approval='confirmed' AND e.status='active'
+                     AND (c.role='publisher' OR e.kind<>'person' OR review.entity_id IS NOT NULL)
                 THEN e.entity_id END AS entity_id,
            CASE WHEN c.resolution='confirmed' AND e.approval='confirmed' AND e.status='active'
                 THEN e.display_name ELSE n.raw_name END AS display_name,
@@ -105,6 +107,7 @@ _CREDITS = """
     JOIN {catalog}catalog_credit_groups g USING(publication_id,role,position)
     JOIN {catalog}catalog_names n USING(name_id)
     LEFT JOIN {catalog}catalog_entities e USING(entity_id)
+    LEFT JOIN {catalog}catalog_personality_reviews review ON review.entity_id=e.entity_id
     ORDER BY c.publication_id,c.role,c.position,c.nested_position
 """
 _ENTITIES = """
