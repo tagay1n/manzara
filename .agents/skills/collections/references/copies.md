@@ -1,20 +1,20 @@
 # Duplicate copies and retention
 
-Recommend one edition per book for the library. Preserve bibliographic distinctions between editions, issues, printings and revisions. Never merge, delete, move, exclude or change `selected` during discovery. Keep the [cleanup workflow](../../../../docs/document-cleanup.md) separate and require explicit owner authorization for any cleanup.
+Keep each eligible edition and printing in the library. Preserve bibliographic distinctions between editions, issues, printings and revisions. Never merge, delete, move, exclude or change `selected` during discovery. Keep the [cleanup workflow](../../../../docs/document-cleanup.md) separate and require explicit owner authorization for any cleanup.
 
-## Choose the library edition
+## Identify the edition and printing
 
-Recommend the latest available edition or printing of the same book, including revised or expanded editions. Establish book identity and publication order from credits, edition statements, imprints and supporting evidence. Ignore scan and upload dates. A shared title and author alone may conceal different works or selections. Compare the same unit within a set and preserve separate volumes, course levels and issues.
+Keep distinct editions and printings even when their texts match exactly. A later, revised or expanded edition does not displace an earlier one. Record the distinguishing evidence for both. Never recommend exclusion or archiving on publication order alone. Keep a standalone book and its appearance in a collected volume separate.
 
-Distinct editions are never duplicates of each other, even with identical content. Full text equivalence is unnecessary for edition selection. Apply duplicate checks and format preferences within the same edition and printing. If identity or order is unclear, record the unresolved question. Flag missing content, damage or abridgment in the latest edition for review before any transfer.
-
-List superseded editions in private evidence with publication IDs, MD5s, edition evidence and the preferred successor. Use the separate `superseded` archive prefix. Never move files or change inclusion as part of this review.
+Check title pages, edition statements, imprints, colophons, print orders and contents. Compare the same unit within a set and preserve separate volumes, course levels and issues. Ignore scan and upload dates. A shared title, author or ISBN cannot establish a single printing. If the edition or printing is uncertain, keep both pending review.
 
 ## Screen each target
 
 First require `complete = true` on every file. The content checks below address defects discovered inside eligible scans. Never inspect a file marked incomplete to compare coverage, fill a gap or recommend a keeper.
 
 Search the index across grouped and standalone records, including files linked to different publications. Use [private duplicate review](duplicates.md) for targeted peer lookups beyond the public index. Recheck [public eligibility](eligibility.md) before relying on any copy for the library. An old preferred copy can lose eligibility. Combine work and host aliases, author, publisher, imprint, date, edition, issue or volume, ISBN and extent. Check earlier copy links and available content matches for misleading titles or missing metadata. Compare plausible pairs only. A shared ISBN, title, page count or series position alone cannot confirm duplication.
+
+Look up **both MD5s** in historical pair and preference records. A later comparison may supersede an earlier standalone screen on just one side. Search the main title with and without subtitles, credit variants including compiler versus author, year and imprint. Missing ISBN, mismatched work type, different pagination or a generic title with a variant author spelling must not rule out a comparison. Follow prior pair links to other copies of the printing, including cropped files with longer titles. Verify the imprint and colophon on the originals. Distinguish the year signed for printing from the stated publication year.
 
 The catalog MD5 identifies the file. Compare different scans using their content. Use the actual file format, checking the source when its extension and MIME type disagree. Keep PDF, EPUB, FB2, DOCX and other formats in separate preference groups. Different scan layouts within PDF are still one format.
 
@@ -23,6 +23,14 @@ The catalog MD5 identifies the file. Compare different scans using their content
 1. Establish the edition, printing and exact unit from title pages, imprint, contents, masthead, local and cumulative numbering. Separate differently scoped objects such as a bound year, a single issue and a loose article. Record a cross-format link when the underlying edition matches. If only the work matches, leave edition identity open.
 2. Start with the beginning, end and interior samples. Use normalized text passages for searchable files, page images for scans and ordered sections for reflowable books. Preserve meaningful differences in scripts, wording, illustrations and notes. Shared boilerplate, OCR errors and normalized text matches can mislead.
 3. Before confirming redundancy, align the full contents in both directions. Account for spreads, inserts, blanks, cropping, page order, repeated leaves, covers and supplements. Inspect discrepancies at sufficient resolution. Record compared versus expected spans for each file and any unverified material. Samples can support a probable match. They cannot establish full equivalence.
+
+For single pages versus spreads, map the actual printed sides. Split only genuine spreads. Account separately for single covers, blank sides, foldouts, plates, introductions, contents and the colophon. Check the physical order and inspect every unmatched side or changed offset visually. A page-count ratio or a failed image match cannot settle coverage.
+
+Check inside covers and both halves of the first and last spreads for unique illustrations, identifiers and credits. In the 1993 edition of «Бишек җырлары», the left half of PDF page 2 in publication 25774 supplies an illustrated credit page absent from the single-page files. Match relocated plates separately from the numbered text. Inspect printed folios on both sides of each gap, even if the table of contents lists the missing pages.
+
+For reset text, align the complete text in reading order across page breaks. Check each section, stage directions, footnotes, illustrations and end matter in both originals. Inspect gaps visually to separate OCR loss from omissions in print. Record any unique passages and unresolved gaps before recommending one listing.
+
+Compare the last nonblank pages and account for any unmatched text after a shared ending. A file with fewer PDF pages can contain an extra work. Check punctuation, headings and reading order before interpreting a normalized prefix match.
 
 ## Decide the relationship first
 
@@ -49,19 +57,21 @@ Apply this order to **all duplicate matches**, regardless of how they were found
 | B2. Different scans, one visually superior | Prefer the complete scan with clearer lettering, intact margins, faithful color and better illustration detail. Check cropping, damage, markings and legibility throughout. |
 | B3. Better images versus searchable text | Keep the visually superior complete scan even when only the other copy has OCR. Use extracted text to investigate identity or gaps. Give searchability no weight, even in a tie. OCR alone does not justify retaining a second scan. |
 
-Check earlier preferences based on OCR against these rules when the pair comes up for review. Preserve the earlier evidence. If the images leave a genuine tradeoff, describe it and retain both pending review.
+Revisit earlier keep-both findings based on OCR, unresolved layout or incomplete coverage when the pair comes up for review. Preserve the earlier evidence. If the images leave a genuine tradeoff, describe it and retain both pending review.
+
+Record a public recommendation for the whole group. Compare each alternative directly with the proposed keeper and list the MD5s, page mapping, unique material and reader tradeoffs. Check where embedded links lead. Distinguish useful navigation from links back to the same page. If multiple listings are warranted, explain what each adds or what remains unresolved. Track the recommendation, owner decision and verified catalog result separately.
 
 Compare both catalog records before recommending exclusion. Verify missing title details, dates, edition statements and credits against the publication. Record proposed additions and source pages in private evidence. With authorization for metadata changes, fill verified gaps on the retained publication before excluding its duplicate. Preserve conflicting values for review and keep file-specific facts with their source.
 
 - Name one preferred MD5 per unit and format where the evidence allows it. After completeness, sharing and visual quality tie, honor a suitable prior preference, then consider useful navigation, accessibility and catalog accuracy. If still equivalent, prefer the smaller file, then the lower publication ID. Identify the best available incomplete copy as partial and leave its gaps open.
-- Retain complementary copies, unique annotations, useful alternate layouts and uncertain cases. Never trade away an improvement in one feature without checking what would be lost elsewhere.
+- Distinguish the public listing from the files to preserve. A handwritten inscription or different layout can justify private preservation without a second public listing. Record its location and reader value, and keep it out of retirement plans. Retain complementary copies, useful alternate layouts and uncertain cases for discussion. Never trade away an improvement in one feature without checking what would be lost elsewhere.
 - Flag a file of the same edition, printing, unit and format as a **cleanup candidate** only after direct comparison with the preferred file proves that the latter covers every useful part at equal or better quality. A fully contained inferior scan may qualify. Keep independent excerpts and previews separate. Exclude probable matches and unverified containment from cleanup candidates. Check every linked unit before flagging a combined file. A duplicate finding alone does not authorize removal.
 
 When separately authorized to exclude confirmed duplicates, change only the redundant files' library inclusion. Verify that a publicly eligible keeper remains included. Preserve selection and storage, and verify both sides after saving. Record both publication IDs and MD5s, the choice and the evidence in private evidence. For an approved replacement with unrestricted files, show the read-only [archive plan](../../../../docs/document-cleanup.md#archive-approved-replacements) for the retained and retired MD5s. Leave restricted files in place. Keep duplicates, superseded editions and reconstruction inputs distinct. Applying a plan queues permanent removal and requires separate owner authorization.
 
 ## Reconcile confirmed duplicates before retirement
 
-Apply the same procedure to ISBN and other confirmed duplicates. Group every approved donor by retained publication. Recheck the exact pairs, completeness, sharing, library decisions, cleanup state and publication identities. Do not mix in older editions, alternate formats or reconstruction inputs. A keeper decision alone authorizes neither a metadata change nor cleanup.
+Reconcile before editorial exclusion as well as retirement. Check the keeper’s own title page, verso and colophon for missing ISBN, printed extent, authorship, compiler and production roles. Check genre and category against the contents. Record each proposed correction with its source pages. Apply the same procedure to ISBN and other confirmed duplicates. Group every approved donor by retained publication. Recheck the exact pairs, completeness, sharing, library decisions, cleanup state and publication identities. Do not mix in older editions, alternate formats or reconstruction inputs. A keeper decision alone authorizes neither a metadata change nor cleanup.
 
 1. Compare all donors together against the current retained publication. Use the approved comparison and [source evidence](evidence.md). Treat raw upstream data as evidence. Extract verified bibliographic facts without attributing another file's provenance to the keeper.
 2. With merge authorization, fill verified gaps in the live catalog. Preserve existing facts, ordered groups, nested roles and confirmed resolutions. Check identifiers, edition, year, printed extent, descriptions, languages, genres, subjects, audiences, host and source-work references. Check each contributor's role, person or publisher identity, classification and collection position. Reuse shared identities and aliases. A matching name alone cannot resolve a credit. Preserve a whole issue's role when a redundant fragment belongs to the same position.
