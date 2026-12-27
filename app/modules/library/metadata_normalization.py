@@ -408,22 +408,23 @@ def _normalize_int(value, min_value: int, max_value: int):
 
 
 def _normalize_in_language(value):
-    text = _clean_text(value, max_len=200)
-    if not text:
+    if value is None:
         return None
-    codes = [canonical_language_tag(part) for part in text.split(",")]
-    codes = [code for code in codes if code]
-    if not codes:
+    if not isinstance(value, str):
+        raise ValueError("inLanguage must be a comma-separated string of language tags")
+    if value.strip().casefold() in UNKNOWN_VALUES:
         return None
+    # The first tag determines the description's language. Never sort or truncate tags.
     normalized = []
     seen = set()
-    for code in codes:
+    for part in value.split(","):
+        code = canonical_language_tag(part)
         key = code.casefold()
-        if key in seen:
+        if not code or key in seen:
             continue
         seen.add(key)
         normalized.append(code)
-    return ", ".join(sorted(normalized))
+    return ", ".join(normalized) or None
 
 normalize_base_schema_org = _normalize_base_schema_org
 

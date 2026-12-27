@@ -5,6 +5,8 @@ description: Normalize publisher identities, aliases and publication credits in 
 
 # Publishers
 
+Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of a disputed imprint, host or edition. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for verified occurrence-level links to existing publishers. The standalone scope and approval rules below remain unchanged.
+
 Review publishers as a bibliographer. Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [library rules](../../../app/modules/library/AGENTS.md).
 
 **Only use included documents with `sharing_restricted = false`, extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5.** Apply the [eligibility query](references/eligibility.md) to all three queues in every mode. A reviewed sibling never qualifies another file. Never run upstream tasks or change their judgments to obtain coverage.

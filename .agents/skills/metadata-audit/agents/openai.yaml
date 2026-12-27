@@ -1,0 +1,7 @@
+interface:
+  display_name: "Metadata Audit"
+  short_description: "Audit library metadata and correct verified discrepancies"
+  default_prompt: "Use $metadata-audit to resume or start a full audit of included documents and report corrections and open questions."
+
+policy:
+  allow_implicit_invocation: true

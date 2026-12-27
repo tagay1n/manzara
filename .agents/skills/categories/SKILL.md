@@ -5,6 +5,8 @@ description: Review reader-facing categories in Manzara’s Tatar library. Use f
 
 # Categories
 
+Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of language, genre or subject conflicts. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for verified assignments to existing approved paths. The standalone scope and approval rules below remain unchanged.
+
 What would a reader expect to find next to this work? Recommend one useful English category path per publication. Keep the appropriate DDC code. Give the owner a finite workload and traceable decisions.
 
 Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [library rules](../../../app/modules/library/AGENTS.md). Use the configured PostgreSQL catalog and private artifacts.

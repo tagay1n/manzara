@@ -10,7 +10,6 @@ from typing import Any, Mapping, Sequence
 
 from pydantic import Field
 
-from app.catalog.languages import ZAMANALIF_LANGUAGE_TAG
 from app.document_storage import DocumentStorageSettings
 from app.gemini_model_pool import GeminiModelResponseError
 from app.catalog.schema_org import (
@@ -27,12 +26,12 @@ from app.modules.library.metadata_prompt import (
     DEFINE_META_PROMPT_BODY,
     DEFINE_META_PROMPT_NON_PDF_HEADER,
     DEFINE_META_PROMPT_PDF_HEADER,
-    DEFINE_META_PROMPT_TT_FOOTER,
+    LANGUAGE_RULES,
 )
-from app.modules.library.metadata_schema import Book
+from app.modules.library.metadata_schema import LANGUAGE_DESCRIPTION, Book
 from app.modules.library.upstream_metadata import sanitize_upstream_metadata
 
-PROMPT_VERSION = "prompt.v15"
+PROMPT_VERSION = "prompt.v16"
 _SUPPORTING_METADATA_FIELDS = (
     "author",
     "contributor",
@@ -53,16 +52,9 @@ _SUPPORTING_METADATA_FIELDS = (
 
 
 class ExtractedMetadata(Book):
-    """Gemini extraction result, which must identify the document language."""
+    """Gemini extraction result with required document languages."""
 
-    inLanguage: str = Field(
-        min_length=1,
-        description=(
-            "BCP 47 language tag; Tatar requires an explicit script. "
-            f"Use {ZAMANALIF_LANGUAGE_TAG} for Zamanalif or tt-Latn-x-yanalif for Yanalif. "
-            "Never use bare tt, tat, tt-Latn, or tat-Latn."
-        ),
-    )
+    inLanguage: str = Field(min_length=1, description=LANGUAGE_DESCRIPTION)
 
 
 def _has_value(value: Any) -> bool:
@@ -141,7 +133,7 @@ def build_text_prompt(
     prompt = [
         {"text": DEFINE_META_PROMPT_NON_PDF_HEADER.format(n=len(content))},
         {"text": DEFINE_META_PROMPT_BODY},
-        {"text": DEFINE_META_PROMPT_TT_FOOTER},
+        {"text": LANGUAGE_RULES},
     ]
     prompt.extend(_upstream_metadata_parts(upstream_metadata))
     if filename_hint := _filename_hint(source_filename):
@@ -170,7 +162,7 @@ def build_pdf_prompt(
         {"text": DEFINE_META_PROMPT_PDF_HEADER.format(
             page_count=slice_page_count, first_pages=first_pages, last_pages=last_pages)},
         {"text": DEFINE_META_PROMPT_BODY},
-        {"text": DEFINE_META_PROMPT_TT_FOOTER},
+        {"text": LANGUAGE_RULES},
     ]
     prompt.extend(_upstream_metadata_parts(upstream_metadata))
     if filename_hint := _filename_hint(source_filename):

@@ -5,6 +5,8 @@ description: Discover and review bibliographic collections in Manzara’s Tatar 
 
 # Collections
 
+Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of uncertain titles, issue details or editions. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for verified links to existing collections and issue details, without starting duplicate or ISBN discovery. The standalone scope and approval rules below remain unchanged.
+
 Review the owner's library as a bibliographer. Give the owner traceable findings, a finite workload and a way to resume in a fresh conversation.
 
 Maintain collections that help readers navigate, including documented incomplete sets that would do so with further holdings. [Publish verified periodicals from the first issue](references/relationships.md#single-file-collections). Skip incidental relationships and direct book links. Keep file checkpoints, duplicate screening and edition identification independent of collection membership. For new arrivals, retrieve matching evidence only.

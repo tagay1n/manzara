@@ -1,0 +1,19 @@
+---
+name: metadata-audit
+description: Audit and correct existing Manzara library metadata across fields, including missed languages, publication identity, credits, relationships and inclusion. Use for finite audit passes, progress, explicit reaudits or focused evidence checks requested by another editorial skill. Leave ordinary single-domain review to its specialist.
+---
+
+# Metadata audit
+
+Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [Library rules](../../../app/modules/library/AGENTS.md). Work sequentially. Never run Gemini, extraction, evaluation or cleanup.
+
+1. Choose the [mode and inventory](references/progress.md). A full pass covers included, evaluated files with metadata, even before local library review. **Never revisit an audited MD5 without explicit owner direction.** Status and discussion are read-only.
+2. For a [focused handoff](../../../docs/document-normalization.md#metadata-audit-handoffs), answer only the caller's question. Return evidence and any correction to its owner. Do not start a pass, call another skill or advance full-audit coverage.
+3. For each full target, [inspect the edition](references/investigation.md). Verify the whole language list independently of extraction. Establish the file's identity and reading value with [$library-review](../library-review/SKILL.md). Complete missing judgments before downstream work.
+4. Use the [specialist handoffs](references/investigation.md#specialist-decisions) for eligible subjects. Reuse shared page notes. Keep the current MD5 as the unit of work. Respect each specialist's eligibility, evidence and checkpoint requirements.
+5. Apply [authorized corrections](references/corrections.md) and [checkpoint the result](references/progress.md#commit-and-recover). **Ask the owner about every file without substantive Tatar content.** Leave its inclusion unchanged pending that decision. Keep working on independent targets.
+6. On pause, limit or exhaustion, reconcile the frozen scope. Report corrections by field, linked identities and memberships, inclusion decisions, outstanding proposals and blocks. Link private evidence and receipts, and state what remains or that the pass is closed.
+
+For every fresh investigation, including a focused check, [compare upstream metadata for that MD5 when available and use Manzara's verified source document cache](references/investigation.md#evidence). Use saved findings alone for completed audits unless the owner explicitly requests another inspection.
+
+Use English explanations, preserve source spellings in evidence and pair names with IDs. Keep credentials, private locators, full pages and raw model responses out of reports and findings.

@@ -7,6 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 from app.catalog.languages import ZAMANALIF_LANGUAGE_TAG
 from app.catalog.metadata_vocabulary import AccessMode, HostWorkType, PUBLICATION_YEAR_PATTERN, WorkType
 
+LANGUAGE_DESCRIPTION = (
+    "All substantive languages of this work as comma-separated BCP 47 tags in one string, "
+    "primary first. Include each evidenced script. Never assume Tatar. "
+    "Tatar requires an explicit script. "
+    f"Use {ZAMANALIF_LANGUAGE_TAG} for Zamanalif or tt-Latn-x-yanalif for Yanalif. "
+    "Never use bare tt, tat, tt-Latn, or tat-Latn."
+)
+
 
 class PersonOrOrganization(BaseModel):
     """Schema.org Person or Organization reference."""
@@ -96,14 +104,7 @@ class CreativeWork(BaseModel):
     type: str = Field(alias="@type")
     name: Optional[str] = None
     author: Optional[list[PersonOrOrganization]] = None
-    inLanguage: Optional[str] = Field(
-        default=None,
-        description=(
-            "BCP 47 language tag; Tatar requires an explicit script. "
-            f"Use {ZAMANALIF_LANGUAGE_TAG} for Zamanalif or tt-Latn-x-yanalif for Yanalif. "
-            "Never use bare tt, tat, tt-Latn, or tat-Latn."
-        ),
-    )
+    inLanguage: Optional[str] = Field(default=None, description=LANGUAGE_DESCRIPTION)
     url: Optional[list[str]] = None
 
 
@@ -128,14 +129,7 @@ class Book(BaseModel):
         description="Four-digit publication year (YYYY); omit month and day.",
     )
     isbn: Optional[list[str]] = None
-    inLanguage: Optional[str] = Field(
-        default=None,
-        description=(
-            "BCP 47 language tag; Tatar requires an explicit script. "
-            f"Use {ZAMANALIF_LANGUAGE_TAG} for Zamanalif or tt-Latn-x-yanalif for Yanalif. "
-            "Never use bare tt, tat, tt-Latn, or tat-Latn."
-        ),
-    )
+    inLanguage: Optional[str] = Field(default=None, description=LANGUAGE_DESCRIPTION)
     description: Optional[str] = None
     numberOfPages: Optional[StrictInt] = None
     bookEdition: Optional[str] = None

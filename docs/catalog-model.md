@@ -35,6 +35,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | Previews | Requests, leases, generations/pages | Attempts/errors |
 | Metadata | Normalized facts, methods, protections and reviews | AI attempts/errors/deferrals/exclusions |
 | [Library review](../.agents/skills/library-review/SKILL.md) | Latest editorial judgment per MD5, independent of inclusion and classification | None |
+| [Metadata audit](../.agents/skills/metadata-audit/SKILL.md) | Latest completed full audit per MD5, retained across removal and reimport. Only explicit reassessment replaces it. | None |
 | [Collection review](database-reference.md#primary-tables-and-fields) | Latest review per document, independent of curated membership | None |
 | [Publishers skill](../.agents/skills/publishers/SKILL.md) | Latest decision per publisher identity, observed name or publication, scoped through current library reviews | None |
 | [Categories skill](../.agents/skills/categories/SKILL.md) | Latest review and separate private Gemini suggestion per publication. Only explicitly approved changes affect the public classification. | None |
