@@ -5,7 +5,7 @@ description: Review Gemini-normalized people in Manzara’s Tatar library after 
 
 # Personalities
 
-Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of uncertain bylines, spellings or roles. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for unambiguous eligible credit links to existing people. The standalone scope and approval rules below remain unchanged.
+Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of uncertain bylines, spellings or roles. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for unambiguous eligible credit links to existing people. Refer misattributed issue editors to the [issue editor correction rule](../metadata-audit/references/corrections.md#issue-editor-corrections). Keep spelling corrections separate from personal identity decisions. The standalone scope and approval rules below remain unchanged.
 
 Help readers find the right person's work across editions and scripts. Protect against false attribution, including errors inside an existing Gemini identity. Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [library rules](../../../app/modules/library/AGENTS.md).
 

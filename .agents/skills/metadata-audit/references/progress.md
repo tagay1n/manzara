@@ -8,9 +8,12 @@ These are the full audit defaults. For [dates only](dates.md), use the same safe
 
 - **Default** resumes the one open scope, otherwise starts a new-only pass. **Continue** resumes unfinished work only. If closed, report completion and stop. **New** takes one snapshot after closure. Never extend an open scope.
 - **Status or discussion** reads dated manifests, committed references and saved findings only. No inventory refresh, source access or writes. A read-only investigation never advances coverage or applies edits.
+- **Apply saved corrections** uses the [full audit limits](corrections.md#full-audit-authority) when the owner requests action on existing findings. Recheck live eligibility, revisions and prior decisions. Apply verified corrections together where related, link receipts for the specific findings and keep other questions open. Preserve the pause, pending drafts and audit checkpoints.
 - **Focused check** uses the [handoff contract](../../../../docs/document-normalization.md#metadata-audit-handoffs). For an audited MD5 return saved evidence only unless the owner explicitly requests reinspection. Even an explicit field check earns no full-audit checkpoint.
 - **Reaudit** requires explicit owner direction. Freeze only requested eligible MD5s or a clearly specified subset, with prior evidence UUID and reason. A targeted lookup, changed data, new evidence, policy change or another skill's reassessment never implies reaudit.
 - **Retry** only named or explicitly requested unfinished blocks or conflicts. Resolving a proposal from saved evidence requires no new audit.
+
+For owner decisions after a completed audit, link the new evidence and verified receipts from the scope manifest. During discussion, resume and reconciliation, apply those resolutions to the specific findings they cover. Preserve the original receipts and audit outcomes. Check subsequent file revisions against the linked receipts, including decisions that now exclude a file. Keep unrelated questions open.
 
 ## Inventory
 

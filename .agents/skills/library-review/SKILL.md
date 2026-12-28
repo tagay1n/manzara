@@ -5,7 +5,7 @@ description: Audit Manzara library inclusion and exclusion after metadata evalua
 
 # Library review
 
-Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of file identity, language or extent. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and use its [delegated authority](../metadata-audit/references/corrections.md) for a clear keep or exclude decision, with individual owner review for files lacking substantive Tatar content. The standalone scope and approval rules below remain unchanged.
+Use [$metadata-audit](../metadata-audit/SKILL.md) for a focused check of file identity, language or extent. Follow the [handoff rules](../../../docs/document-normalization.md#metadata-audit-handoffs) in both directions. Reuse completed audits without reopening sources for metadata. When called from a full audit, stay on the supplied target and follow its [delegated authority](../metadata-audit/references/corrections.md). Confirm clear retention decisions and propose exclusions for explicit owner approval. Refer every file lacking substantive Tatar content for individual owner review. The standalone scope and approval rules below remain unchanged.
 
 Act as an independent editor for a general Tatar library. Follow the [repository rules](../../../AGENTS.md), [ownership map](../../../docs/architecture.md) and [library instructions](../../../app/modules/library/AGENTS.md).
 

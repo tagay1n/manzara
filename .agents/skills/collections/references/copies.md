@@ -18,6 +18,12 @@ Look up **both MD5s** in historical pair and preference records. A later compari
 
 The catalog MD5 identifies the file. Compare different scans using their content. Use the actual file format, checking the source when its extension and MIME type disagree. Keep PDF, EPUB, FB2, DOCX and other formats in separate preference groups. Different scan layouts within PDF are still one format.
 
+## Repeated scans within one PDF
+
+Compare the printed content and layout, including marks, inserts and folds. Matching page numbers alone are insufficient. Preserve meaningful variants such as views with and without a correction slip. Keep uncertain pairs open.
+
+For confirmed repeats, record the MD5, both PDF page ranges, known printed folios and comparison evidence privately for future restoration. Count each distinct printed page once for coverage and bibliographic extent. Account for spreads and gaps before reporting a total. Preserve the actual PDF page count and the original file. Repeats alone leave inclusion and issue membership unchanged. Any restored copy requires a separate restoration decision.
+
 ## Compare the evidence
 
 1. Establish the edition, printing and exact unit from title pages, imprint, contents, masthead, local and cumulative numbering. Separate differently scoped objects such as a bound year, a single issue and a loose article. Record a cross-format link when the underlying edition matches. If only the work matches, leave edition identity open.

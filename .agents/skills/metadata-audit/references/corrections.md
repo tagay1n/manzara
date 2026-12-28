@@ -6,11 +6,37 @@ A requested [dates-only pass](dates.md) grants the same evidence, protection and
 
 The owner's full-audit instruction delegates the following high-confidence actions for frozen targets. Record the grant and subsequent limits in the manifest. Honor narrower requests and revocations immediately. Focused checks and status requests grant no edits. Standalone specialists follow their own approvals, including the separate title grant for public collection reviews.
 
+Automatically apply supported, non-disruptive corrections without asking about each group. This includes filling verified gaps and correcting factual errors while preserving the original readings in evidence. Require explicit owner approval before excluding documents, removing metadata, dropping a language, credit or relationship, merging records or making other disruptive changes. Check the entire resulting change, including fields that normalization would clear. Defer the dependent edit if information would be lost. Apply independent safe corrections and report what remains.
+
 - Correct unprotected bibliographic facts supported by the edition. Apply the [publication title rules](../../collections/references/titles.md) to the current target. Record the printed form, prior name, new name, locator and any collection precedent before saving. A Cyrillic catalog title leaves the source language tags intact.
-- Preserve raw contributor names, credit order, unrelated fields and provenance. Reconcile the description with a changed primary language.
+- Preserve raw contributor names except for the [issue editor correction](#issue-editor-corrections) below. Preserve credit order, unrelated fields and provenance. Reconcile the description with a changed primary language.
 - Resolve an unconfirmed credit to one existing active, verified publisher or person when the relevant specialist's criteria are met. Preserve the observed spelling even when a publisher has since changed its name. Never create or change shared publisher name history under occurrence-level authority. A matching alias alone is insufficient. Limit the change to the specific occurrence. Never propagate it across a spelling.
 - Link a publication to verified existing collections, including multiple memberships and supported issue details. Follow the [membership contract](../../../../docs/catalog-model.md#collection-membership). Preserve existing ordering and unrelated members. Bump affected collection revisions. Apply an existing approved [category assignment](../../categories/references/taxonomy.md#apply-selected-changes) only when path and DDC are established.
-- Confirm retention or apply a clear editorial exclusion under [library review](../../library-review/references/progress.md). Preserve prior inclusion, method and review batch. Change inclusion and evaluation method together only for an actual decision change. Attribute the new method to the delegated audit. Keep the document, selection, sharing and completeness flags intact.
+- Confirm retention under [library review](../../library-review/references/progress.md). Propose exclusions for owner approval. For an explicitly approved exclusion preserve prior inclusion, method and review batch in evidence. Change inclusion and evaluation method together only for an actual decision change. Attribute the new method to the delegated audit. Keep the document, selection, sharing and completeness flags intact.
+
+## Printers credited as publishers
+
+The owner authorizes automatic correction of an unprotected, unconfirmed publisher occurrence during a full audit when the edition explicitly identifies a separate issuer and names the current publisher only as printer. Verify both lines on the same edition. Check the [publisher evidence](../../publishers/references/methodology.md#publisher-name-history), dates and exact issuer spelling against a confirmed alias of an existing active publisher. A nearby issue can corroborate an attribution but cannot establish it alone.
+
+Correct only the publisher occurrence. Preserve its ID, all other roles, the previous printer credit and both source locations in private evidence. Verify that the historical issuer spelling appears in the publication projection. Keep shared identities, aliases and name history intact. Defer dual roles, uncertain group matches, conflicting evidence and pending proposals. Require specific owner approval for protected or confirmed replacements and retain all protections.
+
+## Redundant organizational authors
+
+The owner authorizes automatic removal of a redundant organizational author on an individual periodical issue during a full audit. Verify that the masthead or imprint identifies the organization as the issuing body, the same organization has a confirmed publisher credit on this issue, and the issue provides no independent evidence of whole-issue authorship. Matching names alone are insufficient. Preserve both roles when the organization also authored the issue. Defer ambiguous cases.
+
+Remove only the unprotected, unconfirmed author occurrence. Preserve its spelling, ID, role, position, prior links and supporting pages in private evidence. Check dependent reviews before removal. Preserve the publisher credit, its historical wording, all other credit IDs and ordering, article bylines and reference authors. Omit the author field if no authors remain. Verify the resulting publication and links. This approval does not change shared identities, authorize publisher replacements or reopen audited documents.
+
+## Minimum age
+
+The owner authorizes automatic removal of `suggestedMinAge` during full metadata audits. Omit it from every audience entry, even when the publication prints an age. Never populate it from an age mark, a reader group, upstream metadata or an estimate. Preserve the previous value and any observed printed mark with its page in private evidence.
+
+Keep audience labels, types, order, `suggestedMaxAge`, classifications and all unrelated metadata intact. If the minimum was the only information in an entry, omit the empty entry and omit the audience field if none remain. Verify the normalized rows and generated metadata before and after saving. Respect protections and pending proposals. This exception grants no other removals and does not reopen completed audits.
+
+## Issue editor corrections
+
+The owner authorizes automatic correction of a misattributed editor on an individual periodical issue. Require an unambiguous printed name and editorial role in that issue's masthead, imprint or signature. Distinguish the editor from a press namesake, board member or article author. Preserve the exact title in evidence, including acting or deputy status. Never expand initials or infer the name from nearby issues.
+
+Correct only the affected unprotected, unconfirmed editor occurrence. Keep its ID and slot. Record the original name and person link, printed wording, page, corrected spelling and revisions privately. Clear an incorrect unconfirmed link when replacing a misattribution. Leave identity unassigned unless independently verified under the [personalities rules](../../personalities/references/approval.md#apply). Preserve shared identities, aliases, prior reviews and all unrelated credits. An incidental role review alone does not verify a spelling. Defer ambiguous readings, confirmed assignments and changes to other roles. This authority does not reopen completed files.
 
 ## Owner decisions
 
