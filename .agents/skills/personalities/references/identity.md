@@ -36,6 +36,12 @@ Actively investigate initials, abbreviated given names, missing surnames and pat
 - Prefer national library catalogs, authority files, scholarly editions, literary encyclopedias, archival descriptions and institution or publisher biographies. Open the records. Check edition, responsibility and dates. Trace copied records to their source. A biography can establish a full name while a separate bibliography connects it to the work. Save direct links, record identifiers, access dates and the precise fact each supports. Search snippets and repeated unsourced metadata supply leads only.
 - Stop once the question is settled or accessible independent leads are exhausted. Record attempted routes, remaining gaps and what evidence could decide the case. Retain supported partial names. Never fabricate a patronymic, expand from popularity alone or infer the person's language from the book. Keep a documented pen name distinct from a legal name and verify their relationship before proposing any consolidation.
 
+## Confirm a signed contribution
+
+After checking for fuller names and competing identities, decide attribution separately from biographical enrichment. A missing patronymic or independent biography alone need not block confirmation. When the source clearly identifies the contributor, work and role, an isolated profile matching the verified given name and surname can support that specific credit. Check all existing uses, aliases and alternative profiles. Record the page, signature, role and reasons the match is unambiguous. Keep unsupported components empty and preserve the printed spelling.
+
+An unused profile alone proves nothing. Defer ambiguous initials, competing namesakes, shared spellings with unresolved uses and uncertain name structure. A single signature cannot establish a pen name, justify a merge or authorize links to other works. Follow the [approval and application rules](approval.md) for each change.
+
 ## Separate homonyms
 
 Group occurrences by work history, documented roles, collaborators, institutions, place, subject and chronology. Challenge the strongest match with conflicting evidence. Distinguish creation dates from reprints, posthumous publications and later translations. Disciplines, locations and surnames can change. Seek a direct attribution or convergent independent evidence that distinguishes plausible alternatives.
