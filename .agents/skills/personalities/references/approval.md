@@ -21,3 +21,9 @@ Review, saving progress, agreement with an analysis or approval of one operation
 4. Read back affected identities, spelling links, contextual resolutions and generated publication metadata. Check unaffected roles and unresolved credits. Save a private receipt with approval reference, affected IDs, before and after revisions and verification. Reconcile uncertain commits before retrying. Resolve only selected recommendations and never replay an applied change.
 
 For literary names, check the [site export](../../../../app/modules/library/guidance/site-export.md) separately. Verify that the confirmed credit displays the literary name and the entity's name and confirmed aliases cover both forms. Report any missing link, unconfirmed alias or pending site rebuild. Private notes alone cannot supply public search.
+
+## Redundant credits
+
+Pair each proposed removal with the credit to retain on the same publication. Cite the source that establishes the duty and check for a separately signed contribution. One person can have several legitimate roles. Flag publications that would lose their last author. Require explicit approval of the pairs and recheck eligibility before applying them.
+
+Deleting a credit also deletes its [current review](../../../../docs/database-reference.md#primary-tables-and-fields). Before deletion, preserve the full credit, group, review row, evidence batch and retained credit in the private application record. Remove only the approved occurrence and its group if empty. Verify the surviving credits, order and generated metadata. Reconcile the active judgment index with PostgreSQL and keep the original evidence and frozen targets intact.

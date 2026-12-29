@@ -5,6 +5,7 @@ Search by attested name, historical script, pseudonym, work and professional con
 ## Public references
 
 - [Shared names](tatar-bylines.md#shared-names) — Рөстәм Бакиров, Ә. Б. Халидов, Г. Галиев, Шәүкәт Галиев.
+- [Historical signatures](historical-signatures.md) — Ƣ. X., Г. Хәбиб, Җәвад Тәрҗеманов, Сәрвәр Әдһәмова.
 - [Literary names and signatures](tatar-bylines.md#literary-names-and-signatures) — Гомәр Разин / Гомәр Бәширов, Таҗи Гыйззәт / Гыйззәтуллин / Гыйззәтов, Хәсән Хәйри / Хәйруллин.
 
 ## Maintaining this index
