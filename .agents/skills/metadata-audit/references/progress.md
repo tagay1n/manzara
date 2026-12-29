@@ -48,4 +48,6 @@ Exclude parked blocks and conflicts from ordinary passes until requested. Dedupl
 
 On a pause request or positive integer limit, start no new target. Finish or roll back the current transaction, persist the exact phase, observations, outstanding checks and prepared references, then stop. Resume only unfinished steps from the manifest. Never rediscover the inventory on resume.
 
+If the owner also requests applying high-confidence findings before stopping, keep discovery and source inspection paused. Finish only already investigated targets with complete, linked evidence and fresh write guards. Reconcile each commit and receipt as usual. Preserve partial investigations and unresolved proposals, and record the first unfinished target. A pause alone does not authorize finishing a prepared batch.
+
 Record operational blocks and conflicts once with the reason and next action. Continue independent work. Reconcile each frozen target exactly once as committed, already completed elsewhere, blocked, deferred, withdrawn or unfinished. Close when none remain unfinished, distinguishing partial coverage from success. Report open questions and missing evidence separately. Never start another pass on exhaustion.
