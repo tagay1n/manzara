@@ -6,6 +6,14 @@ For each proposed destination give its short English path, scope, exclusions, ap
 
 Save a compact starter proposal in private evidence. Ask the owner to select paths. Once approved in the catalog, use them for systematic review. During review consolidate proposed additions by DDC and normalized path in private findings. Explain what readers miss under the closest approved branch. Keep a gap proposal terminal for its publication.
 
+## Tatar translations
+
+Include parallel English and Tatar Cyrillic paths in every proposal. Use short, natural navigation labels. Compare repeated terms in their parent and DDC context. Review the translation and affected descendants on every rename or move. Require a complete translation through all ancestors when creating or approving a path. Save both labels on new nodes in the same transaction. Resolve missing translations on shared nodes within the owner's grant before approval.
+
+For an audit, inspect the vocabulary read-only. Report approved and exported paths separately from unused pending paths. Include pending classifications present in the latest bundle and any [export diagnostics](../../../../app/modules/library/guidance/site-export.md#category-translations). Record the snapshot date. Walk ancestors by node ID to locate missing levels. Flag blank labels, English copies, missing Cyrillic, inconsistent wording for equivalent terms and sibling collisions. Show node and classification IDs, DDC, both paths and proposed wording. Recheck live references before applying.
+
+For authorized translation work, apply only high-confidence wording within the delegated scope. Send ambiguous terms to the owner. Acquire the taxonomy lock below and lock the affected nodes in ID order. Recheck revisions, parents, source labels, existing translations and protections. Change only `label_tt`, revision and timestamp. Preserve existing translations unless a correction is authorized. Verify the resulting paths and retain before/after receipts in `artifacts_root/durable/library/categories/translations/`. Translation alone never changes classification status, assignments or review outcomes.
+
 ## Apply selected changes
 
 Follow [administration writes](../../../../docs/database-reference.md#implementing-administration-writes) and [verification](../../../../docs/document-normalization.md#save-and-verify). Review alone authorizes only checkpoints and private evidence.

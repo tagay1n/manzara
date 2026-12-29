@@ -15,7 +15,7 @@ from app.catalog.metadata_projection import (
     compose_audience, compose_export_metadata, compose_reference,
     compose_reference_author, compose_subject, compose_sufficient_modes,
 )
-from app.modules.library.site_export import ExportStopped
+from app.modules.library.site_export import ExportStopped, measure_export_stage
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
 from app.postgres_session_lock import postgres_session_lock
 from app.runtime_config import config_integer
@@ -223,8 +223,23 @@ class _SnapshotReader:
             """, "md5", lambda row: row["mode"]),
             "sufficient_modes": self.sufficient_modes(),
             "classifications": {row["classification_id"]: row["path"] for row in self.rows("""
-                SELECT c.classification_id,{catalog}catalog_path(c.node_id) AS path
+                -- catalog_path collapses partially translated paths to null.
+                SELECT c.classification_id, labels.path
                 FROM {catalog}catalog_classifications c
+                CROSS JOIN LATERAL (
+                    WITH RECURSIVE branch AS (
+                        SELECT parent_id, ddc, label_en, label_tt, 0 AS depth
+                        FROM {catalog}catalog_classification_nodes WHERE node_id=c.node_id
+                        UNION ALL
+                        SELECT n.parent_id, n.ddc, n.label_en, n.label_tt, b.depth+1
+                        FROM branch b JOIN {catalog}catalog_classification_nodes n ON n.node_id=b.parent_id
+                    )
+                    SELECT jsonb_build_object(
+                        'ddc', max(ddc),
+                        'path_en', jsonb_agg(label_en ORDER BY depth DESC),
+                        'path_tt', jsonb_agg(label_tt ORDER BY depth DESC)
+                    ) AS path FROM branch
+                ) labels
                 WHERE EXISTS(SELECT 1 FROM export_publications p WHERE p.classification_id=c.classification_id)
             """)},
         }
@@ -268,7 +283,7 @@ class LibrarySiteExportRepository:
         ) as conn:
             yield partial(self.load_snapshot, connection=conn)
 
-    def load_snapshot(self, *, connection=None, should_stop=lambda: False, log=lambda _message: None):
+    def load_snapshot(self, *, connection=None, should_stop=lambda: False, log=lambda _message: None, timings=None):
         """Read normalized facts and exact identities without any catalog mutation."""
         session = self._engine.connect() if connection is None else nullcontext(connection)
         with session as conn:
@@ -277,19 +292,25 @@ class LibrarySiteExportRepository:
                 conn.execute(text("SET TRANSACTION READ ONLY"))
                 conn.execute(text("SET LOCAL statement_timeout = '60s'"))
                 conn.execute(text("SET LOCAL jit = off"))
-                self._preflight(conn)
+                with measure_export_stage(timings, "catalog_preflight"):
+                    self._preflight(conn)
                 log("static library export: catalog preflight passed; reading consistent snapshot")
                 reader = _SnapshotReader(conn, self.schema, should_stop)
-                candidates = list(reader.rows(_CANDIDATES))
+                with measure_export_stage(timings, "catalog_candidates"):
+                    candidates = list(reader.rows(_CANDIDATES))
                 log(f"static library export: snapshot documents={len(candidates)}")
-                lists = reader.bibliographic_lists()
-                entities = list(reader.rows(_ENTITIES))
-                previews = reader.previews()
+                with measure_export_stage(timings, "catalog_bibliography"):
+                    lists = reader.bibliographic_lists()
+                with measure_export_stage(timings, "catalog_entities"):
+                    entities = list(reader.rows(_ENTITIES))
+                with measure_export_stage(timings, "catalog_previews"):
+                    previews = reader.previews()
                 log(f"static library export: snapshot credits={sum(map(len, lists['credits'].values()))} public_previews={len(previews)}")
-        for document in candidates:
-            if should_stop():
-                raise ExportStopped("Static Library export stopped during metadata composition")
-            _attach_metadata(document, lists, previews)
+        with measure_export_stage(timings, "metadata_composition"):
+            for document in candidates:
+                if should_stop():
+                    raise ExportStopped("Static Library export stopped during metadata composition")
+                _attach_metadata(document, lists, previews)
         return candidates, entities
 
 

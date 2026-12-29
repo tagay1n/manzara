@@ -6,8 +6,11 @@ import json
 import re
 import unicodedata
 from collections import Counter
+from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, field
+from itertools import zip_longest
+from time import perf_counter
 from typing import Any, Callable, Iterable, Mapping
 from urllib.parse import urlparse
 
@@ -61,6 +64,14 @@ class ExportStopped(RuntimeError):
     """Raised at a safe document boundary before a bundle is published."""
 
 
+@contextmanager
+def measure_export_stage(timings: dict[str, float] | None, stage: str):
+    started = perf_counter()
+    yield
+    if timings is not None:
+        timings[stage] = perf_counter() - started
+
+
 def _as_mapping(value: Any) -> dict[str, Any]:
     if isinstance(value, Mapping):
         return dict(value)
@@ -79,17 +90,47 @@ def _as_list(value: Any) -> list[Any]:
     return list(value) if isinstance(value, list) else [value]
 
 
-def _json_list(value: Any) -> list[str]:
-    if isinstance(value, list):
-        return [str(item).strip() for item in value if str(item).strip()]
-    if isinstance(value, str) and value.strip():
+def _category_levels(value: Any) -> list[Any]:
+    """Keep empty and invalid levels in place for one-based diagnostics."""
+    if isinstance(value, str):
         try:
-            decoded = json.loads(value)
+            value = json.loads(value)
         except json.JSONDecodeError:
-            return [value.strip()]
-        if isinstance(decoded, list):
-            return [str(item).strip() for item in decoded if str(item).strip()]
-    return []
+            return []
+    if not isinstance(value, list):
+        return []
+    return [part.strip() if isinstance(part, str) else part for part in value]
+
+
+class CategoryTranslationError(ValueError):
+    def __init__(self, issues: list[dict[str, Any]]) -> None:
+        self.issues = issues
+        super().__init__(
+            f"Export blocked by {len(issues)} incomplete Tatar category paths. "
+            "Review library.category_translation_issues and correct label_tt."
+        )
+
+
+def require_category_translations(classifications: Iterable[Mapping[str, Any]]) -> None:
+    issues = []
+    for item in classifications:
+        labels = _as_mapping(item.get("labels"))
+        en, tt = labels.get("en"), labels.get("tt")
+        en = en if isinstance(en, list) else []
+        tt = tt if isinstance(tt, list) else []
+        invalid = []
+        for level, (source, value) in enumerate(zip_longest(en, tt), 1):
+            if (not isinstance(source, str) or not source.strip()
+                    or not isinstance(value, str) or not re.search("[А-Яа-яЁёӘәӨөҮүҖҗҢңҺһ]", value)
+                    or source.strip().casefold() == value.strip().casefold()):
+                invalid.append(level)
+        if invalid or not en:
+            issues.append({
+                "classification_id": item["id"], "ddc": item["ddc"], "path_en": en,
+                "path_tt": tt, "invalid_levels": invalid, "document_count": item["document_count"],
+            })
+    if issues:
+        raise CategoryTranslationError(issues)
 
 
 def _slug(value: Any, fallback: str) -> str:
@@ -411,14 +452,12 @@ def build_library_export(
                     "id": f"classification:{classification_id}",
                     "ddc": str(row.get("ddc") or "").strip(),
                     "labels": {
-                        "en": _json_list(row.get("path_en")),
+                        "en": _category_levels(row.get("path_en")),
+                        "tt": _category_levels(row.get("path_tt")),
                     },
                     "document_ids": [],
                 },
             )
-            path_tt = _json_list(row.get("path_tt"))
-            if path_tt:
-                item["labels"]["tt"] = path_tt
             item["document_ids"].append(document_id)
 
     documents.sort(key=lambda item: str(item["id"]))
@@ -485,4 +524,7 @@ def build_library_export(
     )
 
 
-__all__ = ["ExportStorage", "ExportStopped", "LibraryExport", "build_library_export"]
+__all__ = [
+    "CategoryTranslationError", "ExportStorage", "ExportStopped", "LibraryExport",
+    "build_library_export", "require_category_translations",
+]

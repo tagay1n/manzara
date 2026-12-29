@@ -21,7 +21,11 @@ For investigations, check the [knowledge index](knowledge/index.md) and consult 
 
 Start with metadata and prior findings. Only [inspect originals through the cache](../../../docs/document-normalization.md#review-one-document) when a question in the requested review still needs evidence, such as issue identity, copy equivalence or scan quality. Record metadata discrepancies encountered along the way. Do not open more documents or revisit historical proposals solely to audit metadata unless the owner explicitly requests that review.
 
+When a full or incremental audit includes books, [screen for duplicates across the book inventory](references/copies.md#screen-books-across-the-catalog). Include ungrouped books and unresolved earlier comparisons across publication IDs. In incremental work compare changed or newly eligible files with the existing book inventory.
+
 For [every duplicate decision](references/copies.md#recommend-retention), preserve useful content first, then prefer an unrestricted copy over a restricted one, then compare visual quality. OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
+
+When the owner authorizes automatic decisions for a book review, record the scope and permitted changes in its private manifest. On continuation, honor that instruction within the same review unless the owner changes it. Apply high-confidence recommendations without asking again only after direct comparison confirms the same edition, printing, unit and format, a clear preferred copy and no loss of useful content. A screening score alone is insufficient. Apply only authorized, source-verified metadata corrections. Report saved decisions together and bring unresolved conflicts, protected fields and meaningful tradeoffs to the owner. Preserve distinct editions, originals, selection and MD5 entries. This authorization never covers permanent cleanup.
 
 Before excluding or retiring approved ISBN or other duplicates, [reconcile the retained publication](references/copies.md#reconcile-confirmed-duplicates-before-retirement). Resolve conflicts against the retained copy. Keep its own file artifacts and never archive the discarded metadata. Metadata approval does not resume paused file cleanup.
 

@@ -16,7 +16,9 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from app.catalog.schema_org import CONTRACT_VERSION, metadata_contract_issues
-from app.modules.library.site_export import PERSON_COMPONENT_FIELDS, ExportStopped, LibraryExport
+from app.modules.library.site_export import (
+    PERSON_COMPONENT_FIELDS, ExportStopped, LibraryExport, measure_export_stage, require_category_translations,
+)
 
 
 EXPORT_FORMAT = "manzara-library-export"
@@ -114,8 +116,10 @@ def write_export_bundle(
     destination: Path,
     generated_at: str | None = None,
     should_stop: Callable[[], bool] = lambda: False,
+    timings: dict[str, float] | None = None,
 ) -> PublishedBundle:
     """Verify the staged bundle, then atomically replace only the published file."""
+    require_category_translations(export.classifications)
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.is_symlink():
@@ -131,7 +135,8 @@ def write_export_bundle(
             "classifications.jsonl": export.classifications,
             "redirects.jsonl": export.redirects,
         }
-        payloads = {name: _jsonl_bytes(records, should_stop) for name, records in record_sets.items()}
+        with measure_export_stage(timings, "jsonl_serialization"):
+            payloads = {name: _jsonl_bytes(records, should_stop) for name, records in record_sets.items()}
         file_manifest = {
             name: {
                 "records": len(record_sets[name]),
@@ -160,13 +165,15 @@ def write_export_bundle(
         }
         payloads["manifest.json"] = _json_bytes(manifest)
         bundle = stage / EXPORT_BUNDLE_NAME
-        _write_deterministic_tar_gz(
-            bundle,
-            payloads,
-            ("manifest.json", *EXPORT_FILES),
-            should_stop,
-        )
-        verified = verify_export_bundle(bundle, should_stop=should_stop)
+        with measure_export_stage(timings, "archive_compression"):
+            _write_deterministic_tar_gz(
+                bundle,
+                payloads,
+                ("manifest.json", *EXPORT_FILES),
+                should_stop,
+            )
+        with measure_export_stage(timings, "archive_verification"):
+            verified = verify_export_bundle(bundle, should_stop=should_stop)
         digest = hashlib.sha256()
         with bundle.open("rb") as handle:
             for chunk in iter(lambda: handle.read(1024 * 1024), b""):

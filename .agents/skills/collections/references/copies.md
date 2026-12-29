@@ -8,6 +8,16 @@ Keep distinct editions and printings even when their texts match exactly. A late
 
 Check title pages, edition statements, imprints, colophons, print orders and contents. Compare the same unit within a set and preserve separate volumes, course levels and issues. Ignore scan and upload dates. A shared title, author or ISBN cannot establish a single printing. If the edition or printing is uncertain, keep both pending review.
 
+## Screen books across the catalog
+
+For a full book audit, freeze the eligible book inventory by MD5 across all publications. Include standalone works and books cataloged as generic creative works. Exclude periodical issues and bound runs using type, all memberships and prior source evidence. Set suspected periodical material aside for editorial review. For incremental work use only new or changed targets against the full eligible inventory.
+
+Generate candidates independently of collection and ISBN review status. Compare both the full title and the main title with case, punctuation and spacing normalized. Try initials, reversed name order, spelling and script variants, aliases and compiler credits. Use approximate author and title matches to find leads. Preserve the original language, numbering, part, grade, volume, edition and printing for comparison. Treat a short generic title as weak evidence.
+
+Follow historical matches on either MD5. Distinguish an earlier decision to keep different editions from two scans of one printing left visible without a preferred copy. Reuse supported distinctions. Rank unresolved pairs by imprint, credit and extent agreement, including pairs with missing dates or different pagination. Compare each alternative directly with the proposed keeper. Similarity through a third file proves no equivalence.
+
+Save a resumable private queue with both MD5s, publication IDs, revisions, earlier batch references and the reason for comparison. Report sampled leads separately from fully checked copies. Text normalization can hide changed front matter, and equal page counts can hide repeated or missing leaves. Apply the coverage and retention checks below before proposing any exclusions. Keep discovery read-only.
+
 ## Screen each target
 
 First require `complete = true` on every file. The content checks below address defects discovered inside eligible scans. Never inspect a file marked incomplete to compare coverage, fill a gap or recommend a keeper.
@@ -37,6 +47,8 @@ Check inside covers and both halves of the first and last spreads for unique ill
 For reset text, align the complete text in reading order across page breaks. Check each section, stage directions, footnotes, illustrations and end matter in both originals. Inspect gaps visually to separate OCR loss from omissions in print. Record any unique passages and unresolved gaps before recommending one listing.
 
 Compare the last nonblank pages and account for any unmatched text after a shared ending. A file with fewer PDF pages can contain an extra work. Check punctuation, headings and reading order before interpreting a normalized prefix match.
+
+Check formatting that conveys meaning. In the 2004 literature olympiad guide, publications 19596 and 41243 have identical extracted text, but one marks answers in bold on rendered page 18. Inspect changed emphasis, diagrams and answer keys before treating files as equivalent. When a repository inserts a banner or moves a citation sheet, isolate the added material and verify the remaining pages, portraits and navigation in order.
 
 ## Decide the relationship first
 

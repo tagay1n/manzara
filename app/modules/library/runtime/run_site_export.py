@@ -6,13 +6,14 @@ import json
 import signal
 from contextlib import ExitStack
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
 from app.artifacts import durable_path, workspace_dir
 from app.document_storage import S3ConnectionSettings
 from app.modules.library.site_export import (
-    ExportStopped, ExportStorage, build_library_export,
+    CategoryTranslationError, ExportStopped, ExportStorage, build_library_export, measure_export_stage,
 )
 from app.modules.library.site_export_bundle import EXPORT_BUNDLE_NAME, EXPORT_FORMAT, EXPORT_VERSION, write_export_bundle
 from app.modules.library.site_export_repository import LibrarySiteExportRepository
@@ -50,33 +51,40 @@ def run_export(
     progress: Callable[..., None] = lambda *_args, **_kwargs: None,
 ) -> dict[str, Any]:
     """Read, validate, and publish a full snapshot at the final safe boundary."""
+    started = perf_counter()
+    timings: dict[str, float] = {}
     progress({"phase": "discovering", "current": 0}, force=True)
-    candidates, entities = load_snapshot(should_stop=should_stop, log=log)
+    with measure_export_stage(timings, "snapshot_total"):
+        candidates, entities = load_snapshot(should_stop=should_stop, log=log, timings=timings)
     progress({"phase": "processing", "current": 0, "total": len(candidates)}, force=True)
 
     def document_progress(values):
         progress({**values, "total": len(candidates)})
 
-    export = build_library_export(
-        candidates, entities=entities, storage=storage, should_stop=should_stop,
-        log=log, progress=document_progress,
-    )
+    with measure_export_stage(timings, "record_projection"):
+        export = build_library_export(
+            candidates, entities=entities, storage=storage, should_stop=should_stop,
+            log=log, progress=document_progress,
+        )
     if should_stop():
         raise ExportStopped("Static Library export stopped before publication")
     log(f"static library export: preparing bundle documents={len(export.documents)} excluded={sum(export.exclusions.values())}")
     progress({"phase": "publishing", "current": len(candidates), "total": len(candidates)}, force=True)
-    bundle = write_export_bundle(export, destination=destination, should_stop=should_stop)
+    with measure_export_stage(timings, "bundle_total"):
+        bundle = write_export_bundle(export, destination=destination, should_stop=should_stop, timings=timings)
     progress({"phase": "uploading", "current": len(candidates), "total": len(candidates)}, force=True)
     log(f"static library export: uploading s3://{export_bucket}/{EXPORT_BUNDLE_NAME}")
     size = bundle.path.stat().st_size
-    s3.upload_file(
-        str(bundle.path), export_bucket, EXPORT_BUNDLE_NAME,
-        ExtraArgs={"ContentType": "application/gzip", "Metadata": {"sha256": bundle.sha256}},
-        Config=sequential_transfer_config(),
-    )
-    head = s3.head_object(Bucket=export_bucket, Key=EXPORT_BUNDLE_NAME)
-    if head.get("ContentLength") != size or head.get("Metadata", {}).get("sha256") != bundle.sha256:
-        raise RuntimeError(f"Static Library export upload verification failed: s3://{export_bucket}/{EXPORT_BUNDLE_NAME}")
+    with measure_export_stage(timings, "upload_and_verification"):
+        s3.upload_file(
+            str(bundle.path), export_bucket, EXPORT_BUNDLE_NAME,
+            ExtraArgs={"ContentType": "application/gzip", "Metadata": {"sha256": bundle.sha256}},
+            Config=sequential_transfer_config(),
+        )
+        head = s3.head_object(Bucket=export_bucket, Key=EXPORT_BUNDLE_NAME)
+        if head.get("ContentLength") != size or head.get("Metadata", {}).get("sha256") != bundle.sha256:
+            raise RuntimeError(f"Static Library export upload verification failed: s3://{export_bucket}/{EXPORT_BUNDLE_NAME}")
+    timings["total"] = perf_counter() - started
     summary = {
         "kind": "library.site_export_summary", "format": EXPORT_FORMAT, "version": EXPORT_VERSION,
         "revision": bundle.manifest["revision"], "bundle_path": str(bundle.path), "bundle_sha256": bundle.sha256,
@@ -84,6 +92,7 @@ def run_export(
         "documents_published": len(export.documents), "documents_excluded": sum(export.exclusions.values()),
         "entities": len(export.entities), "collections": len(export.collections), "classifications": len(export.classifications),
         "documents_with_previews": sum("preview" in row for row in export.documents),
+        "timings_seconds": {stage: round(seconds, 3) for stage, seconds in timings.items()},
         "exclusion_reasons": export.exclusions, "stopped": False, "outcome": "completed",
     }
     log(f"static library export: published revision={summary['revision']} bundle={bundle.path}")
@@ -91,7 +100,7 @@ def run_export(
     return summary
 
 
-def _publish(database_url, schema, *, should_stop, log, progress=lambda *_args, **_kwargs: None) -> dict:
+def _publish(database_url, schema, *, should_stop, log, artifact, progress=lambda *_args, **_kwargs: None) -> dict:
     stopped = {"kind": "library.site_export_summary", "format": EXPORT_FORMAT,
                "version": EXPORT_VERSION, "stopped": True, "outcome": "stopped"}
     if should_stop():
@@ -117,6 +126,9 @@ def _publish(database_url, schema, *, should_stop, log, progress=lambda *_args, 
                 load_snapshot=load_snapshot, storage=storage, destination=durable_path("library", "site-exports"),
                 s3=s3, export_bucket=export_bucket, should_stop=should_stop, log=log, progress=progress,
             )
+    except CategoryTranslationError as exc:
+        artifact({"kind": "library.category_translation_issues", "issues": exc.issues})
+        raise
     except ExportStopped:
         log("static library export: stopped; previous bundle retained")
         return stopped
@@ -125,7 +137,7 @@ def _publish(database_url, schema, *, should_stop, log, progress=lambda *_args, 
 def execute(context: RunContext) -> dict:
     return _publish(
         context.db.database_url, context.db.schema, should_stop=context.should_stop,
-        log=context.log, progress=context.progress,
+        log=context.log, progress=context.progress, artifact=context.artifact,
     )
 
 
@@ -153,7 +165,7 @@ def execute_standalone() -> int:
             settings = load_settings()
             summary = _publish(
                 settings.database_url, settings.database_schema,
-                should_stop=lambda: stopping, log=log_message,
+                should_stop=lambda: stopping, log=log_message, artifact=_save_result,
             )
             _save_result(summary)
             return 130 if summary["stopped"] else 0

@@ -18,6 +18,8 @@ Exclude source paths/upstream evidence, private/encrypted/signed URLs, credentia
 
 Stage beside artifact `durable/library/site-exports/`, verify archive members/metadata/counts/checksums/unique IDs/paths/relation targets, then atomically replace `library-export-v1.tar.gz`. Stop/failure before replacement retains prior export; after replacement preserves the new bundle. Snapshot reads check stop between queries/batches with a 60-second statement timeout; preparation uses safe boundaries. Summary records path/checksum/revision/counts/exclusions.
 
+Completed run summaries include `timings_seconds` for catalog reads, metadata composition, record projection, bundle preparation and verified upload. `snapshot_total` includes the catalog and metadata composition timings. `bundle_total` includes JSONL serialization, compression and archive verification.
+
 After local replacement, upload the bundle to the fixed key `library-export-v1.tar.gz` on every run and verify the object's size and SHA-256 metadata through authenticated HEAD. The final publication step completes at a safe boundary even if stop is requested during upload. Upload or verification failure fails the task and retains the local bundle for inspection; the next run republishes a fresh snapshot. The summary includes the S3 URI. The configured credentials require write and read access to the export bucket. Backblaze may retain older object versions according to the bucket lifecycle policy.
 
 ## Bundle v1
@@ -39,6 +41,14 @@ When known, `work.isPartOf` carries the [host publication](../../../../docs/cata
 Every newly exported collection record includes `kind`. A catalog `periodical` exports as `periodical`; all other [catalog collection kinds](../../../../docs/catalog-model.md#collection-membership) export as `collection`. IDs, paths and membership projection stay stable. Existing v1 bundles without `kind` remain verifiable.
 
 A document whose projected collection is a periodical and whose membership role is `issue` includes `periodical_issue` with `number` (printed position), `number_status` (`confirmed`, `reported` or `provisional`), `year` (publication year as an integer), `date`, `date_end` and `cumulative_number`. Dates preserve the catalog's `YYYY-MM` or `YYYY-MM-DD` precision and inclusive ranges. Missing values are null; no numbering or dates are inferred. This optional object is outside the Schema.org `work` and uses the existing collection relationship. The export requires catalog revision `20261227_0087` or later. Optional [composition and edition dates](../../../../docs/database-reference.md#primary-tables-and-fields) travel in `work`. Only `datePublished` feeds the publication year facet and issue year. New bundles declare `schema-org.v9`. The verifier also accepts existing v1 bundles declaring `schema-org.v7` or `schema-org.v8`.
+
+### Category translations
+
+Every newly published classification carries parallel root-to-leaf arrays in `labels.en` and `labels.tt`. Tatar labels use Cyrillic. English labels still determine URL slugs. Classification IDs, DDC and the managed Schema.org category code remain stable. Readers should display `labels.tt`.
+
+The bundle writer checks every classification referenced by eligible documents, including pending classifications. It rejects missing or unequal paths, blank levels, Tatar labels lacking Cyrillic and direct English copies before staging or uploading. Unused vocabulary does not block publication. Standalone verification still accepts historical v1 bundles.
+
+On failure, open the run's `library.category_translation_issues` artifact for classification IDs, DDC, both paths, one-based invalid levels and document counts. Correct the [catalog translations](../../../../.agents/skills/categories/references/taxonomy.md#tatar-translations) and rerun the export. Wording quality requires editorial review.
 
 ### Publisher credits
 

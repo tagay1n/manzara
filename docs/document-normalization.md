@@ -60,6 +60,8 @@ Full PDF metadata audits and public collection reviews automatically apply [veri
 
 ## Publisher normalization
 
+Start with [reader navigation](../.agents/skills/publishers/references/navigation.md). What else would readers find by choosing this publisher? Compare the actual holdings with visible collections and keep distinct imprints searchable. Recommend browse placement separately from the factual decisions below. A weak browse destination alone never warrants deleting a credit.
+
 | Question | Catalog destination | Scope |
 | --- | --- | --- |
 | Who issued this edition? | `publisher`, a person or organization | One publication credit |

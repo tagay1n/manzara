@@ -12,7 +12,7 @@ Map each decision to its current subject. Check surviving IDs, raw spelling, ass
 
 | Subject | Decision |
 | --- | --- |
-| Identity (`entity_id`) | Assess active people and organizations reached from eligible publisher credits. Check canonical display, duplicate identities, succession, group boundaries and explicit separations. Include verified identities. |
+| Identity (`entity_id`) | Apply the [reader criteria](navigation.md) first. Assess active people and organizations reached from eligible publisher credits. Check canonical display, duplicate identities, succession, group boundaries and explicit separations. Include verified identities. |
 | Spelling (`name_id`) | Preserve the observed kind and text. Check actual alias associations, publisher alias reviews and contextual resolutions independently. Do not join the two alias tables by alias ID. |
 | Publication (`publication_id`) | Assess the issuer and host together, including publications with no publisher. Use only qualifying files. Conflicting editions or several legitimate issuers require review. |
 
