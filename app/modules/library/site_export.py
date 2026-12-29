@@ -109,6 +109,37 @@ def _normalize_public_text(value: Any) -> Any:
     return value
 
 
+PERSON_COMPONENT_FIELDS = (
+    "surname_full", "surname_initial", "name_full", "name_initial",
+    "father_name_full", "father_name_initial", "sex", "title",
+)
+
+
+def _person_display_name(name: str, source: Mapping[str, Any]) -> str:
+    surname = source.get("surname_full") or source.get("surname_initial")
+    given = source.get("name_full") or source.get("name_initial")
+    if surname and given and (name == f"{surname} {given}" or name.startswith(f"{surname} {given} ")):
+        return f"{given} {surname}"
+    return name
+
+
+def _person_components(source: Mapping[str, Any], aliases: list[str]) -> dict[str, Any]:
+    components = {key: source.get(key) for key in PERSON_COMPONENT_FIELDS}
+    suffix = {"M": "улы", "F": "кызы"}.get(components["sex"])
+    if not suffix or components["father_name_full"] or components["father_name_initial"]:
+        return components
+
+    # A literary name can differ in both surname and given name. Keep the
+    # confirmed biographical form together, without mixing the two identities.
+    candidates = [alias.split() for alias in aliases if alias.endswith(f" {suffix}")]
+    if len(candidates) == 1 and len(candidates[0]) == 4:
+        surname, given, father, _ = candidates[0]
+        if all(len(part) > 1 and part.isalpha() for part in (surname, given, father)):
+            components.update(surname_full=surname, surname_initial=None,
+                              name_full=given, name_initial=None, father_name_full=father)
+    return components
+
+
 def _entity_path(entity_type: str, name: str, catalog_id: int) -> str:
     segment = "authors" if entity_type == "personality" else "publishers"
     return f"/{segment}/{_slug(name, segment[:-1])}--{catalog_id}/"
@@ -411,11 +442,15 @@ def build_library_export(
         entity = {
             "id": entity_id,
             "kind": source["kind"],
-            "name": name,
             "path": _entity_path(entity_type, name, catalog_id),
             "aliases": sorted(alias_names.get(entity_id, set()), key=lambda name: (name.casefold(), name)),
             "document_count": entity_document_counts[entity_id],
         }
+        if entity_type == "personality" and source["kind"] == "person":
+            entity["display_name"] = _person_display_name(name, source)
+            entity["name_components"] = _person_components(source, entity["aliases"])
+        else:
+            entity["name"] = name
         if periods := publisher_history.get(entity_id):
             entity["name_history"] = sorted(periods, key=lambda period: (
                 period["start_year"] or 0, period["end_year"] or 10000, period["name"],

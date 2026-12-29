@@ -22,6 +22,10 @@ Documents use `work` for JSON-LD and `file`/`relations`/`facets`/optional `previ
 
 Personal contributor links also require a recorded identity-level personality review on the linked person. Any saved outcome counts. Credits without that review retain their names and use a null `entity_id`. The document stays eligible, and its unlinked person has no personality route in the bundle. Publisher and organization contributor links follow their existing approval rules.
 
+In `entities.jsonl`, person records on personality routes now replace `name` with `display_name` and `name_components` in v1. Publishers and organizations retain `name`. Use `display_name` for reader-facing labels and fall back to `name` when reading earlier v1 bundles. When the canonical display starts with the stored surname and given name (or initials), the label puts the given name first and omits the patronymic and title. Otherwise it preserves the display name. The canonical catalog name still determines the path.
+
+`name_components` contains nullable strings for `surname_full`, `surname_initial`, `name_full`, `name_initial`, `father_name_full`, `father_name_initial`, `sex` (M or F) and `title`. These come from the entity. When both father fields are missing, a single confirmed alias ending in the sex-matched `улы` or `кызы` can supply the full surname, given name and father's name together. It must contain exactly three alphabetic names of at least two letters each before the suffix. Ambiguous forms leave the stored components unchanged. The alias remains searchable in `aliases`.
+
 When known, `work.isPartOf` carries the [host publication](../../../../docs/catalog-model.md#relations-and-constraints) title and type. It creates no entity route or collection membership.
 
 Every newly exported collection record includes `kind`. A catalog `periodical` exports as `periodical`; all other [catalog collection kinds](../../../../docs/catalog-model.md#collection-membership) export as `collection`. IDs, paths and membership projection stay stable. Existing v1 bundles without `kind` remain verifiable.
@@ -34,4 +38,4 @@ Render `work.publisher.name` on the edition. Link it through `relations.publishe
 
 Publisher entities can include `name_history`, an ordered array of objects containing only `name`, `start_year` and `end_year`. Use the [period rules](../../../../docs/catalog-model.md#publisher-name-history). Only confirmed periods on confirmed aliases of an active confirmed publisher reach its timeline. No evidence references or review details are public. The field is absent without publishable history and on personality routes. Older bundles remain valid. A reader can show the current name alongside an established former name. Preserve the edition credit even when the year is absent, periods overlap or the evidence conflicts.
 
-Additive optional fields/ignorable records are compatible; removed fields/semantic changes require a new version. `site_export_bundle.py:verify_export_bundle` verifies an existing bundle without database/storage/site build access.
+The person name change is an in-place v1 exception. Other removed fields or semantic changes require a new version. Additive optional fields and ignorable records are compatible. `site_export_bundle.py:verify_export_bundle` verifies an existing bundle without database/storage/site build access.

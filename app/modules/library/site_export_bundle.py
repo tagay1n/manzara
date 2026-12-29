@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 from app.catalog.schema_org import CONTRACT_VERSION, metadata_contract_issues
-from app.modules.library.site_export import ExportStopped, LibraryExport
+from app.modules.library.site_export import PERSON_COMPONENT_FIELDS, ExportStopped, LibraryExport
 
 
 EXPORT_FORMAT = "manzara-library-export"
@@ -253,6 +253,22 @@ def _verify_periodical_issue(record: Mapping[str, Any]) -> None:
         raise ValueError(f"Invalid periodical issue details: {record['id']}")
 
 
+def _verify_person_name(record):
+    display_name = record.get("display_name")
+    components = record.get("name_components")
+    if (
+        not record["id"].startswith("personality:")
+        or "name" in record
+        or record.get("kind") != "person"
+        or not isinstance(display_name, str) or not display_name.strip()
+        or not isinstance(components, dict) or components.keys() != set(PERSON_COMPONENT_FIELDS)
+        or components["sex"] not in (None, "M", "F")
+        or any(value is not None and (not isinstance(value, str) or not value.strip())
+               for value in components.values())
+    ):
+        raise ValueError(f"Invalid personality name details: {record['id']}")
+
+
 def _verify_publisher_history(record):
     periods = record["name_history"]
     aliases = record.get("aliases")
@@ -298,6 +314,10 @@ def _verify_record(name, record, identifiers, references, paths, contract):
         raise ValueError(f"Duplicate/invalid Library export path: {name}")
     identifiers.add(identifier)
     paths.add(path)
+    if "display_name" in record or "name_components" in record:
+        if name != "entities.jsonl":
+            raise ValueError("Personality name details must belong to an entity")
+        _verify_person_name(record)
     if "name_history" in record:
         if name != "entities.jsonl":
             raise ValueError("Publisher history must belong to an entity")

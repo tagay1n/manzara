@@ -40,7 +40,9 @@ _REQUIRED = {
     "catalog_collections": {"collection_id", "title", "kind", "include_in_library"},
     "catalog_classifications": {"classification_id", "node_id"},
     "catalog_classification_nodes": {"node_id", "parent_id", "ddc", "label_en", "label_tt"},
-    "catalog_entities": {"entity_id", "kind", "display_name", "approval", "status"},
+    "catalog_entities": {"entity_id", "kind", "display_name", "approval", "status",
+                         "surname_full", "surname_initials", "name_full", "name_initials",
+                         "father_name_full", "father_name_initials", "sex", "title"},
     "catalog_personality_reviews": {"entity_id"},
     "catalog_aliases": {"name_id", "entity_id", "approval"},
     "catalog_publisher_name_history": {"entity_id", "name_id", "start_year", "end_year", "approval"},
@@ -120,6 +122,9 @@ _ENTITIES = """
         WHERE c.resolution='confirmed'
     )
     SELECT DISTINCT e.entity_id,e.kind,e.display_name,
+           e.surname_full,e.surname_initials AS surname_initial,
+           e.name_full,e.name_initials AS name_initial,
+           e.father_name_full,e.father_name_initials AS father_name_initial,e.sex,e.title,
            c.entity_type,
            coalesce(n.raw_name,e.display_name) AS alias_name,
            h.name_id IS NOT NULL AS historical, h.start_year, h.end_year
