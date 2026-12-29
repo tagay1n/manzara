@@ -33,7 +33,7 @@ SOURCES = f"""
       AND d.mime_type='application/pdf' AND d.complete IS TRUE AND d.restricted IS FALSE
       AND NULLIF(BTRIM(s.locator),'') IS NOT NULL AND s.size IS NOT NULL
       AND s.verified_at IS NOT NULL
-      AND NOT {active_document_cleanup_sql()}
+      AND NOT {active_document_cleanup_sql(previews=True)}
 """
 PENDING = """
       AND NOT EXISTS (

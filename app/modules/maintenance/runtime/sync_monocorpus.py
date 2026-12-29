@@ -314,6 +314,10 @@ def _apply_cleanup_owned(item: Mapping[str, Any], *, repository: MonocorpusSyncR
             if item['phase'] == CLEANUP_PHASE_STORAGE:
                 repository.mark_cleanup_phase(cleanup_id, CLEANUP_PHASE_DATABASE)
             check_document_operation(operation_connection)
+            if item['reason'] == ARCHIVE_CLEANUP and 'scan_change_id' in item['evidence_json']:
+                repository.archive_scan(item)
+                context.log(f"scan archived cleanup_id={cleanup_id} objects_removed={removed}")
+                return removed, 'completed'
             repository.delete_document_state(item['md5'], expected=item['evidence_json']['execution_document'])
         elif item['reason'] == 'filename_newlines':
             repository.mark_cleanup_phase(cleanup_id, CLEANUP_PHASE_DATABASE)
@@ -531,6 +535,7 @@ def run_monocorpus_sync(*, repository: MonocorpusSyncRepository, yadisk: Any, pr
         active = repository.list_active_cleanup()
         excluded_paths = {cleanup_source_path(item) for item in active if item['source_path']}
         excluded_md5s = {item['md5'] for item in active if item['scope'] == 'document'}
+        excluded_md5s.update(repository.inactive_scans())
         context.log('sync loading catalog document snapshot')
         existing = repository.list_documents()
         context.log(f'sync catalog snapshot loaded documents={len(existing)}')

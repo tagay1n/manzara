@@ -57,12 +57,12 @@ def archive_key(reason, keep, original, filename):
     return f"{reason}/{keep}/{filename}"
 
 
-def catalog_file(conn, digest, *, retained, cleanup_id=None):
+def catalog_file(conn, digest, *, retained, cleanup_id=None, staged=False):
     """Require independent history, an eligible keeper and explicit prior exclusion."""
     row = conn.execute(text(f"""
         SELECT d.md5, d.publication_id, d.revision AS document_revision,
                p.revision AS publication_revision, d.mime_type, d.inclusion,
-               d.complete AND d.selected AND p.metadata_present AS usable,
+               d.complete AND d.selected<>:staged AND p.metadata_present AS usable,
                d.complete AND p.metadata_present AND d.evaluation_method ~ '[^[:space:]]'
                  AND EXISTS (SELECT FROM catalog_library_reviews r WHERE r.md5=d.md5)
                  AND NOT EXISTS (SELECT FROM catalog_proposals t WHERE t.publication_id=p.publication_id
@@ -89,7 +89,8 @@ def catalog_file(conn, digest, *, retained, cleanup_id=None):
               WHERE q.status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
               AND q.cleanup_id IS DISTINCT FROM :cleanup_id
               AND (q.md5=d.md5 OR q.source_path=y.source_path))
-    """), {"md5": document_md5(digest), "cleanup_id": cleanup_id, "retained": retained}).mappings().one_or_none()
+    """), {"md5": document_md5(digest), "cleanup_id": cleanup_id, "retained": retained,
+           "staged": staged}).mappings().one_or_none()
     if not row or row["inclusion"] != ("included" if retained else "excluded"):
         raise CatalogConflict(f"Check file, inclusion, storage, MD5 registry and cleanup plans for {digest}")
     if retained and not row["usable"]:

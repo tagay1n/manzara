@@ -40,6 +40,7 @@ PostgreSQL owns domain facts and safety-critical checkpoints; SQLite owns dispos
 | [Personalities skill](../.agents/skills/personalities/SKILL.md) | Latest editorial judgment per person identity, spelling or credit, independent of Gemini checkpoints and catalog approvals | None |
 | Non-PDF | Outputs, unsupported decisions, verified MIME/recipes | Attempts/errors/deferrals |
 | Cleanup | Plans, reviews, phases, cancellation/completion | Counts, run IDs, errors |
+| [Scan restoration](scan-restoration.md) | Frozen scopes, versioned page decisions, review identities, replacement and archive checkpoints | None |
 | Previews | Requests, leases, generations/pages | Attempts/errors |
 | Metadata | Normalized facts, methods, protections and reviews | AI attempts/errors/deferrals/exclusions |
 | [Library review](../.agents/skills/library-review/SKILL.md) | Latest editorial judgment per MD5, independent of inclusion and classification | None |

@@ -76,6 +76,8 @@ Under `local_state_path`, `operational_items` stores the selected task and comma
 
 ## Database tools
 
+**0085, scan restoration.** Stop old writers before upgrading. Deploy the matching Sync, metadata and transfer workers together. Back up the [private scan evidence and archive](scan-restoration.md) with the catalog. Only the new Sync executor preserves reversible file identities during retirement.
+
 ### Startup and upgrades
 
 Before an upgrade, pause external catalog writers and check service disk space for row versions, indexes and WAL. Database size alone understates Aiven disk usage. Never run manual upgrades alongside CLI startup.

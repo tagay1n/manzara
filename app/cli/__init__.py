@@ -32,6 +32,8 @@ def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="manzara", description="Manzara interactive task operations")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("export-library", help="Publish the full Library without opening the local runtime")
+    from app.cli import scans
+    scans.register(commands, _md5, _positive)
     cleanup = commands.add_parser("cleanup", help="Inspect cleanup plans and review duplicate ISBNs")
     cleanup_commands = cleanup.add_subparsers(dest="cleanup_command", required=True)
     archive = cleanup_commands.add_parser("archive", allow_abbrev=False, help="Plan retirement of excluded copies")
@@ -108,6 +110,11 @@ def main(arguments: list[str] | None = None) -> None:
             validate_task_options(descriptor, launch_options(args))
         except ValueError as exc:
             parser.error(str(exc))
+    if args.command == "scan":
+        if args.task is not None or args.limit is not None:
+            parser.error("Use scan next --pages for scan operations")
+        scans.execute(args)
+        return
     if args.command == "cleanup":
         try:
             if args.cleanup_command == "archive-batch":

@@ -84,6 +84,7 @@ class DocumentSyncStore:
     def preflight(self) -> None:
         """Inspect the deployed schema before any storage or catalog mutation."""
         required = {
+            "scan_changes": {"id", "source_md5", "target_md5", "phase", "cleanup_id"},
             "catalog_publications": {"publication_id", "has_metadata", "metadata_present", "revision"},
             "catalog_publication_hosts": {"publication_id", "work_type", "name"},
             "catalog_documents": {"md5", "publication_id", "mime_type", "complete", "restricted", "selected", "inclusion", "revision", "updated_at"},
@@ -100,7 +101,7 @@ class DocumentSyncStore:
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             inspector = inspect(conn)
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261213_0072", operation="Sync")
+                                 minimum_revision="20261227_0085", operation="Sync")
             pk = inspector.get_pk_constraint("catalog_documents", schema=self.schema)
             if pk['constrained_columns'] != ['md5']:
                 raise RuntimeError("Sync requires an unambiguous document MD5 primary key")
@@ -155,7 +156,7 @@ class DocumentSyncStore:
             {'md5s': md5s}).mappings()]
         return documents, locations
 
-    def sync_documents(self, conn, commands):
+    def sync_documents(self, conn, commands, *, staged_scan=None):
         """Revalidate and apply one bounded batch with set-based writes."""
         if len(commands) > config_integer("maintenance", "sync_batch_size"):
             raise ValueError(f'Sync batch must contain at most {config_integer("maintenance", "sync_batch_size")} documents')
@@ -191,6 +192,14 @@ class DocumentSyncStore:
                   ((scope='document' AND md5=ANY(:md5s)) OR source_path=ANY(:paths))'''),
             {'md5s': md5s, 'paths': paths}).mappings())
         excluded_md5s = {row['md5'] for row in active if row['scope'] == 'document'}
+        excluded_md5s.update(conn.execute(text("SELECT md5 FROM scan_inactive WHERE md5=ANY(:ids)"),
+                                           {"ids": md5s}).scalars())
+        if staged_scan is not None:
+            if (md5s != [staged_scan] or active or not conn.execute(text(
+                    "SELECT 1 FROM scan_inactive WHERE md5=:m AND phase='staged'"),
+                    {"m": staged_scan}).first()):
+                raise CatalogConflict("Only the reviewed staged scan can attach a source")
+            excluded_md5s.remove(staged_scan)
         excluded_paths = {row['source_path'] for row in active}
         sources = {row['md5']: row for row in locations if (row['provider'], row['purpose']) == ('yandex', 'source')}
         primaries = {row['md5']: row for row in locations if (row['provider'], row['purpose']) == ('s3', 'primary')}

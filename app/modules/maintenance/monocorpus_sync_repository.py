@@ -12,6 +12,7 @@ from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL
 from app.catalog.contracts import CatalogConflict, document_md5, integer
 from app.catalog.document_sync import DocumentSyncStore
 from app.catalog.document_sync_bulk import update_records
+from app.catalog.scan_changes import complete_archive, guard_cleanup
 from app.document_cleanup_contracts import (
     CLEANUP_ACTIONS_BY_SCOPE,
     CLEANUP_EXECUTION_PHASES,
@@ -49,6 +50,18 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
 
     def list_documents(self) -> dict[str, dict[str, Any]]:
         return self.catalog.list_documents()
+
+    def inactive_scans(self):
+        # A public-link refresh also bumps the Yandex revision. Leave both sides
+        # of an in-progress switch untouched until its approved retirement closes.
+        with self.engine.connect() as conn:
+            return set(conn.execute(text("""SELECT md5 FROM scan_inactive
+                UNION SELECT source_md5 FROM scan_changes WHERE phase='staged'
+                UNION SELECT target_md5 FROM scan_changes WHERE phase IN ('switched','queued')""")).scalars())
+
+    def archive_scan(self, item):
+        with self.write_transaction() as conn:
+            complete_archive(conn, item, self.catalog)
 
     def list_empty_publications(self) -> list[int]:
         return self.catalog.list_empty_publications()
@@ -100,6 +113,7 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
             evidence = dict(item['evidence_json'])
             if item['scope'] == 'document':
                 self.catalog._lock(conn, item['md5'])
+                guard_cleanup(conn, item, claimed=True)
                 current = self.catalog._snapshot(conn, item['md5'])
                 expected = evidence.get('execution_document')
                 if expected is None:

@@ -13,6 +13,7 @@ from sqlalchemy import text
 from app.catalog.cleanup_eligibility import ACTIVE_CLEANUP_STATUSES_SQL, active_document_cleanup_sql
 from app.catalog.contracts import boolean, document_md5, integer
 from app.catalog.isbn import equivalent_isbn_values
+from app.catalog.scan_changes import guard_cleanup
 from app.document_cleanup_paths import cleanup_source_path
 from app.document_operation_lock import lock_document_transaction
 from app.operational_state import configured_store
@@ -266,7 +267,8 @@ class DocumentCleanupRepository:
             yield connection
 
     def list_documents_for_planning(self, *, conn: Any = None, md5s: Iterable[str] | None = None) -> list[dict[str, Any]]:
-        where = "WHERE d.md5=ANY(:md5s)" if md5s is not None else ""
+        where = ("WHERE d.md5=ANY(:md5s)" if md5s is not None else
+                 "WHERE NOT EXISTS (SELECT FROM scan_changes c WHERE d.md5 IN (c.source_md5,c.target_md5))")
         parameters = {"md5s": list(md5s)} if md5s is not None else {}
         with nullcontext(conn) if conn is not None else self.engine.connect() as connection:
             return [dict(row) for row in connection.execute(text(f"""
@@ -328,6 +330,8 @@ class DocumentCleanupRepository:
         }
         with self.write_transaction(conn=conn) as conn:
             lock_document_transaction(conn, values['md5'])
+            if values["scope"] == "document":
+                guard_cleanup(conn, payload)
             if str(values["scope"]) in {"duplicate_resource", "source_resource"}:
                 existing = conn.execute(
                     text(

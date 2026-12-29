@@ -184,6 +184,8 @@ Preview handlers use `pending`, `processing`, `ready`, and `failed`. Claims have
 
 ## Other durable tables
 
+[Scan restoration](scan-restoration.md) uses revision `20261227_0085`. `scan_scopes` freezes inventories. `scan_books` tracks current review per source MD5, `scan_pages` retains one current decision per one-based source page plus superseded history, and `scan_changes` protects both file identities through staging, switch, queued retirement and private archival. The `scan_inactive` view identifies staged or retired files that ordinary discovery must skip. Archived files have no live locations.
+
 These PostgreSQL records are checkpoints, review evidence, or preserved history. They are not replacements for the catalog model above.
 
 | Table | Responsibility / key |

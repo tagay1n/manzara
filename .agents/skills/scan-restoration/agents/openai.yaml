@@ -1,0 +1,4 @@
+interface:
+  display_name: "Scan Restoration"
+  short_description: "Review book scans and prepare reversible PDF repairs"
+  default_prompt: "Use $scan-restoration to resume the current scan review and report any pages that need my judgment."

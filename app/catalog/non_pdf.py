@@ -58,7 +58,7 @@ class NonPdfCatalogStore:
             conn.execute(text(configured_timeout_sql("statement_timeout", "preflight_timeout_seconds")))
             inspector = inspect(conn)
             check_catalog_schema(conn, schema=self.schema, required=required,
-                                 minimum_revision="20261008_0062", operation="Non-PDF extraction")
+                                 minimum_revision="20261227_0085", operation="Non-PDF extraction")
             for relation in ("catalog_documents", "library_non_pdf_extraction_state"):
                 if inspector.get_pk_constraint(relation, schema=self.schema)['constrained_columns'] != ['md5']:
                     raise RuntimeError(f"Non-PDF extraction requires the {relation} MD5 primary key")

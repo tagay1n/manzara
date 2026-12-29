@@ -36,6 +36,8 @@ Mutation transactions explicitly request read-write even under read-only databas
 
 ## Archive approved replacements
 
+For a version managed by [scan restoration](scan-restoration.md#replacement-and-undo), use its reversible retirement commands. The ordinary archive flow below permanently removes the retired catalog row.
+
 Use this after editorial approval, registration and review of the retained file, and exclusion of the originals. The command takes one retained MD5 and one or more original MD5s. It never selects a winner, constructs a PDF, or changes inclusion. Reconcile bibliography, credits and memberships before retirement. Deleting the last file removes its publication.
 
 For duplicates, finish [metadata reconciliation](../.agents/skills/collections/references/copies.md#reconcile-confirmed-duplicates-before-retirement) before applying the archive plan, including on resume. The archive command does not merge publications. Keep the retained file's own previews and extractions even when the duplicate has different artifacts. Sync removes the retired file's derivatives. Do not create a metadata backup or sidecar. Retain the original file and the operational identifiers needed to verify retirement.

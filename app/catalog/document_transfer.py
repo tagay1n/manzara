@@ -25,7 +25,7 @@ _SNAPSHOT = """
 """
 _PENDING = """(NULLIF(BTRIM(s.locator),'') IS NULL OR s.size IS NULL
     OR NULLIF(BTRIM(s.etag),'') IS NULL OR s.verified_at IS NULL)"""
-_AVAILABLE = f"""NOT EXISTS (
+_AVAILABLE = f"""NOT EXISTS (SELECT FROM scan_inactive i WHERE i.md5=d.md5) AND NOT EXISTS (
     SELECT 1 FROM document_cleanup_queue q WHERE q.status IN ({ACTIVE_CLEANUP_STATUSES_SQL})
     AND ((q.scope='document' AND q.md5=d.md5)
          OR regexp_replace(q.source_path, '^disk:', '')=regexp_replace(y.source_path, '^disk:', '')))

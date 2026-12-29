@@ -6,6 +6,7 @@ Find the task ID or concern below, then read the nearest `AGENTS.md` and the lin
 | --- | --- |
 | YAML settings/provisioning | `app/runtime_config.py`, `app/settings.py`, `scripts/prepare_workflow_config.py`, `.github/config/`; [configuration](operations.md#runtime-configuration) |
 | CLI composition | `app/__main__.py`, `app/cli/__init__.py` (short names, listing, completion), `app/cli/task_registry.py` (typed registrations and options) |
+| `scan` | `app/cli/scans.py` composes Library's portable `scan_restore/` and `scan_review.py` with Maintenance's `scan_changes.py`. Shared page and version guards live in `app/catalog/scan_review.py` and `app/catalog/scan_changes.py`. [Restoration](scan-restoration.md) |
 | Terminal interaction | `app/cli/terminal.py`, `picker.py`, `settings_form.py`, `styles.py`. `app/cli/lifecycle.py` owns foreground execution through output drain. |
 | CLI selection/command persistence | `app/cli/state.py` owns records in the existing local operational store; [local runtime state](operations.md#local-runtime-state) |
 | CLI saved task defaults | `app/cli/settings.py` owns editable fields and input parsing. `app/task_settings.py` owns task-specific paths, fields and validation. `app/runtime_config.py` owns private-YAML snapshots and atomic writes. [Saved task defaults](operations.md#saved-task-defaults) |

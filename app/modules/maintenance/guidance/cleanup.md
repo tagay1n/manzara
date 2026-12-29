@@ -1,5 +1,7 @@
 # Maintenance cleanup and locking
 
+For [reversible scans](../../../../docs/scan-restoration.md#replacement-and-undo), only a matching queued scan change may retire the source. Keep its file row, reviews, upstream evidence and accessibility groups. Remove expired locations and preview requests and complete both checkpoints atomically. Exclude inactive versions from ordinary transfer and discovery.
+
 For `archived_replacement` plans, follow [approved replacements](../../../../docs/document-cleanup.md#archive-approved-replacements). Repeat archive and keeper verification on every claim, including recovery. Limit request-specific preview cleanup to recorded request IDs and the retired MD5.
 
 - Every Yandex move/removal requires prior PostgreSQL `document_cleanup_queue` state and guarded execution.
