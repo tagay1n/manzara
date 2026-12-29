@@ -2,6 +2,12 @@
 
 The separate public site consumes only `library.site_export` bundles, never Manzara tables. The task requires complete inventory, rejects source/retry controls, and checks catalog schema/revision read-only. Publication uses the configured primary S3 endpoint and credentials and the private `documents.primary_storage.bucket.site_export` bucket. Owners: `site_export.py` (public records), `site_export_bundle.py` (archives/verification), `site_export_repository.py`, `runtime/run_site_export.py`.
 
+## Standalone export
+
+Run `.venv/bin/python -m app export-library` to publish the complete bundle without opening SQLite, recovering runs or applying migrations. The catalog must already meet the export preflight. This command has no interactive run history. It logs to stdout and saves its summary under `workspaces/library/site-exports/`. SIGINT and SIGTERM request a safe stop.
+
+Both this command and the interactive `export_library` task acquire the same nonblocking PostgreSQL advisory lock in the catalog database before reading the snapshot. The same session holds the lock through upload verification, using one pool connection. A competing export fails immediately. Other operations can continue. Catalog commits after the snapshot starts appear in a later export.
+
 ## Eligibility and publication
 
 Export included complete unrestricted selected PDF files (`application/pdf`) of unmerged publications with verified primary locations in the configured public bucket and no active cleanup. Other file formats are excluded from publication and counted under `non_pdf` when otherwise eligible through the sharing checks. Verification means catalog checkpoints, not remote probes. One read-only repeatable-read snapshot includes ordered bibliography/accessibility/references, identities, taxonomy, collections, and successful preview assets. Collection publication is independent; content URLs require verified configured content-bucket locations.

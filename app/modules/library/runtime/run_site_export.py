@@ -1,10 +1,15 @@
-"""Export the public static Library through the interactive operations CLI."""
+"""Export the public static Library through the operations CLI."""
 
 from __future__ import annotations
 
+import json
+import signal
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Callable, Mapping
+from uuid import uuid4
 
+from app.artifacts import durable_path, workspace_dir
 from app.document_storage import S3ConnectionSettings
 from app.modules.library.site_export import (
     ExportStopped, ExportStorage, build_library_export,
@@ -13,7 +18,9 @@ from app.modules.library.site_export_bundle import EXPORT_BUNDLE_NAME, EXPORT_FO
 from app.modules.library.site_export_repository import LibrarySiteExportRepository
 from app.runtime_config import load_runtime_config, required_text
 from app.s3_transfer import create_s3_client, sequential_transfer_config
+from app.settings import load_settings
 from app.task_runtime.contracts import RunContext
+from app.task_runtime.logging import log_message
 
 
 def _storage(configuration: Mapping[str, Any]) -> ExportStorage:
@@ -36,7 +43,7 @@ def _storage(configuration: Mapping[str, Any]) -> ExportStorage:
 
 
 def run_export(
-    *, repository: LibrarySiteExportRepository, storage: ExportStorage, destination: Path,
+    *, load_snapshot: Callable, storage: ExportStorage, destination: Path,
     s3: Any, export_bucket: str,
     should_stop: Callable[[], bool] = lambda: False,
     log: Callable[[str], None] = lambda _message: None,
@@ -44,7 +51,7 @@ def run_export(
 ) -> dict[str, Any]:
     """Read, validate, and publish a full snapshot at the final safe boundary."""
     progress({"phase": "discovering", "current": 0}, force=True)
-    candidates, entities = repository.load_snapshot(should_stop=should_stop, log=log)
+    candidates, entities = load_snapshot(should_stop=should_stop, log=log)
     progress({"phase": "processing", "current": 0, "total": len(candidates)}, force=True)
 
     def document_progress(values):
@@ -84,12 +91,11 @@ def run_export(
     return summary
 
 
-def execute(context: RunContext) -> dict:
+def _publish(database_url, schema, *, should_stop, log, progress=lambda *_args, **_kwargs: None) -> dict:
     stopped = {"kind": "library.site_export_summary", "format": EXPORT_FORMAT,
                "version": EXPORT_VERSION, "stopped": True, "outcome": "stopped"}
-    if context.should_stop():
+    if should_stop():
         return stopped
-    from app.artifacts import durable_path
     configuration = load_runtime_config()
     storage = _storage(configuration)
     primary = ("documents", "primary_storage")
@@ -100,19 +106,57 @@ def execute(context: RunContext) -> dict:
         access_key_id=required_text(configuration, *primary, "access_key_id"),
         secret_access_key=required_text(configuration, *primary, "secret_access_key"),
     )
-    s3 = create_s3_client(connection, profile="site_export")
     try:
-        repository = LibrarySiteExportRepository(context.db.database_url, schema=context.db.schema)
-        try:
+        with ExitStack() as resources:
+            repository = LibrarySiteExportRepository(database_url, schema=schema)
+            resources.callback(repository.dispose)
+            load_snapshot = resources.enter_context(repository.publication_session())
+            s3 = create_s3_client(connection, profile="site_export")
+            resources.callback(s3.close)
             return run_export(
-                repository=repository, storage=storage, destination=durable_path("library", "site-exports"),
-                s3=s3, export_bucket=export_bucket,
-                should_stop=context.should_stop, log=context.log, progress=context.progress,
+                load_snapshot=load_snapshot, storage=storage, destination=durable_path("library", "site-exports"),
+                s3=s3, export_bucket=export_bucket, should_stop=should_stop, log=log, progress=progress,
             )
-        finally:
-            repository.dispose()
     except ExportStopped:
-        context.log("static library export: stopped; previous bundle retained")
+        log("static library export: stopped; previous bundle retained")
         return stopped
-    finally:
-        s3.close()
+
+
+def execute(context: RunContext) -> dict:
+    return _publish(
+        context.db.database_url, context.db.schema, should_stop=context.should_stop,
+        log=context.log, progress=context.progress,
+    )
+
+
+def _save_result(payload: dict) -> None:
+    target = workspace_dir("library", "site-exports") / f"{uuid4()}.json"
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.replace(target)
+    log_message(f"static library export: {payload['kind']} saved to {target}")
+
+
+def execute_standalone() -> int:
+    """Publish without taking ownership of local CLI state."""
+    stopping = False
+
+    def request_stop(_signum, _frame):
+        nonlocal stopping
+        stopping = True
+
+    with ExitStack() as resources:
+        for signum in (signal.SIGINT, signal.SIGTERM):
+            previous = signal.signal(signum, request_stop)
+            resources.callback(signal.signal, signum, previous)
+        try:
+            settings = load_settings()
+            summary = _publish(
+                settings.database_url, settings.database_schema,
+                should_stop=lambda: stopping, log=log_message,
+            )
+            _save_result(summary)
+            return 130 if summary["stopped"] else 0
+        except Exception as exc:
+            log_message(f"Static Library export failed: {exc}", level="ERROR")
+            return 1

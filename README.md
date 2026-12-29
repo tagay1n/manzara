@@ -12,13 +12,15 @@ python3 -m venv .venv
 .venv/bin/python -m app
 ```
 
-Execution requires a terminal. `--help` and `--list-tasks` need no configuration. Launch without `--task` restores the last selected task, including tasks selected without running them, and waits for `/run`. YAML `terminal.initial_task` supplies the default when there's no saved registered task. `--task NAME` overrides and updates the selection, automatically starts that task after initialization, then exits after worker finalization and output drain. Completed runs, including an empty queue, exit 0; failed/deferred runs or startup failures exit 1; safely stopped runs exit 130. Interactive runs started with `/run` stay open after completion. [Saved task defaults](docs/operations.md#saved-task-defaults) explains how launch flags and saved settings interact.
+Interactive execution requires a terminal. `--help` and `--list-tasks` need no configuration. Launch without `--task` restores the last selected task, including tasks selected without running them, and waits for `/run`. YAML `terminal.initial_task` supplies the default when there's no saved registered task. `--task NAME` overrides and updates the selection, automatically starts that task after initialization, then exits after worker finalization and output drain. Completed runs, including an empty queue, exit 0; failed/deferred runs or startup failures exit 1; safely stopped runs exit 130. Interactive runs started with `/run` stay open after completion. [Saved task defaults](docs/operations.md#saved-task-defaults) explains how launch flags and saved settings interact.
 
 ```bash
 python -m app --list-tasks
 python -m app --task extract_metadata
 python -m app --task extract_metadata --limit 100
 ```
+
+To publish the full Library while another CLI owns the local runtime, run `.venv/bin/python -m app export-library`. This [standalone export](app/modules/library/guidance/site-export.md#standalone-export) also works without a terminal.
 
 | Task name | Contract / controls |
 | --- | --- |

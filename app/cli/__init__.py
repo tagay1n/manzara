@@ -31,6 +31,7 @@ def main(arguments: list[str] | None = None) -> None:
     task_names = sorted(item.name for item in descriptors)
     parser = argparse.ArgumentParser(prog="manzara", description="Manzara interactive task operations")
     commands = parser.add_subparsers(dest="command")
+    commands.add_parser("export-library", help="Publish the full Library without opening the local runtime")
     cleanup = commands.add_parser("cleanup", help="Inspect cleanup plans and review duplicate ISBNs")
     cleanup_commands = cleanup.add_subparsers(dest="cleanup_command", required=True)
     archive = cleanup_commands.add_parser("archive", allow_abbrev=False, help="Plan retirement of excluded copies")
@@ -85,6 +86,12 @@ def main(arguments: list[str] | None = None) -> None:
                         help="Extraction/previews: explicitly retry known failures; extraction also retries deferred results")
     argcomplete.autocomplete(parser)
     args = parser.parse_args(arguments)
+    if args.command == "export-library":
+        if (args.task is not None or args.list_tasks or args.limit is not None or args.per_mime_limit is not None
+                or args.only_md5 or args.retry_known_failures):
+            parser.error("export-library takes no task or source options")
+        from app.modules.library.runtime.run_site_export import execute_standalone
+        raise SystemExit(execute_standalone())
     if args.list_tasks:
         for item in sorted(descriptors, key=lambda item: item.name):
             print(f"{item.name:<25} {item.title}")

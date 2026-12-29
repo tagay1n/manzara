@@ -2,6 +2,8 @@
 
 import re
 from collections import defaultdict
+from contextlib import contextmanager, nullcontext
+from functools import partial
 
 from sqlalchemy import text
 
@@ -15,6 +17,7 @@ from app.catalog.metadata_projection import (
 )
 from app.modules.library.site_export import ExportStopped
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
+from app.postgres_session_lock import postgres_session_lock
 from app.runtime_config import config_integer
 
 _SCHEMA_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -254,9 +257,22 @@ class LibrarySiteExportRepository:
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
                              minimum_revision="20261227_0087", operation="Static Library export")
 
-    def load_snapshot(self, *, should_stop=lambda: False, log=lambda _message: None):
+    @contextmanager
+    def publication_session(self):
+        """Keep the snapshot session reserved until publication finishes."""
+        with postgres_session_lock(
+            self._engine, "hashtext('manzara.library.site_export')",
+            busy_error=RuntimeError("Another Library export is publishing. Retry after it finishes."),
+            lost_session_error=RuntimeError("Library export lost its PostgreSQL session."),
+            lost_lock_error=RuntimeError("Library export lost its publication lock."),
+        ) as conn:
+            yield partial(self.load_snapshot, connection=conn)
+
+    def load_snapshot(self, *, connection=None, should_stop=lambda: False, log=lambda _message: None):
         """Read normalized facts and exact identities without any catalog mutation."""
-        with self._engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
+        session = self._engine.connect() if connection is None else nullcontext(connection)
+        with session as conn:
+            conn.execution_options(isolation_level="REPEATABLE READ")
             with conn.begin():
                 conn.execute(text("SET TRANSACTION READ ONLY"))
                 conn.execute(text("SET LOCAL statement_timeout = '60s'"))
