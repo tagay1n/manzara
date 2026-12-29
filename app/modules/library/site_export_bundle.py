@@ -196,6 +196,8 @@ def verify_export_bundle(path: Path, *, should_stop: Callable[[], bool] = lambda
     """Verify a bundle without a database, storage client or static-site build."""
     identifiers: dict[str, set[str]] = {}
     references: dict[str, set[str]] = {name: set() for name in EXPORT_FILES}
+    periodical_names: dict[str, str] = {}
+    issue_names: set[tuple[str, str]] = set()
     paths: set[str] = set()
     with tarfile.open(path, "r:gz") as archive:
         members = archive.getmembers()
@@ -218,6 +220,13 @@ def verify_export_bundle(path: Path, *, should_stop: Callable[[], bool] = lambda
                     digest.update(line)
                     record = json.loads(line)
                     _verify_record(name, record, identifiers[name], references, paths, manifest["metadata_contract"])
+                    if name == "collections.jsonl" and "name_history" in record:
+                        _verify_periodical_history(record, periodical_names)
+                    if name == "documents.jsonl" and "name_id" in record.get("periodical_issue", {}):
+                        name_id = record["periodical_issue"]["name_id"]
+                        if not isinstance(name_id, str):
+                            raise ValueError(f"Invalid periodical name reference: {record['id']}")
+                        issue_names.add((name_id, record["relations"]["collection_id"]))
                     count += 1
             declared = manifest["files"][name]
             if (not isinstance(declared, dict) or type(declared.get("records")) is not int
@@ -229,6 +238,9 @@ def verify_export_bundle(path: Path, *, should_stop: Callable[[], bool] = lambda
     for name, required in references.items():
         if required - identifiers[name]:
             raise ValueError(f"Library export contains dangling references to {name}")
+    for name_id, collection_id in issue_names:
+        if periodical_names.get(name_id) != collection_id:
+            raise ValueError(f"Unknown periodical name {name_id} for {collection_id}")
     return manifest
 
 
@@ -278,6 +290,28 @@ def _verify_person_name(record):
         raise ValueError(f"Invalid personality name details: {record['id']}")
 
 
+def _valid_period_years(start, end):
+    return (
+        all(year is None or (type(year) is int and 1 <= year <= 9999) for year in (start, end))
+        and (start is None or end is None or start <= end)
+    )
+
+
+def _verify_periodical_history(record, owners):
+    periods = record["name_history"]
+    if record.get("kind") != "periodical" or not isinstance(periods, list) or not periods:
+        raise ValueError(f"Invalid periodical history: {record['id']}")
+    for period in periods:
+        if not isinstance(period, dict) or set(period) != {"id", "name", "start_year", "end_year"}:
+            raise ValueError(f"Invalid periodical name fields: {record['id']}")
+        identifier, name = period["id"], period["name"]
+        if (not isinstance(identifier, str) or not re.fullmatch(r"periodical-name:[1-9][0-9]*", identifier)
+                or identifier in owners or not isinstance(name, str) or not name.strip()
+                or not _valid_period_years(period["start_year"], period["end_year"])):
+            raise ValueError(f"Invalid or duplicate periodical name period: {record['id']}")
+        owners[identifier] = record["id"]
+
+
 def _verify_publisher_history(record):
     periods = record["name_history"]
     aliases = record.get("aliases")
@@ -289,9 +323,7 @@ def _verify_publisher_history(record):
             raise ValueError("Invalid publisher name period")
         name, start, end = period["name"], period["start_year"], period["end_year"]
         if (not isinstance(name, str) or not name.strip() or name not in aliases
-                or any(year is not None and (type(year) is not int or not 1 <= year <= 9999)
-                       for year in (start, end))
-                or (start is not None and end is not None and start > end)):
+                or not _valid_period_years(start, end)):
             raise ValueError("Invalid publisher name or years")
 
 
@@ -327,7 +359,7 @@ def _verify_record(name, record, identifiers, references, paths, contract):
         if name != "entities.jsonl":
             raise ValueError("Personality name details must belong to an entity")
         _verify_person_name(record)
-    if "name_history" in record:
+    if "name_history" in record and name != "collections.jsonl":
         if name != "entities.jsonl":
             raise ValueError("Publisher history must belong to an entity")
         _verify_publisher_history(record)

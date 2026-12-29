@@ -54,7 +54,8 @@ _REQUIRED = {
                              "classification_id", "audience_array", *SCALARS.values()},
     "catalog_locations": {"md5", "provider", "purpose", "locator", "size", "verified_at"},
     "catalog_collection_members": {"publication_id", "collection_id", "role", "position", "position_status",
-                                   "issue_date", "issue_date_end", "cumulative_number"},
+                                   "issue_date", "issue_date_end", "cumulative_number", "periodical_name_id"},
+    "catalog_periodical_names": {"collection_id", "name_id", "name", "start_year", "end_year", "sort_order"},
     "catalog_collections": {"collection_id", "title", "kind", "include_in_library"},
     "catalog_classifications": {"classification_id", "node_id"},
     "catalog_classification_nodes": {"node_id", "parent_id", "ddc", "label_en", "label_tt"},
@@ -99,7 +100,7 @@ _CANDIDATES = """
            collection.include_in_library AS collection_include,
            collection.role AS collection_role,collection.position AS issue_number,
            collection.position_status AS issue_number_status,collection.issue_date,
-           collection.issue_date_end,collection.cumulative_number,
+           collection.issue_date_end,collection.cumulative_number,collection.periodical_name_id,
            """ + active_document_cleanup_sql(table_sql="{catalog}document_cleanup_queue") + """ AS has_active_cleanup
     FROM export_documents d JOIN export_publications p USING(publication_id)
     LEFT JOIN {catalog}catalog_library_reviews review ON review.md5=d.md5
@@ -109,7 +110,7 @@ _CANDIDATES = """
     LEFT JOIN LATERAL (
         -- The v1 bundle has a single collection slot. Keep its projection deterministic.
         SELECT c.collection_id,c.title,c.kind,c.include_in_library,m.role,m.position,m.position_status,
-               m.issue_date,m.issue_date_end,m.cumulative_number
+               m.issue_date,m.issue_date_end,m.cumulative_number,m.periodical_name_id
         FROM {catalog}catalog_collection_members m
         JOIN {catalog}catalog_collections c USING(collection_id)
         WHERE m.publication_id=p.publication_id AND c.include_in_library
@@ -224,6 +225,13 @@ class _SnapshotReader:
 
     def bibliographic_lists(self):
         return {
+            "periodical_history": self.grouped("""
+                SELECT n.collection_id,n.name_id,n.name,n.start_year,n.end_year
+                FROM {catalog}catalog_periodical_names n
+                JOIN {catalog}catalog_collections c USING(collection_id)
+                WHERE c.include_in_library AND c.kind='periodical'
+                ORDER BY n.collection_id,n.sort_order
+            """, "collection_id", dict),
             "languages": self.publication_list("publication_languages", lambda row: row["language"]),
             "credits": self.grouped(_CREDITS, "publication_id", dict),
             "identifiers": self.publication_list("identifiers", lambda row: row["value"], order="position,r.kind"),
@@ -261,6 +269,7 @@ class _SnapshotReader:
 
 def _attach_metadata(document, lists, previews):
     key, md5 = document["publication_id"], document["md5"]
+    document["periodical_history"] = lists["periodical_history"].get(document["collection_id"])
     path = lists["classifications"].get(document["classification_id"])
     if path:
         document.update(ddc=path["ddc"], path_en=path["path_en"], path_tt=path.get("path_tt"))
@@ -284,7 +293,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261227_0087", operation="Static Library export")
+                             minimum_revision="20261229_0088", operation="Static Library export")
 
     @contextmanager
     def publication_session(self):

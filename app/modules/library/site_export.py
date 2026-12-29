@@ -388,10 +388,24 @@ def _build_document(
             "date_end": row["issue_date_end"],
             "cumulative_number": row["cumulative_number"],
         }
+        if row.get("periodical_name_id") is not None:
+            record["periodical_issue"]["name_id"] = f"periodical-name:{row['periodical_name_id']}"
     preview = _preview(row, storage)
     if preview:
         record["preview"] = preview
     return record, used_entities
+
+
+def _periodical_history(periods):
+    return [
+        {
+            "id": f"periodical-name:{period['name_id']}",
+            "name": period["name"],
+            "start_year": period["start_year"],
+            "end_year": period["end_year"],
+        }
+        for period in periods
+    ]
 
 
 def build_library_export(
@@ -443,6 +457,8 @@ def build_library_export(
                 },
             )
             item["document_ids"].append(document_id)
+            if item["kind"] == "periodical" and "name_history" not in item and row.get("periodical_history"):
+                item["name_history"] = _periodical_history(row["periodical_history"])
 
         classification_id = int(row.get("classification_id") or 0)
         if classification_id:

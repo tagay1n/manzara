@@ -61,6 +61,10 @@ For `role = 'issue'`, keep the issue number in `position` and the publication ye
 
 Read those fields alongside the publication name for issue identification. Preserve the historical masthead and distinctive theme in the name. If a number needs correction, keep the printed reading and supporting sources in the review evidence. Bump the collection revision when membership details change.
 
+From revision `20261229_0088`, store only reviewed masthead periods in `catalog_periodical_names`. Assign a positive `sort_order` within the periodical and retain the generated `name_id` across corrections. Record the private `evidence_batch`. Each inclusive year boundary is independently nullable (1–9999 when known). Changes can share a year. Use separate rows for distinct runs under the same name, including resumptions. Leave proposals in private evidence.
+
+Link a verified issue through `catalog_collection_members.periodical_name_id` in the same collection. Leave uncertain links null. Neither the work title nor a year alone establishes the masthead. Save periods and related assignments together and bump the owning collection revision.
+
 The per-file review ledger records investigation progress independently. Keep missing entries and detailed source evidence in the review artifacts. Revision `20261221_0079` requires a reviewed mapping of integer legacy IDs to kinds via Alembic `Config.attributes["collection_kinds"]` on populated legacy catalogs. Upgrade and apply the reviewed membership manifest in one transaction. Empty catalogs need no mapping. The old single membership column cannot represent the new data on downgrade.
 
 ## Relations and constraints

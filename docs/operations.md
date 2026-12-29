@@ -104,6 +104,7 @@ A current database can pass the migration check read-only. Pending changes requi
 - **0087, original publication year removal.** Stop older metadata writers before upgrading. Save any recorded original publication years by publication ID in private recovery storage before dropping the column. Composition and edition years remain in the catalog.
 - **0079, collection membership.** Stop older catalog writers. Back up legacy groups, links and dependent proposal targets before upgrading. For populated catalogs, supply the [reviewed kind mapping](catalog-model.md#collection-membership) and apply approved memberships in the same transaction. The bootstrap fails closed if any legacy kind is missing. Restore a backup to recover the former single membership model.
 - **0080, reader categories.** Stop older evaluators before upgrading. This adds empty review and suggestion tables without changing assignments or approving paths. Evaluation requires this revision. Start with [vocabulary design](../.agents/skills/categories/references/taxonomy.md). Inclusion works with an empty approved vocabulary. Preserve the private evidence directory with the database for recovery.
+- **0088, periodical names.** Upgrade before running the standalone site export. The migration creates an empty [period history](catalog-model.md#collection-membership) and leaves existing issue links null. Preserve reviewed periods and links before rollback.
 
 ### Bootstrap and historical recovery
 
