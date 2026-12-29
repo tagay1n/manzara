@@ -4,7 +4,7 @@ Apply the [same file gate](eligibility.md) to all work, including older evidence
 
 ## Carry forward work
 
-Start with committed publisher reviews and their private evidence. For initial adoption, use existing owner decisions, application receipts and source notes from the local `publishers_normalization/` directory when available. It is an optional historical source, never the active checkpoint store. Do not run old scripts or commit that directory.
+Start with committed publisher reviews in PostgreSQL and their [private evidence](progress.md). Check owner decisions, application receipts and source notes in the referenced batches.
 
 Map each decision to its current subject. Check surviving IDs, raw spelling, assignment, approval, edition, eligibility and the effect of later corrections. Reuse an explicit decision only at the granularity supported. A display-name receipt supports the name alone. An applied merge may establish an identity and its listed aliases. Neither proves a publishing role. For publication decisions require matching eligible MD5s and edition-specific evidence. Cite the decisive metadata fields or inspected pages and any limitations. Migrate concise findings needed for future work into private batches. Leave unsupported gaps open. Flag conflicting decisions with the precise facts that disagree. Counts, screenings, proposals, a verified flag alone and absence from a candidate list never establish review.
 
