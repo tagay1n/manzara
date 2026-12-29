@@ -102,7 +102,7 @@ def _pending(repository, pairs, receipts):
     return pending
 
 
-def _process(context, pair, record, *, repository, storage, s3, yadisk, apply):
+def _process(context, pair, record, *, repository, storage, s3, yadisk, apply, check_lock):
     old, keep = record["md5"], record["keep"]
     if record["cleanup_id"] is None:
         context.log(f"Checking original {old} and keeper {keep}")
@@ -116,6 +116,7 @@ def _process(context, pair, record, *, repository, storage, s3, yadisk, apply):
             return
         record["cleanup_id"], = plan["cleanup_ids"]
         context.log(f"Private copy verified and queued cleanup_id={record['cleanup_id']}")
+        check_lock()
     else:
         context.log(f"Existing checkpoint cleanup_id={record['cleanup_id']} original={old}")
         if not apply:
@@ -143,7 +144,7 @@ def _progress(context, current, total, started, processed):
     context.log(f"[{bar}] {current}/{total} ({current / total:.1%}) elapsed {elapsed / 60:.1f} min{eta}")
 
 
-def _process_pending(context, stack, repository, storage, selected, summary, records, *, apply):
+def _process_pending(context, stack, repository, storage, selected, summary, records, *, apply, check_lock):
     done = summary["previously_completed"]
     total = done + len(selected)
     started = monotonic()
@@ -155,11 +156,12 @@ def _process_pending(context, stack, repository, storage, selected, summary, rec
     for pair, cleanup_id in selected:
         if context.should_stop():
             break
+        check_lock()
         record = dict(md5=pair["retire"]["md5"], keep=pair["keep"]["md5"],
                       cleanup_id=cleanup_id, status="started")
         records.append(record)
         _process(context, pair, record, repository=repository, storage=storage,
-                 s3=s3, yadisk=yadisk, apply=apply)
+                 s3=s3, yadisk=yadisk, apply=apply, check_lock=check_lock)
         summary["processed"] += 1
         _progress(context, done + summary["processed"], total, started, summary["processed"])
 
@@ -178,13 +180,14 @@ def execute(context, *, name, pairs, apply, limit):
             repo = MonocorpusSyncRepository(context.db.database_url, schema=context.db.schema)
             stack.callback(repo.dispose)
             repo.catalog.preflight()
-            stack.enter_context(repo.sync_lock())
+            check_lock = stack.enter_context(repo.sync_lock())
             pending = _pending(repo, pairs, records)
             done = len(records)
             summary["previously_completed"] = done
             selected = pending[:limit]
             context.log(f"PostgreSQL checkpoints verified. Already completed={done} selected={len(selected)}")
-            _process_pending(context, stack, repo, storage, selected, summary, records, apply=apply)
+            _process_pending(context, stack, repo, storage, selected, summary, records,
+                             apply=apply, check_lock=check_lock)
     except Exception as exc:
         error = redact(f"{type(exc).__name__}: {exc}")[:1000]
         if records and records[-1]["status"] == "started":

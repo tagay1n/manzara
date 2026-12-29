@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from contextlib import contextmanager
+from functools import partial
 from typing import Any, Mapping
 
 from sqlalchemy import text
@@ -28,6 +29,27 @@ from app.postgres_session_lock import postgres_session_lock
 from app.repositories.document_cleanup import DocumentCleanupRepository
 
 
+_SYNC_KEYS = "hashtext(current_schema()), hashtext('maintenance.monocorpus_sync')"
+
+
+def _check_sync_lock(conn):
+    """Probe the original session without reacquiring a reentrant lock."""
+    if conn.closed or conn.invalidated:
+        raise RuntimeError("Sync lost its database session")
+    # PostgreSQL stores the two signed int keys as OIDs with objsubid 2.
+    with conn.begin():
+        owned = conn.scalar(text(f"""
+            SELECT EXISTS (
+                SELECT 1 FROM pg_locks
+                WHERE locktype = 'advisory' AND pid = pg_backend_pid()
+                  AND granted AND mode = 'ExclusiveLock' AND objsubid = 2
+                  AND (classid::int, objid::int) = ({_SYNC_KEYS})
+            )
+        """))
+    if not owned:
+        raise RuntimeError("Sync lock ownership was lost")
+
+
 class MonocorpusSyncRepository(DocumentCleanupRepository):
     """Extend cleanup persistence with catalog synchronization operations."""
 
@@ -41,12 +63,12 @@ class MonocorpusSyncRepository(DocumentCleanupRepository):
         if self.engine.pool.size() < 3:
             raise RuntimeError('Sync requires database_pool_size >= 3 for schema/document locks and short transactions')
         with postgres_session_lock(
-            self.engine, "hashtext(current_schema()), hashtext('maintenance.monocorpus_sync')",
+            self.engine, _SYNC_KEYS,
             busy_error=RuntimeError("Another Sync run owns this catalog; wait for it to finish"),
             lost_session_error=RuntimeError("Sync lost its database session"),
             lost_lock_error=RuntimeError("Sync lock ownership was lost"),
-        ):
-            yield
+        ) as conn:
+            yield partial(_check_sync_lock, conn)
 
     def list_documents(self) -> dict[str, dict[str, Any]]:
         return self.catalog.list_documents()
