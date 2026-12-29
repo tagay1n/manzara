@@ -44,7 +44,7 @@ def _storage(configuration: Mapping[str, Any]) -> ExportStorage:
 
 
 def run_export(
-    *, load_snapshot: Callable, storage: ExportStorage, destination: Path,
+    *, load_snapshot: Callable, check_lock: Callable, storage: ExportStorage, destination: Path,
     s3: Any, export_bucket: str,
     should_stop: Callable[[], bool] = lambda: False,
     log: Callable[[str], None] = lambda _message: None,
@@ -53,9 +53,16 @@ def run_export(
     """Read, validate, and publish a full snapshot at the final safe boundary."""
     started = perf_counter()
     timings: dict[str, float] = {}
+
+    def poll_stop() -> bool:
+        if should_stop():
+            return True
+        check_lock(force=False)
+        return False
+
     progress({"phase": "discovering", "current": 0}, force=True)
     with measure_export_stage(timings, "snapshot_total"):
-        candidates, entities = load_snapshot(should_stop=should_stop, log=log, timings=timings)
+        candidates, entities = load_snapshot(should_stop=poll_stop, log=log, timings=timings)
     progress({"phase": "processing", "current": 0, "total": len(candidates)}, force=True)
 
     def document_progress(values):
@@ -63,7 +70,7 @@ def run_export(
 
     with measure_export_stage(timings, "record_projection"):
         export = build_library_export(
-            candidates, entities=entities, storage=storage, should_stop=should_stop,
+            candidates, entities=entities, storage=storage, should_stop=poll_stop,
             log=log, progress=document_progress,
         )
     if should_stop():
@@ -71,19 +78,24 @@ def run_export(
     log(f"static library export: preparing bundle documents={len(export.documents)} excluded={sum(export.exclusions.values())}")
     progress({"phase": "publishing", "current": len(candidates), "total": len(candidates)}, force=True)
     with measure_export_stage(timings, "bundle_total"):
-        bundle = write_export_bundle(export, destination=destination, should_stop=should_stop, timings=timings)
+        bundle = write_export_bundle(
+            export, destination=destination, check_lock=check_lock, should_stop=poll_stop, timings=timings,
+        )
     progress({"phase": "uploading", "current": len(candidates), "total": len(candidates)}, force=True)
     log(f"static library export: uploading s3://{export_bucket}/{EXPORT_BUNDLE_NAME}")
     size = bundle.path.stat().st_size
     with measure_export_stage(timings, "upload_and_verification"):
+        check_lock()
         s3.upload_file(
             str(bundle.path), export_bucket, EXPORT_BUNDLE_NAME,
             ExtraArgs={"ContentType": "application/gzip", "Metadata": {"sha256": bundle.sha256}},
             Config=sequential_transfer_config(),
+            Callback=lambda _bytes: check_lock(force=False),
         )
         head = s3.head_object(Bucket=export_bucket, Key=EXPORT_BUNDLE_NAME)
         if head.get("ContentLength") != size or head.get("Metadata", {}).get("sha256") != bundle.sha256:
             raise RuntimeError(f"Static Library export upload verification failed: s3://{export_bucket}/{EXPORT_BUNDLE_NAME}")
+    log(f"static library export: upload verified revision={bundle.manifest['revision']}")
     timings["total"] = perf_counter() - started
     summary = {
         "kind": "library.site_export_summary", "format": EXPORT_FORMAT, "version": EXPORT_VERSION,
@@ -95,8 +107,6 @@ def run_export(
         "timings_seconds": {stage: round(seconds, 3) for stage, seconds in timings.items()},
         "exclusion_reasons": export.exclusions, "stopped": False, "outcome": "completed",
     }
-    log(f"static library export: published revision={summary['revision']} bundle={bundle.path}")
-    log(f"static library export: completed documents={summary['documents_published']} excluded={summary['documents_excluded']} entities={summary['entities']}")
     return summary
 
 
@@ -119,11 +129,12 @@ def _publish(database_url, schema, *, should_stop, log, artifact, progress=lambd
         with ExitStack() as resources:
             repository = LibrarySiteExportRepository(database_url, schema=schema)
             resources.callback(repository.dispose)
-            load_snapshot = resources.enter_context(repository.publication_session())
+            load_snapshot, check_lock = resources.enter_context(repository.publication_session())
             s3 = create_s3_client(connection, profile="site_export")
             resources.callback(s3.close)
-            return run_export(
-                load_snapshot=load_snapshot, storage=storage, destination=durable_path("library", "site-exports"),
+            summary = run_export(
+                load_snapshot=load_snapshot, check_lock=check_lock, storage=storage,
+                destination=durable_path("library", "site-exports"),
                 s3=s3, export_bucket=export_bucket, should_stop=should_stop, log=log, progress=progress,
             )
     except CategoryTranslationError as exc:
@@ -132,6 +143,10 @@ def _publish(database_url, schema, *, should_stop, log, artifact, progress=lambd
     except ExportStopped:
         log("static library export: stopped; previous bundle retained")
         return stopped
+
+    log(f"static library export: published revision={summary['revision']} bundle={summary['bundle_path']}")
+    log(f"static library export: completed documents={summary['documents_published']} excluded={summary['documents_excluded']} entities={summary['entities']}")
+    return summary
 
 
 def execute(context: RunContext) -> dict:

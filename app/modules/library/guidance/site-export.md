@@ -6,7 +6,7 @@ The separate public site consumes only `library.site_export` bundles, never Manz
 
 Run `.venv/bin/python -m app export-library` to publish the complete bundle without opening SQLite, recovering runs or applying migrations. The catalog must already meet the export preflight. This command has no interactive run history. It logs to stdout and saves its summary under `workspaces/library/site-exports/`. SIGINT and SIGTERM request a safe stop.
 
-Both this command and the interactive `export_library` task acquire the same nonblocking PostgreSQL advisory lock in the catalog database before reading the snapshot. The same session holds the lock through upload verification, using one pool connection. A competing export fails immediately. Other operations can continue. Catalog commits after the snapshot starts appear in a later export.
+Both this command and the interactive `export_library` task acquire the same nonblocking PostgreSQL advisory lock in the catalog database before reading the snapshot. The same session holds the lock through upload verification, using one pool connection. During preparation and upload, progress callbacks periodically check lock ownership on that session. The exporter also checks immediately before local replacement and upload. A lost session fails the run without reacquiring the lock. A competing export fails immediately. Other operations can continue. Catalog commits after the snapshot starts appear in a later export.
 
 ## Eligibility and publication
 
@@ -20,7 +20,7 @@ Stage beside artifact `durable/library/site-exports/`, verify archive members/me
 
 Completed run summaries include `timings_seconds` for catalog reads, metadata composition, record projection, bundle preparation and verified upload. `snapshot_total` includes the catalog and metadata composition timings. `bundle_total` includes JSONL serialization, compression and archive verification.
 
-After local replacement, upload the bundle to the fixed key `library-export-v1.tar.gz` on every run and verify the object's size and SHA-256 metadata through authenticated HEAD. The final publication step completes at a safe boundary even if stop is requested during upload. Upload or verification failure fails the task and retains the local bundle for inspection; the next run republishes a fresh snapshot. The summary includes the S3 URI. The configured credentials require write and read access to the export bucket. Backblaze may retain older object versions according to the bucket lifecycle policy.
+After local replacement, upload the bundle to the fixed key `library-export-v1.tar.gz` on every run and verify the object's size and SHA-256 metadata through authenticated HEAD. The final publication step completes at a safe boundary even if stop is requested during upload. Upload or verification failure fails the task and retains the local bundle for inspection; the next run republishes a fresh snapshot. The log distinguishes verified upload from completion after lock release. If release fails, the run fails even though the upload passed verification. The summary includes the S3 URI. The configured credentials require write and read access to the export bucket. Backblaze may retain older object versions according to the bucket lifecycle policy.
 
 ## Bundle v1
 

@@ -4,6 +4,7 @@ import re
 from collections import defaultdict
 from contextlib import contextmanager, nullcontext
 from functools import partial
+from time import monotonic
 
 from sqlalchemy import text
 
@@ -19,6 +20,19 @@ from app.modules.library.site_export import ExportStopped, measure_export_stage
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
 from app.postgres_session_lock import postgres_session_lock
 from app.runtime_config import config_integer
+
+_PROBE_INTERVAL_SECONDS = 15
+_EXPORT_KEY = "hashtext('manzara.library.site_export')"
+# The single bigint advisory key is split across two OIDs, including the sign bits.
+_OWNS_EXPORT_LOCK = text(f"""
+    SELECT EXISTS (
+        SELECT 1 FROM pg_locks
+        WHERE locktype = 'advisory' AND pid = pg_backend_pid()
+          AND granted AND mode = 'ExclusiveLock' AND objsubid = 1
+          AND classid::int = (CAST({_EXPORT_KEY} AS bigint) >> 32)
+          AND objid::int = {_EXPORT_KEY}
+    )
+""")
 
 _SCHEMA_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _COHORT = """
@@ -276,12 +290,26 @@ class LibrarySiteExportRepository:
     def publication_session(self):
         """Keep the snapshot session reserved until publication finishes."""
         with postgres_session_lock(
-            self._engine, "hashtext('manzara.library.site_export')",
+            self._engine, _EXPORT_KEY,
             busy_error=RuntimeError("Another Library export is publishing. Retry after it finishes."),
             lost_session_error=RuntimeError("Library export lost its PostgreSQL session."),
             lost_lock_error=RuntimeError("Library export lost its publication lock."),
         ) as conn:
-            yield partial(self.load_snapshot, connection=conn)
+            next_probe = monotonic() + _PROBE_INTERVAL_SECONDS
+
+            def check_lock(*, force=True):
+                nonlocal next_probe
+                if conn.closed or conn.invalidated:
+                    raise RuntimeError("Library export lost its PostgreSQL session.")
+                # Snapshot queries already use the session, including streamed reads.
+                if not force and (monotonic() < next_probe or conn.in_transaction()):
+                    return
+                with conn.begin():
+                    if not conn.scalar(_OWNS_EXPORT_LOCK):
+                        raise RuntimeError("Library export lost its publication lock.")
+                next_probe = monotonic() + _PROBE_INTERVAL_SECONDS
+
+            yield partial(self.load_snapshot, connection=conn), check_lock
 
     def load_snapshot(self, *, connection=None, should_stop=lambda: False, log=lambda _message: None, timings=None):
         """Read normalized facts and exact identities without any catalog mutation."""

@@ -114,6 +114,7 @@ def write_export_bundle(
     export: LibraryExport,
     *,
     destination: Path,
+    check_lock: Callable[[], None],
     generated_at: str | None = None,
     should_stop: Callable[[], bool] = lambda: False,
     timings: dict[str, float] | None = None,
@@ -184,6 +185,7 @@ def write_export_bundle(
             raise ExportStopped("Static Library export stopped before publication")
         destination.mkdir(exist_ok=True)
         published = destination / EXPORT_BUNDLE_NAME
+        check_lock()
         os.replace(bundle, published)
         return PublishedBundle(published, verified, digest.hexdigest())
     finally:
