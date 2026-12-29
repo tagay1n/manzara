@@ -8,6 +8,7 @@ from sqlalchemy import text
 from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.preflight import check_catalog_schema
 from app.catalog.metadata import SCALARS
+from app.catalog.personality_candidates import compact_text
 from app.catalog.metadata_projection import (
     compose_audience, compose_export_metadata, compose_reference,
     compose_reference_author, compose_subject, compose_sufficient_modes,
@@ -44,6 +45,7 @@ _REQUIRED = {
                          "surname_full", "surname_initials", "name_full", "name_initials",
                          "father_name_full", "father_name_initials", "sex", "title"},
     "catalog_personality_reviews": {"entity_id"},
+    "personality_normalization_checkpoints": {"raw_name", "state", "canonical_id"},
     "catalog_aliases": {"name_id", "entity_id", "approval"},
     "catalog_publisher_name_history": {"entity_id", "name_id", "start_year", "end_year", "approval"},
     "catalog_names": {"name_id", "kind", "raw_name"},
@@ -100,20 +102,21 @@ _CANDIDATES = """
 """
 _CREDITS = """
     SELECT c.publication_id,c.role,c.position,c.nested_position,g.role_name,n.raw_name,
-           CASE WHEN c.resolution='confirmed' AND e.approval='confirmed' AND e.status='active'
-                     AND (c.role='publisher' OR e.kind<>'person' OR review.entity_id IS NOT NULL)
-                THEN e.entity_id END AS entity_id,
-           CASE WHEN c.resolution='confirmed' AND e.approval='confirmed' AND e.status='active'
-                THEN e.display_name ELSE n.raw_name END AS display_name,
-           CASE WHEN c.resolution='confirmed' AND e.approval='confirmed' AND e.status='active'
-                THEN e.kind ELSE n.kind END AS kind
+           e.entity_id, coalesce(e.display_name,n.raw_name) AS display_name,
+           coalesce(e.kind,n.kind) AS kind
     FROM {catalog}catalog_contributions c JOIN export_publications p USING(publication_id)
     JOIN {catalog}catalog_credit_groups g USING(publication_id,role,position)
     JOIN {catalog}catalog_names n USING(name_id)
-    LEFT JOIN {catalog}catalog_entities e USING(entity_id)
-    LEFT JOIN {catalog}catalog_personality_reviews review ON review.entity_id=e.entity_id
+    LEFT JOIN {catalog}catalog_personality_reviews review ON review.entity_id=c.entity_id
+    LEFT JOIN {catalog}personality_normalization_checkpoints cp
+      ON c.role<>'publisher' AND n.kind='person' AND cp.raw_name={compact_name}
+         AND cp.state='succeeded' AND cp.canonical_id IS NOT NULL
+    LEFT JOIN {catalog}catalog_entities e
+      ON e.entity_id=c.entity_id AND c.resolution='confirmed' AND e.approval='confirmed' AND e.status='active'
+    WHERE c.role='publisher' OR coalesce(e.kind,n.kind)<>'person'
+       OR (e.entity_id IS NOT NULL AND review.entity_id IS NOT NULL AND cp.canonical_id IS NOT NULL)
     ORDER BY c.publication_id,c.role,c.position,c.nested_position
-"""
+""".replace("{compact_name}", compact_text("n.raw_name"))
 _ENTITIES = """
     , entity_roles AS MATERIALIZED (
         SELECT DISTINCT c.entity_id,
