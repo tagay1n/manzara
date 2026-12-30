@@ -8,6 +8,12 @@ Start with committed publisher reviews in PostgreSQL and their [private evidence
 
 Map each decision to its current subject. Check surviving IDs, raw spelling, assignment, approval, edition, eligibility and the effect of later corrections. Reuse an explicit decision only at the granularity supported. A display-name receipt supports the name alone. An applied merge may establish an identity and its listed aliases. Neither proves a publishing role. For publication decisions require matching eligible MD5s and edition-specific evidence. Cite the decisive metadata fields or inspected pages and any limitations. Migrate concise findings needed for future work into private batches. Leave unsupported gaps open. Flag conflicting decisions with the precise facts that disagree. Counts, screenings, proposals, a verified flag alone and absence from a candidate list never establish review.
 
+## Compare imprints within a collection
+
+Use the [collection comparison method](../../collections/references/methodology.md#compare-collection-members-over-time) for eligible publications, including missing or unexpected publisher credits. Compare each edition's issuing statement with nearby issues and confirmed publisher history. Distinguish publication place from the printer's location and editorial address. A move alone neither creates a new publisher nor establishes continuity. A stable masthead can outlast a change of issuer.
+
+Recommend consistent links for verified variants of the same publisher while preserving the name printed in each edition. Retain documented changes of issuer and joint imprints. Leave unsupported fields empty. For example, if the imprint is missing between two issues from the same publisher, record that publisher as a lead only. Refer title history to [$collections](../../collections/SKILL.md) and suspect issue authorship or editor roles to [$metadata-audit](../../metadata-audit/SKILL.md).
+
 ## Investigate three subjects independently
 
 | Subject | Decision |

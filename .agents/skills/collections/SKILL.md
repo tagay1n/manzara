@@ -29,7 +29,7 @@ When the owner authorizes automatic decisions for a book review, record the scop
 
 Before excluding or retiring approved ISBN or other duplicates, [reconcile the retained publication](references/copies.md#reconcile-confirmed-duplicates-before-retirement). Resolve conflicts against the retained copy. Keep its own file artifacts and never archive the discarded metadata. Metadata approval does not resume paused file cleanup.
 
-During public collection reviews automatically [correct publication titles](references/titles.md) for eligible targets. Write verified Tatar titles in modern Tatar Cyrillic, including standalone works. Check shared names and numbering against the same collection run. Keep other languages untranslated. Report changes and group uncertainties for discussion.
+During public collection reviews [compare titles, credits and imprints across the collection](references/methodology.md#compare-collection-members-over-time). Automatically [correct publication titles](references/titles.md) for eligible targets. Write verified Tatar titles in modern Tatar Cyrillic, including standalone works. Check shared names and numbering against the same collection run. Keep other languages untranslated. Report changes and group uncertainties for discussion. Refer imprint discrepancies to [$publishers](../publishers/SKILL.md) and disputed author or editor roles to [$metadata-audit](../metadata-audit/SKILL.md).
 
 Check [newspapers and magazines](references/relationships.md#newspapers-and-magazines) for issues distributed as separate page files. Compare mastheads and editorial footers with related files before counting a single sheet as an issue.
 
