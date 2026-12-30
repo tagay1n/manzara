@@ -25,6 +25,7 @@ EXPORT_FORMAT = "manzara-library-export"
 EXPORT_VERSION = 1
 PRE_WORK_DATES_CONTRACT = "schema-org.v7"
 FIRST_PUBLICATION_CONTRACT = "schema-org.v8"
+PRE_ISSUE_PAGES_CONTRACT = "schema-org.v9"
 EXPORT_BUNDLE_NAME = "library-export-v1.tar.gz"
 EXPORT_FILES = (
     "documents.jsonl",
@@ -207,7 +208,9 @@ def verify_export_bundle(path: Path, *, should_stop: Callable[[], bool] = lambda
             manifest = json.load(member)
         if (not isinstance(manifest, dict) or manifest.get("format") != EXPORT_FORMAT
                 or type(manifest.get("version")) is not int or manifest["version"] != EXPORT_VERSION
-                or manifest.get("metadata_contract") not in (PRE_WORK_DATES_CONTRACT, FIRST_PUBLICATION_CONTRACT, CONTRACT_VERSION)
+                or manifest.get("metadata_contract") not in (
+                    PRE_WORK_DATES_CONTRACT, FIRST_PUBLICATION_CONTRACT, PRE_ISSUE_PAGES_CONTRACT, CONTRACT_VERSION,
+                )
                 or not isinstance(manifest.get("files"), dict) or set(manifest["files"]) != set(EXPORT_FILES)):
             raise ValueError("Unsupported Library export manifest")
         for name in EXPORT_FILES:
@@ -340,6 +343,8 @@ def _verify_work(work: Mapping[str, Any], contract: str, identifier: str) -> Non
         ):
             raise ValueError(f"Invalid exported metadata: {identifier}")
     if metadata_contract_issues(work) or (contract == PRE_WORK_DATES_CONTRACT and "dateCreated" in work):
+        raise ValueError(f"Invalid exported metadata: {identifier}")
+    if contract != CONTRACT_VERSION and work.get("@type") == "PublicationIssue" and "numberOfPages" in work:
         raise ValueError(f"Invalid exported metadata: {identifier}")
 
 

@@ -117,7 +117,8 @@ Choose the top-level `@type` for the item itself. The host has its own type in `
 - If the document genuinely has no reliable title, omit `name`; never invent one.
 - `author`: Name(s) of author(s) or organization (use `"@type": "Person"` or `"@type": "Organization"`)
 - `contributor`: Secondary contributors without an inline `role` property. Use standard
-  schema.org properties `editor`, `translator`, or `illustrator` when those roles are explicit.
+  schema.org properties `editor` and `translator` for explicit roles. Use `illustrator` for
+  books and a contributor Role with roleName "Illustrator" for issue illustrators.
 - `inLanguage`: Give every substantive language in one comma-separated BCP 47 string, primary first.
 - Identify each date independently for the work being described. Omit unsupported or ambiguous
   dates. Give four-digit years as strings, discarding months and days.
@@ -135,7 +136,7 @@ Choose the top-level `@type` for the item itself. The host has its own type in `
 - `publisher`: One object with `@type` (Person or Organization) and `name`.
   Omit the field if the evidence does not establish a publisher.
 - `isbn`: array of ISBN numbers if available
-- `numberOfPages`: If identified
+- `numberOfPages`: Give the verified positive page count for a Book or PublicationIssue.
 - `about`: Use schema.org `DefinedTerm` items for auxiliary metadata previously placed in `additionalProperty`
   (UDC, BBK, and other source-provided classification codes), e.g.
   `{"@type":"DefinedTerm","termCode":"821.512.145","inDefinedTermSet":{"@type":"DefinedTermSet","name":"UDC"}}`
@@ -145,11 +146,10 @@ Choose the top-level `@type` for the item itself. The host has its own type in `
 - `genre`: optional array of concise canonical English labels. Never copy a Tatar or Russian label.
 - `audience`: schema.org object such as
   `{"@type":"Audience","audienceType":"General public"}`. Keep `audienceType` in English.
-- `bookEdition`: Edition information
+- `bookEdition`: Give edition information as text for books only. Omit periodical issue numbers.
 - `description`: Use the language and script of the first `inLanguage` tag.
   Use 1–3 sentences only. Summarize the core purpose or content of the text. Do not include long
   quotations or excessive legal/formal language. Avoid repeating the title.
-- `bookEdition`: Text, not a number.
 - `accessMode`: If directly supported by the document, use an array containing only
   `auditory`, `tactile`, `textual`, or `visual`.
 - `accessModeSufficient`: Omit unless supported by evidence. If present, use schema.org

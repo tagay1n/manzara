@@ -4,7 +4,9 @@ Checked on 2026-12-18. Confirmed distinctions are scoped to the sources below. T
 
 ## Чаян and Чүл чаян
 
-Keep two publication histories separate. The [periodical encyclopedia, p. 7](https://tatarica.org/application/files/2315/4280/1033/Tatarskaya_periodika.pdf#page=7) places an early **Чаян** in Tashkent. The [two entries on p. 142](https://tatarica.org/application/files/2315/4280/1033/Tatarskaya_periodika.pdf#page=142) distinguish the journal launched in July 1917, renamed **Чүл чаян** on 5 September 1918, from the [Kazan Чаян](https://tatarica.org/ru/razdely/sredstva-massovoj-informacii/periodicheskie-izdaniya/chayan) launched in April 1923. Preserve the Tashkent title change. Check date and place before matching an early scan, even if the script or title matches. The Kazan journal also had another language edition from 1956. Verify the language before counting Tatar coverage.
+Use **Чаян** for the Kazan collection and **Чүл чаян** for the Tashkent collection. Their [latest titles](../references/relationships.md#newspapers-and-magazines) distinguish them without city suffixes. Preserve **Чаян** on Tashkent issues published under that masthead.
+
+The [periodical encyclopedia, p. 7](https://tatarica.org/application/files/2315/4280/1033/Tatarskaya_periodika.pdf#page=7) places an early **Чаян** in Tashkent. The [two entries on p. 142](https://tatarica.org/application/files/2315/4280/1033/Tatarskaya_periodika.pdf#page=142) distinguish the journal launched in July 1917, renamed **Чүл чаян** on 5 September 1918, from the [Kazan Чаян](https://tatarica.org/ru/razdely/sredstva-massovoj-informacii/periodicheskie-izdaniya/chayan) launched in April 1923. Preserve the Tashkent title change. Check date and place before matching an early scan, even if the script or title matches. The Kazan journal also had another language edition from 1956. Verify the language before counting Tatar coverage.
 
 ## Сөембикә and Азат хатын
 

@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 from app.catalog.isbn import canonicalize_isbn_values
 from app.catalog.languages import canonical_language_tag
 from app.catalog.metadata_vocabulary import (
-    ACCESS_MODES, BOOK_ONLY_FIELDS, STANDARD_ROLE_PROPERTIES, SUPPORTED_TYPES,
+    ACCESS_MODES, FIELD_WORK_TYPES, STANDARD_ROLE_PROPERTIES, SUPPORTED_TYPES,
 )
 from app.catalog.schema_org import reshape_english_contributor_roles
 from app.modules.library.metadata_urls import normalize_url_list
@@ -118,9 +118,18 @@ def sanitize_schema_org_contract(schema_org: dict) -> tuple[dict, bool]:
         updated["@type"] = "Book"
         work_type = "Book"
         changed = True
-    if work_type in SUPPORTED_TYPES and work_type != "Book":
-        for field in BOOK_ONLY_FIELDS:
-            if field in updated:
+    if work_type == "PublicationIssue" and updated.get("illustrator"):
+        artists = updated.pop("illustrator")
+        contributors = updated.get("contributor") or []
+        if not isinstance(contributors, list):
+            contributors = [contributors]
+        for artist in artists if isinstance(artists, list) else [artists]:
+            contributors.append({"@type": "Role", "roleName": "Illustrator", "contributor": artist})
+        updated["contributor"] = contributors
+        changed = True
+    if work_type in SUPPORTED_TYPES:
+        for field, types in FIELD_WORK_TYPES.items():
+            if field in updated and work_type not in types:
                 updated.pop(field)
                 changed = True
     return updated, changed

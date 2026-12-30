@@ -10,12 +10,12 @@ from urllib.parse import urlparse
 
 from app.catalog.languages import LEGACY_ZAMANALIF_LANGUAGE_TAGS, ZAMANALIF_LANGUAGE_TAG
 from app.catalog.metadata_vocabulary import (
-    ACCESS_MODES, BOOK_ONLY_FIELDS, CREATION_YEAR_PATTERN, FIELDS, HOST_WORK_TYPES, PUBLICATION_YEAR_PATTERN, SCHEMA_CONTEXT,
+    ACCESS_MODES, FIELD_WORK_TYPES, CREATION_YEAR_PATTERN, FIELDS, HOST_WORK_TYPES, PUBLICATION_YEAR_PATTERN, SCHEMA_CONTEXT,
     STANDARD_ROLE_PROPERTIES, SUPPORTED_TYPES,
 )
 
 
-CONTRACT_VERSION = "schema-org.v9"
+CONTRACT_VERSION = "schema-org.v10"
 _ENGLISH_LABEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 &'()/:,+.\-]*$")
 _PUBLICATION_YEAR_RE = re.compile(PUBLICATION_YEAR_PATTERN)
 _BCP47_RE = re.compile(
@@ -276,16 +276,12 @@ def metadata_contract_issues(schema_org: Any) -> list[dict[str, str]]:
     work_type = schema_org.get("@type")
     if work_type not in SUPPORTED_TYPES:
         issues.append(_issue("work_type", "$.@type", "unsupported CreativeWork type"))
-    if work_type != "Book":
-        for field in sorted(BOOK_ONLY_FIELDS):
-            if field in schema_org:
-                issues.append(
-                    _issue(
-                        "incompatible_property",
-                        f"$.{field}",
-                        f"{field} is only supported for Book metadata",
-                    )
-                )
+    for field, types in sorted(FIELD_WORK_TYPES.items()):
+        if field in schema_org and work_type not in types:
+            issues.append(_issue(
+                "incompatible_property", f"$.{field}",
+                f"{field} is only supported for {' or '.join(types)} metadata",
+            ))
     in_language = schema_org.get("inLanguage")
     issues.extend(_language_issues(in_language, path="$.inLanguage"))
     description = schema_org.get("description")
