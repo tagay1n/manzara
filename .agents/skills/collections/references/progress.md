@@ -33,6 +33,15 @@ Reconcile each candidate with **all** current memberships. For individual issues
 
 When the owner authorizes catalog edits, recheck eligibility and the affected rows immediately before saving. Apply only the approved changes in one transaction. Preserve unrelated memberships, stable IDs and visibility. Follow the model for kind, section, role, position, position status and sort order. Verify the affected rows after commit and refresh only the corresponding evidence and gap lists. Never replace the full catalog during incremental review.
 
+### Assign historical periodical names
+
+For each eligible issue in a public collections review, check the [membership and periodical history](../../../../docs/catalog-model.md#collection-membership) even when the publication title needs no correction. Work once per `(collection_id, publication_id)` with `role = 'issue'`. A new copy inherits the publication’s link. Keep incremental work to arrivals and directly affected matches.
+
+1. Read the current `periodical_name_id` and that collection’s `catalog_periodical_names` rows. Verify the printed masthead using [issue evidence](evidence.md) and the [periodical history](relationships.md#newspapers-and-magazines). A title or year alone is insufficient. Resolve midyear changes, parallel branches and resumed names with issue-specific evidence such as dated numbering, an imprint or the publisher’s archive.
+2. Reuse a matching link. With one verified run, automatically fill a null link with its `name_id`. Include it when saving a separately authorized new issue membership. For a proposed membership, record the proposed name alongside it. Leave ambiguous cases unassigned and flag conflicting existing links without overwriting them.
+3. If the run is missing, document the name, supported boundaries and sources in private evidence. Propose additions or corrections to shared history separately. When authorized, save the period and verified assignments together under the catalog contract.
+4. Record the MD5, publication, collection, name ID and decisive source in the evidence batch. Follow the [save safeguards](#bound-each-run-and-resume-safely), locking and rechecking the collection, membership and selected period before writing. Guard the update on a still-null link, bump the collection revision and timestamp in the same transaction, then verify the saved links. Report newly assigned, already linked and unresolved memberships separately. Keep read-only requests and focused handoffs within their original authority.
+
 ## Carry forward evidence
 
 Use documented incomplete sets and pending recommendations as leads. Treat older internal and direct-link recommendations as archived. Do not load their full reports, refresh them or create a separate rejection index. For a new arrival, search file keys and qualifying gaps first. Retrieve only matching records. Leave checkpoints and referenced evidence intact. Reuse earlier gap evidence only for a qualifying set.

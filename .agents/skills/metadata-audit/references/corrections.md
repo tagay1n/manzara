@@ -14,6 +14,17 @@ Automatically apply supported, non-disruptive corrections without asking about e
 - Link a publication to verified existing collections, including multiple memberships and supported issue details. Follow the [membership contract](../../../../docs/catalog-model.md#collection-membership). Preserve existing ordering and unrelated members. Bump affected collection revisions. Apply an existing approved [category assignment](../../categories/references/taxonomy.md#apply-selected-changes) only when path and DDC are established.
 - Confirm retention under [library review](../../library-review/references/progress.md). Propose exclusions for owner approval. For an explicitly approved exclusion preserve prior inclusion, method and review batch in evidence. Change inclusion and evaluation method together only for an actual decision change. Attribute the new method to the delegated audit. Keep the document, selection, sharing and completeness flags intact.
 
+## Standing issue decisions
+
+The owner approves these specific corrections in this and future groups. Apply them during authorized reviews and when asked to apply saved findings. Keep status and discussion read-only. Do not reopen completed audits merely to apply a new policy. Record the original normalized values and ordered children in private evidence before changing the catalog. Retain the source review UUIDs, verify the resulting projection and link a receipt.
+
+- For a verified individual issue with a confirmed membership, convert Book to PublicationIssue. First reconcile any issue numbering, year and cumulative number in bookEdition with the structured issue fields. Preserve a genuine edition statement, ISBN conflict or uncertain numbering for discussion. Archive incompatible bookEdition and numberOfPages values privately. Preserve illustrator credits as Illustrator contributor groups with the same IDs, names, order, entity links, protections and resolutions. Defer a conversion that would lose a credit.
+- Apply the minimum age and incorrect source-work rules below. A missing title alone does not prove a false reference.
+- Apply the printing-only rule below, including confirmed links where the identity and resolution stay intact. Defer duplicate printer credits that would require consolidation.
+- Follow the [shared spelling approval](../../personalities/references/approval.md#standing-spelling-decision) for verified aliases.
+
+These decisions do not authorize any document removal, exclusion, identity merge or unrelated field removal.
+
 ## Incorrect source-work relationships
 
 During a full audit the owner authorizes removing an unprotected `isBasedOn` from a periodical issue when the entire reference describes only the serial's former title, the issue itself, a publication or subscription website, or a contributor to an individual item. Verify the reference against the issue's masthead, contents and relevant text. A similar title, a URL or an author match alone is insufficient.
@@ -22,9 +33,11 @@ Keep genuine source works, including originals of translations or adaptations. D
 
 ## Printers credited as publishers
 
-The owner authorizes automatic correction of an unprotected, unconfirmed publisher occurrence during a full audit when the edition explicitly identifies a separate issuer and names the current publisher only as printer. Verify both lines on the same edition. Check the [publisher evidence](../../publishers/references/methodology.md#publisher-name-history), dates and exact issuer spelling against a confirmed alias of an existing active publisher. A nearby issue can corroborate an attribution but cannot establish it alone.
+Follow the [library rule for printers and issuers](../../../../docs/document-normalization.md#establish-the-publishing-role). During a full audit, when the current publisher is explicitly credited only for printing and the issuer is unknown, move the credit, including a confirmed credit with unchanged identity and resolution, to a `Printer` contributor role and leave `publisher` empty. Keep the credit ID, name, entity link and resolution. Append the role after existing contributors. If the printer is already recorded separately, defer any removal or consolidation that would lose a credit.
 
-Correct only the publisher occurrence. Preserve its ID, all other roles, the previous printer credit and both source locations in private evidence. Verify that the historical issuer spelling appears in the publication projection. Keep shared identities, aliases and name history intact. Defer dual roles, uncertain group matches, conflicting evidence and pending proposals. Require specific owner approval for protected or confirmed replacements and retain all protections.
+When the edition explicitly identifies a separate issuer, verify both lines. For an unprotected, unconfirmed occurrence, retain the publisher slot and ID for the corrected issuer and preserve the printer as a separate `Printer` credit. Check the [publisher evidence](../../publishers/references/methodology.md#publisher-name-history), dates and exact issuer spelling against a confirmed alias of an existing active publisher. A nearby issue can corroborate an attribution but cannot establish it alone.
+
+Record the original credit and page evidence privately. Verify the printer role, the absence or supported historical spelling of the publisher, and all unrelated credits in the projection. Keep shared identities, aliases and name history intact. Defer disputed roles, incomplete imprints, uncertain matches and pending proposals. Preserve all protections. The standing printing-only approval covers a role change only. Require specific owner approval for any other change to a confirmed credit or any change to a protected field. A policy change never reopens a completed audit.
 
 ## Redundant organizational authors
 
@@ -32,11 +45,14 @@ The owner authorizes automatic removal of a redundant organizational author on a
 
 Ordinarily remove only an unprotected, unconfirmed author occurrence. Preserve its spelling, ID, role, position, prior links and supporting pages in private evidence. Check dependent reviews before removal. Preserve the publisher credit, its historical wording, all other credit IDs and ordering, article bylines and reference authors. Omit the author field if no authors remain. Verify the resulting publication and links. This approval does not change shared identities, authorize publisher replacements or reopen audited documents.
 
-### Confirmed author duplicated as founder
+### Organizational authors credited as founders
 
-The owner also authorizes an automatic correction during a full audit when the same active, verified organization has confirmed author and publisher credits and a single existing founder slot on that issue. Require explicit founder evidence in that issue's masthead or imprint, independent support for the publisher role and no evidence of whole-issue authorship. Confirm the founder's identity from the edition and existing links. A spelling match alone is insufficient.
+During a full audit, check for a founder role before removing a redundant author. The owner authorizes automatic correction even for a confirmed author when the author and confirmed publisher are the same active, verified organization. Require an explicit founder or re-founder statement in this issue's masthead or imprint, independent support for publishing responsibility and no evidence of whole-issue authorship. Preserve the exact founding statement and page privately. A shared spelling, a related printer or another issue cannot establish the role.
 
-Keep the founder slot, ID and printed spelling. Confirm its link to the same organization if unassigned, then remove only the redundant organizational author in the same transaction. Apply the preservation and verification rules above. Defer protected changes, dependent reviews, competing links, ambiguous roles and pending proposals. This exception does not authorize creating a founder slot or changing a publisher.
+- If this organization has no founder credit, move its issue-level author credit to a `Founder` contributor role after the existing contributors. Keep the credit ID, printed spelling, entity link and resolution. Preserve the order of the remaining authors and omit the author field if empty.
+- If a single matching founder credit already exists, keep its ID and spelling. Confirm its link to the same organization if unassigned, then remove only the redundant organizational author in the same transaction. Never add a duplicate founder.
+
+Verify the publisher, printer, article bylines, reference authors and all unrelated credits remain unchanged. Defer protected changes, dependent reviews, competing links, ambiguous roles and pending proposals. This exception grants no publisher change, identity edit or repeat audit.
 
 ## Minimum age
 

@@ -13,6 +13,10 @@ Group recommendations by person. Show the proposed public name, full biographica
 
 Review, saving progress, agreement with an analysis or approval of one operation grants no other edits. Require explicit selection of the concrete changes. Record owner decisions in new private evidence linked to the prior batch. Preserve rejected alternatives so they do not recur.
 
+## Standing spelling decision
+
+For this and subsequent review groups, the owner authorizes confirming an existing unambiguous full-name spelling for an existing verified person after checking every occurrence across collections. Require eligible holdings, independent signature and role evidence, one compatible person, no conflicting use and all application guards below. Defer shared names with ineligible, inaccessible or unresolved uses. Preserve raw names and credit links. Approval covers the spelling alone and grants no automatic credit reassignment, profile edit or merge. Status, discussion and normalization alone do not invoke this rule.
+
 ## Apply
 
 1. Recheck [eligibility](eligibility.md), reviewed revisions, exact names and credit positions, owner decisions, pending proposals, [metadata protections](../../../../app/modules/library/guidance/metadata.md#persistence-and-protections) and [catalog constraints](../../../../docs/database-reference.md#implementing-administration-writes). Check all effects on aliases, roles including publisher, confirmed and unconfirmed credits, separations, normalization references and shared publications. Report wider impact separately. Defer global changes affecting ineligible holdings or unapproved facts. Prefer an explicitly approved occurrence-level assignment where possible.

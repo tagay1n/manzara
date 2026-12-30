@@ -18,6 +18,17 @@ Follow historical matches on either MD5. Distinguish an earlier decision to keep
 
 Save a resumable private queue with both MD5s, publication IDs, revisions, earlier batch references and the reason for comparison. Report sampled leads separately from fully checked copies. Text normalization can hide changed front matter, and equal page counts can hide repeated or missing leaves. Apply the coverage and retention checks below before proposing any exclusions. Keep discovery read-only.
 
+## Screen periodical issues
+
+For each in-scope periodical, compare [eligible files](duplicates.md#separate-private-comparisons-from-public-discovery) across publication IDs, including fragments and alternate copies of the same publication. Use the stable collection ID across masthead changes. Check unlinked candidates against the same publication history. In incremental or targeted work compare each target with the existing run, including earlier decisions.
+
+1. **Repeated numbers.** Flag every pair of distinct MD5s with the same publication year and annual issue number or combined label. Use `date_published` and the membership’s `position`. Normalize spacing, dash variants and leading zeros for matching only.
+2. **Overlapping numbers.** Compare all numbers covered by each label within the year. Treat verified ranges as inclusive and explicit lists as listed. For example, 7–8 overlaps 7, 8 and 8–9. Check both single issues and combined issues. Count a file pair only once and record every shared number.
+
+Keep the cumulative number separate. Check missing or conflicting years, ambiguous labels, provisional positions and cross-year issues against the masthead, dated neighbors and imprint. Recheck affected years after a correction. Report unresolved positions separately. Never infer a year or number from sort order.
+
+Treat each match as a strong lead. Compare issue dates, cumulative numbers, languages, supplements, editions and [known numbering errors](../knowledge/disambiguation.md). Follow the [page comparison rules](#compare-the-evidence) to distinguish complete copies, contained fragments, partial overlaps and distinct issues. Record the evidence and any unique content. A match alone never authorizes renumbering, exclusion or cleanup.
+
 ## Screen each target
 
 First require `complete = true` on every file. The content checks below address defects discovered inside eligible scans. Never inspect a file marked incomplete to compare coverage, fill a gap or recommend a keeper.

@@ -1,6 +1,6 @@
 ---
 name: collections
-description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, consistent publication titles, Tatar Cyrillic title corrections, editions, duplicate detection, ISBN conflicts and cleanup reviews, preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections.
+description: Discover and review bibliographic collections in Manzara’s Tatar library. Use for series, historical periodical names and issue assignments, consistent publication titles, Tatar Cyrillic title corrections, editions, duplicate detection, ISBN conflicts and cleanup reviews, preferred copies, missing issues, progress reports, or checking new arrivals against past reviews. Skip generic programming collections.
 ---
 
 # Collections
@@ -21,6 +21,8 @@ For investigations, check the [knowledge index](knowledge/index.md) and consult 
 
 Start with metadata and prior findings. Only [inspect originals through the cache](../../../docs/document-normalization.md#review-one-document) when a question in the requested review still needs evidence, such as issue identity, copy equivalence or scan quality. Record metadata discrepancies encountered along the way. Do not open more documents or revisit historical proposals solely to audit metadata unless the owner explicitly requests that review.
 
+For every periodical duplicate screen, [check repeated year–issue combinations and overlapping issue numbers](references/copies.md#screen-periodical-issues). Both checks are mandatory in full, incremental and targeted periodical reviews.
+
 When a full or incremental audit includes books, [screen for duplicates across the book inventory](references/copies.md#screen-books-across-the-catalog). Include ungrouped books and unresolved earlier comparisons across publication IDs. In incremental work compare changed or newly eligible files with the existing book inventory.
 
 For [every duplicate decision](references/copies.md#recommend-retention), preserve useful content first, then prefer an unrestricted copy over a restricted one, then compare visual quality. OCR may help compare copies but carries no weight in retention. Check both records for verified metadata worth preserving.
@@ -31,13 +33,15 @@ Before excluding or retiring approved ISBN or other duplicates, [reconcile the r
 
 During public collection reviews [compare titles, credits and imprints across the collection](references/methodology.md#compare-collection-members-over-time). Automatically [correct publication titles](references/titles.md) for eligible targets. Write verified Tatar titles in modern Tatar Cyrillic, including standalone works. Check shared names and numbering against the same collection run. Keep other languages untranslated. Report changes and group uncertainties for discussion. Refer imprint discrepancies to [$publishers](../publishers/SKILL.md) and disputed author or editor roles to [$metadata-audit](../metadata-audit/SKILL.md).
 
-Check [newspapers and magazines](references/relationships.md#newspapers-and-magazines) for issues distributed as separate page files. Compare mastheads and editorial footers with related files before counting a single sheet as an issue.
+During full and incremental public reviews, [assign historical periodical names](references/progress.md#assign-historical-periodical-names) to verified issues in scope, including new arrivals. Automatically fill missing links to reviewed names when the evidence is unambiguous. Use the [periodical naming rules](references/relationships.md#newspapers-and-magazines) when proposing a collection title. Renaming an existing collection requires separate approval.
+
+Check newspapers and magazines for issues distributed as separate page files. Compare mastheads and editorial footers with related files before counting a single sheet as an issue.
 
 Compare source observations with the existing library evidence. When an apparent book is only an imprint leaf or a story is a graded passage, [flag the conflict for library review](../library-review/references/editorial.md#file-extent-and-conflicting-evidence). Record the MD5, publication, prior library batch and decisive locator in the findings and owner report. Report the conflict even for standalone files. Leave inclusion changes to the editorial review.
 
 Apply the [publication excerpt rule](../library-review/references/editorial.md#periodical-excerpts) before counting holdings or confirming standalone status. Check [periodical names in publisher credits](../library-review/references/editorial.md#periodical-names-in-publisher-credits) even when the catalog shows a book with no host. Flag detached articles, chapters, proceedings papers and individual texts in named digital anthologies for editorial exclusion even when the source is missing. Preserve verified leads for the whole publication. Keep eligible issues and volumes with page gaps. Keep withdrawals outside the duplicate and archive queues.
 
-Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. The standing title approval grants no other public catalog edits.
+Use the [current catalog](references/progress.md#check-catalog-membership) for approved collections and publication memberships. Report proposed changes separately from saved relationships. Standing approval covers publication title corrections and filling missing masthead links on verified issue memberships. Creating a membership or changing shared name history requires separate authority.
 
 ## Keep these boundaries
 

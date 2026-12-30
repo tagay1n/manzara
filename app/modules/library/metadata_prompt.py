@@ -29,6 +29,10 @@ BIBLIOGRAPHIC_CREDIT_RULES = """
 - Credit a publisher only when a publication statement, title-page imprint, colophon
   or equivalent evidence identifies who issued this edition. An imprint can establish
   this even without the word "publisher". Ignore imprints of cited works or earlier editions.
+- Record a named printer once in the contributor array as a Role with roleName "Printer"
+  and the credited Person or Organization as its nested contributor. Omit publisher
+  when the issuer is unknown. Credit the printer as publisher only if separate evidence
+  establishes that it also issued this edition.
 - A logo, letterhead, watermark, filename, copyright notice, sponsorship, supervision,
   affiliation, printing credit or place of printing alone cannot establish publication.
   A website, archive or project credited only for hosting, digitizing or supplying a

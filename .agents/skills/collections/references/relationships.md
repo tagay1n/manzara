@@ -10,7 +10,7 @@ Apply the periodical exception below before this navigation test. Ignore relatio
 
 ## Single-file collections
 
-**Periodicals.** Recommend a visible `periodical` collection and an `issue` membership from the first verified issue, even with one file or one position. Verify the masthead, locality, issuing body, dates and numbering against existing runs before creating a collection. Qualify namesakes by locality or institution in the collection title. Preserve the printed publication title. Apply the [issue title and type rules](titles.md#what-to-normalize) and [reconcile the link](progress.md#check-catalog-membership). A whole-issue scan with gaps still qualifies. A detached article, a single annual date or a numbered book alone cannot establish an issue.
+**Periodicals.** Recommend a visible `periodical` collection and an `issue` membership from the first verified issue, even with one file or one position. Verify the masthead, locality, issuing body, dates and numbering against existing runs before creating a collection. Follow the [periodical naming rules](#newspapers-and-magazines) for the collection title. Preserve the printed publication title. Apply the [issue title and type rules](titles.md#what-to-normalize) and [reconcile the link](progress.md#check-catalog-membership). A whole-issue scan with gaps still qualifies. A detached article, a single annual date or a numbered book alone cannot establish an issue.
 
 A number and date above [loose poetry](../../library-review/references/editorial.md#individual-poems) can identify a possible source. Verify that the file represents the issue before counting a holding. Keep unverified numbering in the evidence and refer conflicting earlier inclusion decisions to library review.
 
@@ -68,6 +68,7 @@ For qualifying sets, record each document's role and event year or round when kn
 ## Newspapers and magazines
 
 - Consolidate an explicit rename or documented resumption of the same publication under its latest verified title, even if the latest title is absent from the holdings. Preserve printed titles, run boundaries and numbering. Exclude confirmed suspensions from gap searches.
+- Compare the latest verified titles before adding a qualifier. When those titles differ, keep each title as published, even if the runs once shared a masthead. Record locality, issuing body and earlier names in the supporting evidence. Only propose a locality or institution in parentheses when distinct periodicals still have identical titles. Preserve place names that are part of the published title.
 - Keep a newly established successor separate, including one founded on an earlier publication or replacing it under the same name. Shared editorial heritage alone cannot establish continuity. When accounts conflict, document both and keep runs separate pending stronger evidence. Check the [periodical histories](../knowledge/periodicals.md) first.
 - Count eligible issues and distinct supplements, including whole-publication copies with gaps. Apply the [publication excerpt rule](../../library-review/references/editorial.md#periodical-excerpts) even when only clippings survive. A detached article supplies no public membership or coverage.
 - Check for [repeated scans within one PDF](copies.md#repeated-scans-within-one-pdf) before counting pages or inferring multiple issues.
@@ -91,7 +92,7 @@ Give each group a stable review ID independent of its display name. Preserve his
 
 | Relationship | Evidence to seek | Counting rule |
 | --- | --- | --- |
-| Newspaper, magazine, journal, annual, almanac or calendar | Masthead, year, date, local and cumulative issue labels, publisher history | Scope repeated numbers by run and year. Preserve separate date and cover year. |
+| Newspaper, magazine, journal, annual, almanac or calendar | Masthead, year, date, local and cumulative issue labels, publisher history | [Check repeated numbers and overlapping combined issues](copies.md#screen-periodical-issues) within each year. Verify the run and preserve separate date and cover year. |
 | Multipart work, multivolume collected works, anthology set or multivolume reference | Set title, volume statement, preface, contents, planned extent and imprint | Distinguish each edition of the set. Record parts within volumes when applicable. |
 | Literary cycle | Authorial intent, publisher statements or explicit narrative continuation | Retain independently published works in documented cycles, including unnumbered sequels. Recurring characters alone are insufficient. |
 | Publisher project | Series imprint, list or documented editorial project | Apply the reader test to numbered and unnumbered series. Shared design or topic alone is insufficient. |

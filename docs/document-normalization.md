@@ -65,6 +65,7 @@ Start with [reader navigation](../.agents/skills/publishers/references/navigatio
 | Question | Catalog destination | Scope |
 | --- | --- | --- |
 | Who issued this edition? | `publisher`, a person or organization | One publication credit |
+| Who printed this edition? | `contributor` with `@type: Role`, `roleName: Printer` and the named printer as the nested `contributor` | One production credit |
 | Which larger publication contains the item? | `isPartOf`, a host type and title | One publication |
 | Which verified identity or approved group represents the credited name? | Publisher identity, alias link or contextual resolution | One occurrence or multiple publications, depending on evidence |
 
@@ -75,7 +76,8 @@ Decide the first two questions before resolving the name. A verified identity ca
 1. Check whether the available credits and imprint establish who issued this edition. If the role remains unclear, inspect the title page or colophon for separate publisher and printer lines. A conventional title-page imprint can be sufficient without a literal publisher label.
 2. Match the statement to the item, place, date and edition. Exclude credits belonging to a cited book, an earlier edition, a translation source or an advertisement. For a reprint, distinguish the original appearance from the edition in hand.
 3. If evidence conflicts, compare the exact issue or edition with a reliable library record, archival description or publisher catalog. Record the matching details and a direct link for any unresolved question. General institutional history can corroborate identity but rarely establishes a particular credit.
-4. Decide whether to retain, add, correct or remove the publisher credit. Leave an unknown publisher empty. If pages are missing or the role remains ambiguous, preserve the current record pending review. A failed search alone is insufficient grounds to erase a credit.
+4. Leave an unknown publisher empty. Never infer issuing responsibility from printing alone. Record an explicitly named printer separately using the `Printer` role, preserving the source wording. Credit the same party in both roles only with independent evidence for each. Reuse an existing printer credit to avoid duplicates.
+5. Distinguish a verified printing-only attribution from missing pages or conflicting evidence. For an existing error follow the applicable workflow's correction authority. Preserve the current record pending review when the evidence is incomplete. A failed search alone is insufficient grounds to erase a credit.
 
 | Evidence on the page | Recommended treatment |
 | --- | --- |
@@ -86,7 +88,8 @@ Decide the first two questions before resolving the name. A verified identity ca
 | A signed article ends with a periodical title, date and issue | Record the periodical as host. Check separately for evidence of an issuer. |
 | An editorial office issues a separate book under its own imprint | Retain the editorial office as publisher of that book. Assess its article credits individually. |
 | A translation names its translator and lists a website as the source | Record the translator. Hosting or digitizing a copy alone establishes neither authorship nor publication. |
-| A printer, sponsor, copyright holder, distributor or project appears on the cover | Look for a separate publishing statement. Avoid assigning an unrelated contributor role just to retain a name. |
+| A colophon names the printing house and gives no issuing credit | Record the printing house as `Printer`. Omit `publisher` unless another source establishes the issuer for this edition. |
+| A sponsor, copyright holder, distributor or project appears on the cover | Look for a separate publishing statement. Avoid assigning an unrelated contributor role just to retain a name. |
 | Two publishers are explicitly credited | The current metadata field holds one publisher. Flag the case and preserve both readings for review. Avoid collapsing independent organizations into one identity. |
 
 ### Record the host

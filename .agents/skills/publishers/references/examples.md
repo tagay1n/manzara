@@ -14,6 +14,6 @@
 | A teacher signs a worksheet with a school affiliation. | Check for an actual issuing statement before considering Мәгариф оешмалары. The employer alone is insufficient. |
 | A Яңалиф imprint appears on a Soviet-era book. | Identify the issuing body before considering Совет чоры дәүләт һәм партия оешмалары. Script and date alone are insufficient. |
 | A signed article ends in a newspaper citation. | See [«Авылларда»](../../../../docs/document-normalization.md#record-the-host). Preserve the author and assess the host separately. Review any editorial-office credit against actual issuing evidence. |
-| Shared page notes show a printer but no identifiable issuer. | If the complete relevant pages were inspected and the catalog leaves the publisher empty, confirm that absence. Missing pages or conflicting evidence warrant a precise question. |
+| Shared page notes show a printer but no identifiable issuer. | After checking the complete relevant pages, confirm an empty publisher field and a separate `Printer` credit. Propose any missing role or correction. Missing pages or conflicting evidence warrant a precise question. |
 | An unchanged case has a pending correction or open question. | Show it on the appropriate list. Do not search or inspect the file again on continue or new. |
 | The source was inaccessible. | Park the key with a reason. No completed review row. Resume only on a retry request or material change. |
