@@ -14,8 +14,8 @@ WITH files AS MATERIALIZED (
 ), normalized AS (
   SELECT n.name_id, cp.canonical_id
   FROM catalog_names n
-  JOIN personality_normalization_checkpoints cp ON cp.raw_name = {{compact_name}}
-  WHERE n.kind = 'person' AND cp.state = 'succeeded' AND cp.canonical_id IS NOT NULL
+  LEFT JOIN personality_normalization_checkpoints cp ON cp.raw_name = {{compact_name}} AND cp.state = 'succeeded'
+  WHERE n.kind = 'person'
 )
 SELECT c.contribution_id, c.publication_id, c.name_id, n.canonical_id,
        c.entity_id, r.review_id, r.outcome, r.evidence_batch
@@ -26,7 +26,7 @@ WHERE c.role IN ('author','translator','illustrator','editor','contributor')
 ORDER BY n.canonical_id, c.name_id, c.contribution_id
 ```
 
-- A successful [Gemini checkpoint](../../../../docs/personality-normalization.md#checkpoints-and-review) provides a candidate even if counts, languages or roles changed. Verify current context. Missing, negative, failed and retry-requested states stay outside review, even with an old entity or alias. Never use global checkpoint totals as library evidence.
+- A successful [normalization checkpoint](../../../../docs/personality-normalization.md#checkpoints-and-review) provides a candidate even if counts, languages or roles changed. Verify current context. For missing, negative, failed or retry-requested states follow [direct normalization](normalization.md). Keep the credit in scope even without a target. Never use global checkpoint totals as library evidence.
 - For a focused lookup bind publication IDs or MD5s inside the file query and selected credit, spelling or identity keys in the outer query. Retrieve supporting MD5s and library batches from `files` for the relevant publications. Never qualify siblings through shared metadata. Count each credit once across copies.
-- For [reader-relevant credits](relevance.md) derive distinct spelling keys from `name_id` and identity keys from the Gemini target, contextual credit target and personal aliases for the spelling (also check the compact spelling). Include linked personality alias reviews. Follow merged targets to the active person, retaining provenance. Flag missing, archived or conflicting targets for investigation. Do not count organizations or publisher-only matches. Compare each key separately to `catalog_personality_reviews.name_id` or `.entity_id`.
+- For [reader-relevant credits](relevance.md) derive distinct spelling keys from `name_id` and identity keys from any normalization target, contextual credit target and personal aliases for the spelling (also check the compact spelling). Include linked personality alias reviews. Follow merged targets to the active person, retaining provenance. Flag missing, archived or conflicting targets for investigation. Do not count organizations or publisher-only matches. Compare each key separately to `catalog_personality_reviews.name_id` or `.entity_id`.
 - Use the same gate for related holdings, including every collection member and historical finding. Search public references for evidence about an eligible person. They cannot introduce new catalog subjects. Limit out-of-scope catalog checks to aggregate impact before edits.

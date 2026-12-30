@@ -16,7 +16,7 @@ Negatives require a nonblank reason of at most 300 characters and null identity/
 
 ## Checkpoints and review
 
-For editorial work after successful normalization and library review, use [`$personalities`](../.agents/skills/personalities/SKILL.md). Its judgments live in `catalog_personality_reviews`. They never stand in for Gemini checkpoints or trigger retries.
+For direct normalization and editorial work after library review, use [`$personalities`](../.agents/skills/personalities/SKILL.md). The skill can normalize eligible spellings itself without a prior Gemini run. Its editorial judgments live in `catalog_personality_reviews`. They never stand in for Gemini checkpoints or trigger retries.
 
 Candidates come from one PostgreSQL query per batch of at most 200 names: joins, document/mention counts, roles, language hints, fingerprints and current durable decisions stay in SQL. Discovery returns durable checkpoint snapshots with candidates; no whole inventory, checkpoint inventory or per-person PostgreSQL reads are needed. A separate optional startup count estimates pending names for progress only; it does not control discovery. Counts precede language joins so hints cannot multiply mentions. Preserve compact NFC names and the existing compact-JSON SHA-256 fingerprint; canonical display changes must not alter source identity.
 
