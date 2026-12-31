@@ -24,6 +24,7 @@ from app.catalog.schema_org import (
 _MD5_RE = re.compile(r"^[0-9a-f]{32}$")
 _SLUG_SPACES_RE = re.compile(r"[\s_]+", flags=re.UNICODE)
 _SLUG_CLEAN_RE = re.compile(r"[^\w-]+", flags=re.UNICODE)
+_TEMPORARILY_HIDDEN_SOURCE = "/neurotatarlar/kitaplar/monocorpus/_1st_priority_for_OCR/Чыганак/Ильяс"
 
 
 @dataclass(frozen=True)
@@ -306,17 +307,12 @@ def _language_facets(value: Any) -> list[str]:
     return [part.strip() for part in value.split(",") if part.strip()]
 
 
-def _build_document(
-    row: Mapping[str, Any],
-    *,
-    storage: ExportStorage,
-) -> tuple[dict[str, Any], set[str]]:
-    digest = str(row["md5"]).lower()
-    work = deepcopy(_as_mapping(row.get("schema_org")))
-    title = str(work.get("name") or "").strip()
+def _document_credits(
+    credits: Iterable[Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], str | None]:
     contributors = []
     publisher_id = None
-    for credit in row["contributions"]:
+    for credit in credits:
         entity_type = "publisher" if credit["role"] == "publisher" else "personality"
         entity_id = f"{entity_type}:{credit['entity_id']}" if credit["entity_id"] is not None else None
         if credit["role"] == "publisher":
@@ -325,14 +321,19 @@ def _build_document(
             contributors.append({"entity_id": entity_id, "property": credit["role"],
                 "role_name": credit["role_name"], "source_name": credit["raw_name"],
                 "display_name": credit["display_name"]})
-    used_entities = {
-        str(item["entity_id"])
-        for item in contributors
-        if item.get("entity_id")
-    }
-    if publisher_id:
-        used_entities.add(publisher_id)
+    return contributors, publisher_id
 
+
+def _build_document(
+    row: Mapping[str, Any],
+    *,
+    storage: ExportStorage,
+    contributors: list[dict[str, Any]],
+    publisher_id: str | None,
+) -> dict[str, Any]:
+    digest = str(row["md5"]).lower()
+    work = deepcopy(_as_mapping(row.get("schema_org")))
+    title = str(work.get("name") or "").strip()
     collection_id = int(row.get("collection_id") or 0)
     if not row.get("collection_include"):
         collection_id = 0
@@ -393,7 +394,7 @@ def _build_document(
     preview = _preview(row, storage)
     if preview:
         record["preview"] = preview
-    return record, used_entities
+    return record
 
 
 def _periodical_history(periods):
@@ -421,7 +422,6 @@ def build_library_export(
     entity_rows = [dict(row) for row in entities]
     exclusions: Counter[str] = Counter()
     documents: list[dict[str, Any]] = []
-    used_entity_ids: set[str] = set()
     entity_document_counts: Counter[str] = Counter()
     collection_rows: dict[int, dict[str, Any]] = {}
     classification_rows: dict[int, dict[str, Any]] = {}
@@ -437,12 +437,23 @@ def build_library_export(
             log(f"static library export: exclude md5={row.get('md5')} reason={reason}")
             progress({"phase": "processing", "current": current, "published": len(documents), "excluded": sum(exclusions.values())})
             continue
-        document, used = _build_document(row, storage=storage)
+        contributors, publisher_id = _document_credits(row["contributions"])
+        used_entities = {credit["entity_id"] for credit in contributors if credit["entity_id"]}
+        if publisher_id:
+            used_entities.add(publisher_id)
+        entity_document_counts.update(used_entities)
+
+        ya_path = str(row.get("ya_path") or "")
+        if ya_path == _TEMPORARILY_HIDDEN_SOURCE or ya_path.startswith(_TEMPORARILY_HIDDEN_SOURCE + "/"):
+            reason = "temporary_source_exclusion"
+            exclusions[reason] += 1
+            log(f"static library export: exclude md5={row['md5']} reason={reason}")
+            progress({"phase": "processing", "current": current, "published": len(documents), "excluded": sum(exclusions.values())})
+            continue
+        document = _build_document(row, storage=storage, contributors=contributors, publisher_id=publisher_id)
         documents.append(document)
         log(f"static library export: include md5={row['md5']}")
         progress({"phase": "processing", "current": current, "published": len(documents), "excluded": sum(exclusions.values())})
-        used_entity_ids.update(used)
-        entity_document_counts.update(used)
         document_id = str(document["id"])
 
         collection_id = int(row.get("collection_id") or 0)
@@ -489,7 +500,7 @@ def build_library_export(
                 "name": row["alias_name"], "start_year": row["start_year"], "end_year": row["end_year"],
             })
     exported_entities: list[dict[str, Any]] = []
-    for entity_id in sorted(used_entity_ids):
+    for entity_id in sorted(entity_document_counts):
         source = by_entity_id[entity_id]
         entity_type = str(source["entity_type"])
         catalog_id = int(source["entity_id"])

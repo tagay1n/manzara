@@ -16,6 +16,8 @@ Require extracted publication metadata, a recorded nonblank file evaluation meth
 
 Exclude source paths/upstream evidence, private/encrypted/signed URLs, credentials/checksums/workflow state. Invalid metadata remains repair state; restricted previews never export. Manzara owns eligibility, Schema.org validation, contextual identity resolution, joins, and public URLs.
 
+The Library bundle temporarily omits otherwise eligible documents at or below the Yandex source folder configured by `_TEMPORARILY_HIDDEN_SOURCE` in `site_export.py`. The manifest reports them under `temporary_source_exclusion`. Entity `document_count` includes them, including for entities whose entire document list is hidden. Collection and classification membership counts reflect published document IDs. To display the entity total, the site should read `entities.jsonl.document_count`.
+
 Stage beside artifact `durable/library/site-exports/`, verify archive members/metadata/counts/checksums/unique IDs/paths/relation targets, then atomically replace `library-export-v1.tar.gz`. Stop/failure before replacement retains prior export; after replacement preserves the new bundle. Snapshot reads check stop between queries/batches with a 60-second statement timeout; preparation uses safe boundaries. Summary records path/checksum/revision/counts/exclusions.
 
 Completed run summaries include `timings_seconds` for catalog reads, metadata composition, record projection, bundle preparation and verified upload. `snapshot_total` includes the catalog and metadata composition timings. `bundle_total` includes JSONL serialization, compression and archive verification.

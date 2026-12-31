@@ -52,7 +52,7 @@ _REQUIRED = {
     "catalog_library_reviews": {"md5"},
     "catalog_publications": {"publication_id", "merged_into_id", "has_metadata", "metadata_present",
                              "classification_id", "audience_array", *SCALARS.values()},
-    "catalog_locations": {"md5", "provider", "purpose", "locator", "size", "verified_at"},
+    "catalog_locations": {"md5", "provider", "purpose", "locator", "source_path", "size", "verified_at"},
     "catalog_collection_members": {"publication_id", "collection_id", "role", "position", "position_status",
                                    "issue_date", "issue_date_end", "cumulative_number", "periodical_name_id"},
     "catalog_periodical_names": {"collection_id", "name_id", "name", "start_year", "end_year", "sort_order"},
@@ -88,6 +88,7 @@ _REQUIRED = {
 _CANDIDATES = """
     SELECT d.md5,d.publication_id,d.mime_type,d.complete,d.restricted,d.selected,d.inclusion,
            d.evaluation_method ~ '[^[:space:]]' AS evaluated,
+           y.source_path AS ya_path,
            review.md5 IS NOT NULL AS library_reviewed,
            p.has_metadata,p.metadata_present,p.work_type,p.name,p.description,p.edition,
            p.date_created,p.date_published,p.page_count,
@@ -106,6 +107,7 @@ _CANDIDATES = """
     LEFT JOIN {catalog}catalog_library_reviews review ON review.md5=d.md5
     LEFT JOIN {catalog}catalog_publication_hosts host USING(publication_id)
     LEFT JOIN {catalog}catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
+    LEFT JOIN {catalog}catalog_locations y ON y.md5=d.md5 AND y.provider='yandex' AND y.purpose='source'
     LEFT JOIN {catalog}catalog_locations content ON content.md5=d.md5 AND content.provider='s3' AND content.purpose='content'
     LEFT JOIN LATERAL (
         -- The v1 bundle has a single collection slot. Keep its projection deterministic.
