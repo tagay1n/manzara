@@ -2,6 +2,18 @@
 
 Checked on 2026-12-18. Confirmed distinctions are scoped to the sources below. The Сөембикә entry records a disagreement.
 
+## Балалар календаре · annual numbering
+
+The 1948 introduction (PDF page 2) describes an annual run beginning in 1946. For this title use the year the calendar covers as the catalog year and section. Preserve the imprint and printing dates separately in private evidence. The owner uses provisional №1 for each regular annual, including the 1990 perpetual calendar under its imprint year. Keep the latter as a book. A year on the cover is never an issue number.
+
+Көн артыннан көн explicitly identifies itself as the 1948 supplement on PDF page 352. Keep it as a separately titled book with role `supplement` and no issue number. For annual runs flag more than one regular issue for the same coverage year and compare the copies before deciding. Exclude supplements from that count. Investigate internal gaps without assuming continuous publication across a hiatus.
+
+## Мәгариф. Татар теле · March 2019 · №1 and №5
+
+**Verified 2027-01-01.** Two March 2019 versions of the same quarterly issue carry different numbers on the cover and contents masthead (PDF pages 1–2). The version labeled №1 corrects the numbering and drops a leftover December 2018 caption. PDF pages 3–96 match throughout, from the opening article to the final page. Count this material once as March №1. The June, September and December 2019 issues are numbered 2, 3 and 4.
+
+This finding applies only to the matching March versions. Check the date, contents and full page sequence of any different №5 independently. A matching title, year and number alone cannot establish that it is the superseded version.
+
 ## Чаян and Чүл чаян
 
 Use **Чаян** for the Kazan collection and **Чүл чаян** for the Tashkent collection. Their [latest titles](../references/relationships.md#newspapers-and-magazines) distinguish them without city suffixes. Preserve **Чаян** on Tashkent issues published under that masthead.

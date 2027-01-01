@@ -77,6 +77,10 @@ def build_metadata(schema: str) -> MetaData:
                     Column("sort_order", Integer, nullable=False),
                     Column("section", Text), Column("role", Text),
                     Column("cumulative_number", Text), Column("issue_date", Text), Column("issue_date_end", Text),
+                    Column("issue_designation", Text),
+                    CheckConstraint("issue_designation IS NULL OR "
+                                    "(role IS NOT DISTINCT FROM 'issue' AND issue_designation ~ '[^[:space:]]')",
+                                    name="ck_member_issue_designation"),
                     CheckConstraint("role IS NOT DISTINCT FROM 'issue' OR "
                                     "(cumulative_number IS NULL AND issue_date IS NULL AND issue_date_end IS NULL)",
                                     name="ck_member_issue_role"),

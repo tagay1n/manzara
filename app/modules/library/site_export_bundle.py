@@ -264,8 +264,11 @@ def _verify_periodical_issue(record: Mapping[str, Any]) -> None:
         raise ValueError(f"Invalid periodical issue fields: {record['id']}")
     number, status, year = issue["number"], issue["number_status"], issue["year"]
     start, end, cumulative = issue["date"], issue["date_end"], issue["cumulative_number"]
+    designation = issue.get("designation")
     if (
         not record["relations"].get("collection_id")
+        or ("completeness" in issue and issue["completeness"] != "fragment")
+        or ("designation" in issue and (not isinstance(designation, str) or not designation.strip()))
         or (number is None and status is not None)
         or (number is not None and (not isinstance(number, str) or status not in ("confirmed", "reported", "provisional")))
         or (year is not None and type(year) is not int)
@@ -373,6 +376,14 @@ def _verify_record(name, record, identifiers, references, paths, contract):
         if "periodical_issue" in record:
             _verify_periodical_issue(record)
         relations = record["relations"]
+        if "collection_role" in relations:
+            role = relations["collection_role"]
+            if not relations.get("collection_id") or not isinstance(role, str) or not role.strip():
+                raise ValueError(f"Invalid collection role: {identifier}")
+            if "periodical_issue" in record:
+                expected = "fragment" if record["periodical_issue"].get("completeness") else "issue"
+                if role != expected:
+                    raise ValueError(f"Inconsistent periodical role: {identifier}")
         entities = {credit["entity_id"] for credit in relations["contributors"] if credit["entity_id"]}
         if relations["publisher_id"]:
             entities.add(relations["publisher_id"])

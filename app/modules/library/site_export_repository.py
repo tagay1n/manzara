@@ -59,7 +59,8 @@ _REQUIRED = {
                              "classification_id", "audience_array", *SCALARS.values()},
     "catalog_locations": {"md5", "provider", "purpose", "locator", "source_path", "size", "verified_at"},
     "catalog_collection_members": {"publication_id", "collection_id", "role", "position", "position_status",
-                                   "issue_date", "issue_date_end", "cumulative_number", "periodical_name_id"},
+                                   "issue_date", "issue_date_end", "cumulative_number", "periodical_name_id",
+                                   "issue_designation"},
     "catalog_periodical_names": {"collection_id", "name_id", "name", "start_year", "end_year", "sort_order"},
     "catalog_collections": {"collection_id", "title", "kind", "include_in_library"},
     "catalog_classifications": {"classification_id", "node_id"},
@@ -105,7 +106,7 @@ _CANDIDATES = """
            collection.title AS collection_title,collection.kind AS collection_kind,
            collection.include_in_library AS collection_include,
            collection.role AS collection_role,collection.position AS issue_number,
-           collection.position_status AS issue_number_status,collection.issue_date,
+           collection.position_status AS issue_number_status,collection.issue_designation,collection.issue_date,
            collection.issue_date_end,collection.cumulative_number,collection.periodical_name_id,
            """ + active_document_cleanup_sql(table_sql="{catalog}document_cleanup_queue") + """ AS has_active_cleanup
     FROM export_documents d JOIN export_publications p USING(publication_id)
@@ -117,7 +118,7 @@ _CANDIDATES = """
     LEFT JOIN LATERAL (
         -- The v1 bundle has a single collection slot. Keep its projection deterministic.
         SELECT c.collection_id,c.title,c.kind,c.include_in_library,m.role,m.position,m.position_status,
-               m.issue_date,m.issue_date_end,m.cumulative_number,m.periodical_name_id
+               m.issue_designation,m.issue_date,m.issue_date_end,m.cumulative_number,m.periodical_name_id
         FROM {catalog}catalog_collection_members m
         JOIN {catalog}catalog_collections c USING(collection_id)
         WHERE m.publication_id=p.publication_id AND c.include_in_library
@@ -313,7 +314,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261229_0088", operation="Static Library export")
+                             minimum_revision="20261229_0089", operation="Static Library export")
 
     @contextmanager
     def publication_session(self):

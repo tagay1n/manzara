@@ -380,7 +380,10 @@ def _build_document(
             "work_type": str(work.get("@type") or ""),
         },
     }
-    if collection_id and row.get("collection_kind") == "periodical" and row.get("collection_role") == "issue":
+    role = row.get("collection_role")
+    if collection_id and role is not None:
+        record["relations"]["collection_role"] = role
+    if collection_id and row.get("collection_kind") == "periodical" and role in ("issue", "fragment"):
         record["periodical_issue"] = {
             "number": row["issue_number"],
             "number_status": row["issue_number_status"],
@@ -389,6 +392,10 @@ def _build_document(
             "date_end": row["issue_date_end"],
             "cumulative_number": row["cumulative_number"],
         }
+        if role == "fragment":
+            record["periodical_issue"]["completeness"] = "fragment"
+        if row.get("issue_designation") is not None:
+            record["periodical_issue"]["designation"] = row["issue_designation"]
         if row.get("periodical_name_id") is not None:
             record["periodical_issue"]["name_id"] = f"periodical-name:{row['periodical_name_id']}"
     preview = _preview(row, storage)
