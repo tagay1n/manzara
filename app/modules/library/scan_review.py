@@ -532,6 +532,7 @@ def reconstruct(args, inputs):
             pages=args.page,
             patch=args.patch,
             repeat=args.repeat,
+            append=args.append,
         )
         digest = engine.checksum(candidate, "md5")
         data = dict(
@@ -551,6 +552,15 @@ def reconstruct(args, inputs):
             source_pages=len(mapping),
             output_pages=sum(map(len, mapping.values())),
         )
+        if args.append:
+            with pymupdf.open(files[1]) as continuation:
+                data["append"] = True
+                data["donor_mapping"] = {
+                    str(n): [len(mapping) + n] for n in range(1, len(continuation) + 1)
+                }
+                data["output_pages"] += len(continuation)
+        if args.donor_scope is not None:
+            data["donor_scope"] = str(args.donor_scope)
         if args.report:
             if (
                 args.target != digest

@@ -1,6 +1,7 @@
 """Stage, select, or queue exactly one owner-reviewed restoration. No background approval."""
 
 import json
+import re
 from contextlib import ExitStack, closing
 from hashlib import file_digest
 from uuid import uuid4
@@ -93,7 +94,7 @@ def _facts(conn, args):
         raise CatalogConflict("Target already registered. Inspect its version history.")
     if args.action == "reconstruct":
         protect(conn, args.inputs)
-        reconstruction_sources(conn, args.inputs)
+        reconstruction_sources(conn, args.inputs, donor_scope=args.donor_scope)
         book = args.reconstruction
     else:
         book = _ready_book(conn, args, old)
@@ -317,13 +318,39 @@ def _pair(conn, args, phase):
     return change, old, keep
 
 
-def _switch(conn, repo, args, change, source_row):
+def _reviewed_content(args, change, storage, s3):
+    digest = getattr(args, "content_sha256", None)
+    if digest is None:
+        return None
+    if not re.fullmatch("[0-9a-f]{64}", digest) or not change["reviewed"].get("reconstruction_sha256"):
+        raise ValueError("Supply the lowercase SHA-256 of reviewed content for a directed reconstruction")
+    key = args.target + ".zip"
+    response = s3.get_object(Bucket=storage.content_bucket, Key=key)
+    with closing(response["Body"]) as body:
+        if not response["ContentLength"] or file_digest(body, "sha256").hexdigest() != digest:
+            raise CatalogConflict("Reconstructed content differs from the reviewed archive")
+    return dict(
+        target=args.target, size=response["ContentLength"], etag=nonblank(response["ETag"], "ETag").strip('"'),
+        url=object_url(storage.primary.endpoint_url, storage.content_bucket, key),
+    )
+
+
+def _switch(conn, repo, args, change, source_row, content):
     if source_row:
         result = repo.catalog.sync_documents(
             conn, [{"payload": source_row, "expected": change["reviewed"]["target"]}], staged_scan=args.target
         )
         if result["conflicts"] or args.target not in result["results"]:
             raise CatalogConflict("Cannot register target Yandex identity")
+    if content:
+        conn.execute(
+            text("""INSERT INTO catalog_locations(md5,provider,purpose,locator,size,etag,verified_at)
+            VALUES(:target,'s3','content',:url,:size,:etag,now())"""), content,
+        )
+        conn.execute(
+            text("""UPDATE catalog_documents SET content_extraction_method='manzara/assembled-markdown-v1'
+            WHERE md5=:target AND content_extraction_method IS NULL RETURNING md5"""), content,
+        ).one()
     conn.execute(
         text("""UPDATE catalog_documents SET selected=(md5=:target),
         inclusion=CASE WHEN md5=:target THEN 'included' ELSE 'excluded' END,
@@ -334,6 +361,8 @@ def _switch(conn, repo, args, change, source_row):
         "source": _review(catalog_file(conn, args.source, retained=False)),
         "target": _review(catalog_file(conn, args.target, retained=True)),
     }
+    if content:
+        after["content_sha256"] = args.content_sha256
     conn.execute(
         text("""UPDATE scan_changes SET phase='switched',updated_at=now(),
         reviewed=reviewed || CAST(:snapshot AS jsonb) WHERE id=:id AND phase='staged' RETURNING id"""),
@@ -365,6 +394,13 @@ def _transition(args, repo, storage, s3, operation, export_proof):
     phase = "staged" if switching else "switched"
     with repo.engine.connect() as conn:
         change, old, keep = _pair(conn, args, phase)
+        if getattr(args, "content_sha256", None) is not None and conn.execute(
+            text("""SELECT 1 FROM catalog_documents WHERE md5=:m AND content_extraction_method IS NOT NULL
+            UNION ALL SELECT 1 FROM catalog_locations WHERE md5=:m AND purpose='content'"""),
+            {"m": args.target},
+        ).first():
+            raise CatalogConflict("Target already has extracted content")
+    content = _reviewed_content(args, change, storage, s3)
     bucket = private_archive(storage, s3)
     if bucket != change["archive_bucket"]:
         raise CatalogConflict("Archive bucket changed")
@@ -387,6 +423,8 @@ def _transition(args, repo, storage, s3, operation, export_proof):
     result = dict(
         change=change["id"], action=args.action, source=args.source, target=args.target, applied=args.apply
     )
+    if content:
+        result["content_sha256"] = args.content_sha256
     if not switching:
         if not keep["ya_resource_id"]:
             raise CatalogConflict("Missing target Yandex identity")
@@ -410,7 +448,7 @@ def _transition(args, repo, storage, s3, operation, export_proof):
             if _pair(conn, args, phase) != (change, old, keep):
                 raise CatalogConflict("Pair changed during verification")
             if switching:
-                _switch(conn, repo, args, change, source_row)
+                _switch(conn, repo, args, change, source_row, content)
             else:
                 result["cleanup_id"] = _retire(conn, repo, change, old, keep, result["export_sha256"])
     return result
@@ -434,7 +472,7 @@ def execute_change(args, export_proof, reconstruct):
         if directed:
             args.inputs = [args.source] + ([args.donor] if args.donor else [])
             with repo.engine.connect() as conn:
-                inputs = reconstruction_sources(conn, args.inputs)
+                inputs = reconstruction_sources(conn, args.inputs, donor_scope=args.donor_scope)
                 protect(conn, args.inputs)
             args.reconstruction = reconstruct(args, inputs)
             if args.source == args.target:

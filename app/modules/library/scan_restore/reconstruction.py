@@ -112,7 +112,7 @@ def _plan(count, donor, pages, patch, repeat):
     return set()
 
 
-def reconstruct(source, output, *, donor, pages, patch, repeat):
+def reconstruct(source, output, *, donor, pages, patch, repeat, append=False):
     """No discovery or interpolation. Verify the saved rendering of each mapped page."""
     with ExitStack() as stack:
         original = stack.enter_context(pdf.open(source))
@@ -120,7 +120,9 @@ def reconstruct(source, output, *, donor, pages, patch, repeat):
         other = stack.enter_context(pdf.open(donor)) if donor else None
         if other is not None:
             _simple(other)
-        omit = _plan(len(original), other, pages, patch, repeat)
+        if append and (other is None or pages or patch is not None or repeat):
+            raise ValueError("--append requires a whole donor without other page operations")
+        omit = set() if append else _plan(len(original), other, pages, patch, repeat)
         tmp = stack.enter_context(TemporaryDirectory(dir=output.parent))
         result = Path(tmp) / "reader.pdf"
         book = stack.enter_context(pdf.open(source))
@@ -136,10 +138,12 @@ def reconstruct(source, output, *, donor, pages, patch, repeat):
             for n in sorted(omit):
                 _check_alignment(original[n - 1], original[n - 1 - len(omit)])
             book.delete_pages([n - 1 for n in sorted(omit)])
+        if append:
+            book.insert_pdf(other)
         book.save(result, garbage=3, no_new_id=True)
         mapping = {}
         with pdf.open(result) as saved:
-            if len(saved) != len(original) - len(omit):
+            if len(saved) != len(original) - len(omit) + (len(other) if append else 0):
                 raise ValueError("Unexpected reconstructed page count")
             index = 0
             for n in range(1, len(original) + 1):
@@ -154,5 +158,11 @@ def reconstruct(source, output, *, donor, pages, patch, repeat):
                     raise ValueError(f"Rendering mismatch for source page {n}")
                 mapping[n] = [index + 1]
                 index += 1
+            if append:
+                for n, expected in enumerate(other, 1):
+                    actual = saved[index]
+                    if actual.rect != expected.rect or not np.array_equal(render(actual), render(expected)):
+                        raise ValueError(f"Rendering mismatch for continuation page {n}")
+                    index += 1
         output.hardlink_to(result)
         return mapping

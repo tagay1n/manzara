@@ -8,6 +8,7 @@ from uuid import UUID
 
 from app.catalog.contracts import CatalogConflict
 from app.catalog.preflight import check_catalog_schema
+from app.catalog.scan_review import SCAN_LOCK
 from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
 from app.postgres_session_lock import postgres_session_lock
 from app.settings import load_settings
@@ -66,6 +67,10 @@ def register(commands, md5, positive):
     repair.add_argument("source", type=md5)
     mode = repair.add_mutually_exclusive_group(required=True)
     mode.add_argument("--donor", type=md5)
+    repair.add_argument("--append", action="store_true", help="Append the entire donor as a continuation")
+    repair.add_argument(
+        "--donor-scope", type=UUID, help="Borrow an untouched donor from this open supervised scan scope"
+    )
     mode.add_argument("--repeat", type=positive, nargs=2, metavar=("FIRST", "LAST"))
     repair.add_argument("--page", type=positive, action="append", default=[])
     repair.add_argument(
@@ -81,6 +86,8 @@ def register(commands, md5, positive):
         command.add_argument("source", type=md5)
         command.add_argument("target", type=md5)
         command.add_argument("--apply", action="store_true")
+        if name == "switch":
+            command.add_argument("--content-sha256", help="Digest of reviewed target-specific Markdown ZIP")
         if name == "replace":
             command.add_argument("--review", help="Fresh library and accessibility review rationale")
             command.add_argument("--report", type=UUID, help="Reviewed report UUID")
@@ -129,7 +136,7 @@ def _one_review(args):
             conn = stack.enter_context(
                 postgres_session_lock(
                     engine,
-                    "hashtext(current_schema()),hashtext('scan-restoration')",
+                    SCAN_LOCK,
                     busy_error=RuntimeError("A scan operation is running"),
                     lost_session_error=RuntimeError("Scan session lost"),
                     lost_lock_error=RuntimeError("Scan lock lost"),

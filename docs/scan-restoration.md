@@ -126,17 +126,38 @@ On an unrotated image-only PDF using the original scan with overlays, the render
 ## Directed reconstruction
 
 For an owner-approved structural correction identified by a complete copy comparison, use
-`scan reconstruct` on simple image-only PDFs outside existing scan inventories and version histories.
+`scan reconstruct` on simple image-only PDFs. The source must be outside scan inventories.
+Neither input may have version history or be an existing scan result.
 This operation leaves the open audit and its page coverage unchanged. It never discovers edits.
 Inspect both printings, the affected sides and their neighbors first. Check for marks, gaps, readable
 credits and any unique material before choosing the exact pages.
 
 ```bash
 python -m app scan reconstruct SOURCE --donor OTHER --page 3 --page 4 --printing-evidence "EVIDENCE"
+python -m app scan reconstruct SOURCE --donor OTHER --donor-scope UUID --page 8 --printing-evidence "EVIDENCE"
 python -m app scan reconstruct SOURCE --repeat 42 43 --printing-evidence "EVIDENCE"
 ```
 
-The donor operation copies the same one-based PDF positions. To limit one listed page to a rectangle,
+By default the donor must also be outside scan inventories. For a donor already waiting in an
+open supervised pass, check `scan status --md5 OTHER` and supply its exact `--donor-scope` UUID
+on both plan and apply. The donor must still belong to the same publication recorded in that
+scope and have no draft, page count, page judgments, retry reason, redo, report or result.
+The report binds the scope to the donor and page instructions. Staging rechecks eligibility
+under the scan lock. If the donor review has started, leave its progress intact and stop.
+Borrowing a page leaves the donor selected and preserves its place in the pass.
+
+For two verified consecutive parts of one printing, use `scan reconstruct SOURCE --donor OTHER --append --printing-evidence "EVIDENCE"`.
+This preserves every source page and appends every donor page in order. Review both `mapping` and
+`donor_mapping` in the report. Repeat `--append` on apply. The donor still requires separate archival.
+
+For directed reconstructions with separately assembled Markdown, verify the reading order, footnote
+identifiers and every image against the page mapping. Publish independent images under the target
+MD5 and a ZIP named `TARGET.zip` containing `TARGET.md` in the content bucket. Only after inspecting
+that archive, pass its lowercase SHA-256 as `--content-sha256 DIGEST` on both switch commands.
+The switch verifies the digest and registers the new content location and assembly method atomically
+with selection. It refuses to overwrite an existing extraction. Omit this option for a PDF alone.
+
+The default donor operation copies the same one-based PDF positions. To limit one listed page to a rectangle,
 add e.g. `--patch '{"page":3,"from":[0.4,0,0.8,0.2],"to":[0.4,0,0.8,0.2]}'`.
 Use measured donor and destination rectangles in normalized left, top, right, bottom order.
 The overlay preserves the underlying scan and scales the donor rectangle to the destination.

@@ -10,6 +10,11 @@ from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.contracts import nonblank
 from app.catalog.document_locks import lock_document_rows
 
+SCAN_LOCK = "hashtext(current_schema()),hashtext('scan-restoration')"
+_UNTOUCHED = """s.id=:scope AND s.closed_at IS NULL AND NOT s.unattended
+    AND b.state='pending' AND b.draft IS NULL AND b.redo IS NULL
+    AND NOT EXISTS (SELECT FROM scan_pages p WHERE p.md5=b.md5)"""
+
 
 @contextmanager
 def transaction(conn, *, write=False):
@@ -39,13 +44,11 @@ def current(conn):
 def untouched(conn, scope):
     """Only unstarted books of the requested open pass, in its frozen order."""
     rows = conn.execute(
-        text("""SELECT b.md5,b.publication_id
+        text(f"""SELECT b.md5,b.publication_id
         FROM scan_scopes s
         CROSS JOIN LATERAL unnest(s.inventory) WITH ORDINALITY AS f(md5,pos)
         JOIN scan_books b ON b.scope_id=s.id AND b.md5=f.md5
-        WHERE s.id=:scope AND s.closed_at IS NULL AND NOT s.unattended
-        AND b.state='pending' AND b.draft IS NULL AND b.redo IS NULL
-        AND NOT EXISTS (SELECT FROM scan_pages p WHERE p.md5=b.md5)
+        WHERE {_UNTOUCHED}
         ORDER BY f.pos"""),
         {"scope": scope},
     ).mappings()
@@ -192,16 +195,35 @@ def identity(row):
     return {k: v for k, v in row.items() if k != "locator"}
 
 
-def reconstruction_sources(conn, digests):
-    """A directed repair must not supersede a frozen review or version history."""
+def reconstruction_sources(conn, digests, *, donor_scope=None):
+    """Only an explicitly scoped, untouched donor may overlap a supervised pass."""
+    if donor_scope is not None:
+        if len(digests) != 2 or digests[0] == digests[1]:
+            raise ValueError("--donor-scope requires a distinct --donor")
+        # Serialize the final eligibility check through registration with scan next/start.
+        if not conn.execute(text(f"SELECT pg_try_advisory_xact_lock({SCAN_LOCK})")).scalar_one():
+            raise RuntimeError("A scan operation is running")
     if conn.execute(
-        text("""SELECT 1 FROM scan_books WHERE md5=ANY(:files) OR result_md5=ANY(:files)
+        text("""SELECT 1 FROM scan_books WHERE md5=ANY(:excluded) OR result_md5=ANY(:files)
                 UNION ALL SELECT 1 FROM scan_changes
                 WHERE source_md5=ANY(:files) OR target_md5=ANY(:files) LIMIT 1"""),
-        {"files": list(digests)},
+        {"files": list(digests), "excluded": list(digests if donor_scope is None else digests[:1])},
     ).first():
         raise ValueError("Use the existing scan review or version history for this file")
-    return [source(conn, digest) for digest in digests]
+    inputs = [source(conn, digest) for digest in digests]
+    if donor_scope is not None:
+        donor = inputs[1]
+        if not _one(
+            conn,
+            f"""SELECT b.md5 FROM scan_books b JOIN scan_scopes s ON s.id=b.scope_id
+            WHERE {_UNTOUCHED} AND b.md5=:m AND b.publication_id=:publication
+              AND b.md5=ANY(s.inventory) AND b.page_count IS NULL AND b.reason IS NULL
+              AND b.report_id IS NULL AND b.report_sha256 IS NULL
+              AND b.result_md5 IS NULL AND b.result_sha256 IS NULL""",
+            scope=donor_scope, m=donor["md5"], publication=donor["publication_id"],
+        ):
+            raise ValueError("Donor must be untouched in the specified open supervised scan scope")
+    return inputs
 
 
 def guard(conn, snapshots):
