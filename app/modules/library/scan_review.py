@@ -469,6 +469,12 @@ def _advance(conn, pages):
 
 
 def execute_review(args, conn, settings):
+    if args.action == "split-issues":
+        from app.modules.library.issue_split import prepare
+
+        with ledger.transaction(conn):
+            row = ledger.source(conn, args.source)
+        return prepare(conn, row, _download(row), args.start)
     if args.action == "survey":
         return _survey(conn, args)
     if args.action == "status":

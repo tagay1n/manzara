@@ -127,6 +127,11 @@ def preserve_original(s3, storage, bucket, old, reason, keep, *, apply):
     filename = primary(storage, s3, old)
     key = archive_key(reason, keep, old["md5"], filename)
     metadata = archive_metadata(reason, keep, old["md5"])
+    return preserve_copy(s3, storage, bucket, old, filename, key, metadata, apply=apply)
+
+
+def preserve_copy(s3, storage, bucket, old, filename, key, metadata, *, apply):
+    """Reuse only a byte- and metadata-verified private copy."""
     exists = True
     try:
         s3.head_object(Bucket=bucket, Key=key)

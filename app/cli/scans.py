@@ -63,6 +63,15 @@ def register(commands, md5, positive):
     redo.add_argument("--reason", required=True)
     replay = action("reference", "Replay one retained image case outside catalog coverage")
     replay.add_argument("case", type=UUID)
+    archive = action("archive-split", "Preserve a compilation privately and exclude it from future exports")
+    archive.add_argument("source", type=md5)
+    archive.add_argument("--report", type=UUID, required=True)
+    archive.add_argument("--approval", help="Snapshot digest from the reviewed plan")
+    archive.add_argument("--apply", action="store_true")
+    split = action("split-issues", "Prepare separate issue PDFs and a private page map for review")
+    split.add_argument("source", type=md5)
+    split.add_argument("--start", type=positive, action="append", required=True,
+                       help="First PDF page of each subsequent issue, in order (one-based)")
     repair = action("reconstruct", "Plan or stage a reviewed structural repair outside scan coverage")
     repair.add_argument("source", type=md5)
     mode = repair.add_mutually_exclusive_group(required=True)
@@ -161,7 +170,12 @@ def execute(args):
     from app.task_runtime.logging import redact
 
     try:
-        if args.action in {"replace", "restore", "switch", "retire", "reconstruct"}:
+        if args.action == "archive-split":
+            from app.modules.library.issue_split import verify_split
+            from app.modules.maintenance.split_archive import archive_split
+
+            result = archive_split(args, verify_split)
+        elif args.action in {"replace", "restore", "switch", "retire", "reconstruct"}:
             from app.modules.library.scan_review import export_proof, reconstruct
             from app.modules.maintenance.scan_changes import execute_change
 

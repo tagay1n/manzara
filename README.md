@@ -35,6 +35,8 @@ Task names are also shown in `/task`. Remaining internal task IDs stay stable fo
 
 For [finite scan restoration](docs/scan-restoration.md), use `python -m app scan status` or the [scan-restoration skill](.agents/skills/scan-restoration/SKILL.md). The noninteractive scan commands cover page review, PDF assembly, per-book replacement and archive recovery.
 
+Use [`scan split-issues`](docs/scan-restoration.md#separate-newspaper-issues) to prepare individual PDFs from a reviewed compilation.
+
 For Bash (4.2+) or Zsh, enable [argcomplete](https://kislyuk.github.io/argcomplete/) in the current shell after installing requirements:
 
 ```bash

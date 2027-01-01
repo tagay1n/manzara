@@ -2,6 +2,37 @@
 
 Use [$scan-restoration](../.agents/skills/scan-restoration/SKILL.md) for supervised work. The CLI exposes the same steps without a terminal. Run commands from the Manzara checkout with the project environment. Follow the [database upgrade procedure](operations.md#database-tools) to the current head. Scan tables arrive in revision `20261227_0085` and inventory uses the current site export schema. Upgrade Sync and transfer workers together before using any scan changes. A full snapshot needs at least two pool connections and version changes need at least three. Stop other local CLI sessions before writing.
 
+## Separate newspaper issues
+
+After confirming each issue boundary from the mastheads and closing imprints, run
+`python -m app scan split-issues SOURCE --start 3` for two issues beginning on PDF pages 1 and 3.
+Replace SOURCE with the selected original's MD5. Page 1 is implicit. Repeat `--start` in increasing
+order for more issues. The last issue ends on the last page.
+
+The command copies whole pages, checks rendering and searchable text against the verified source,
+and saves the PDFs and `report.json` in `durable/library/issue-splits/<report UUID>/` under the
+configured artifact root. The report maps page ranges to file hashes and exact catalog matches.
+Review the output and compare other copies by printed content, since different scans can have
+different hashes. Reuse an existing complete issue when appropriate.
+
+Preparation leaves the source, storage, catalog and scan review queue unchanged. Register new
+issues separately with their own file reviews and [membership details](catalog-model.md#collection-membership).
+Keep the original available until every issue is accounted for. The same-publication replacement
+commands cannot register a compilation as several publications.
+
+After confirming individual issue records, public previews and the export projection, plan
+`python -m app scan archive-split SOURCE --report REPORT_UUID`. This path requires the exact
+split PDFs, each registered as a separate reviewed issue of the original periodical.
+Review the listed publication IDs, dates and numbers. With owner approval, close the interactive
+CLI and repeat the command with `--approval DIGEST --apply`, using the plan's approval digest.
+It checks the source pages against the issues, verifies primary storage, and copies the original
+to the owner-only archive under `issue-splits/<report UUID>/<source MD5>.pdf`. Only after byte
+verification and a locked catalog recheck does it exclude the compilation from future exports.
+Its publication, selected file, metadata, reviews and original storage remain intact. Existing
+direct links still work. No cleanup is queued. Run `python -m app export-library` to refresh
+the public bundle. On interruption rerun the plan. A verified copy can be reused. An archived
+status requires both the verified private copy and the expected catalog exclusion.
+
 ## Finite reviews
 
 ```bash
