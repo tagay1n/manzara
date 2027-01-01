@@ -533,6 +533,7 @@ def reconstruct(args, inputs):
             patch=args.patch,
             repeat=args.repeat,
             append=args.append,
+            omit_shared_tail=args.omit_shared_tail,
         )
         digest = engine.checksum(candidate, "md5")
         data = dict(
@@ -552,6 +553,8 @@ def reconstruct(args, inputs):
             source_pages=len(mapping),
             output_pages=sum(map(len, mapping.values())),
         )
+        if args.omit_shared_tail is not None:
+            data["omit_shared_tail"] = args.omit_shared_tail
         if args.append:
             with pymupdf.open(files[1]) as continuation:
                 data["append"] = True

@@ -146,6 +146,13 @@ The report binds the scope to the donor and page instructions. Staging rechecks 
 under the scan lock. If the donor review has started, leave its progress intact and stop.
 Borrowing a page leaves the donor selected and preserves its place in the pass.
 
+For an insert scanned at the end of two different issues, verify the printed parent number,
+both closing boundaries and every insert page. Use `scan reconstruct SOURCE --donor OTHER --omit-shared-tail FIRST --printing-evidence "EVIDENCE"`
+only when OTHER is the correct parent and the PDFs have equal length. FIRST is the one-based start
+of the misplaced insert. The operation checks alignment with the same positions in OTHER and keeps
+all preceding pages of SOURCE. Verify the empty output mappings and repeat the option on apply.
+The parent remains unchanged.
+
 For two verified consecutive parts of one printing, use `scan reconstruct SOURCE --donor OTHER --append --printing-evidence "EVIDENCE"`.
 This preserves every source page and appends every donor page in order. Review both `mapping` and
 `donor_mapping` in the report. Repeat `--append` on apply. The donor still requires separate archival.

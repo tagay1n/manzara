@@ -112,7 +112,7 @@ def _plan(count, donor, pages, patch, repeat):
     return set()
 
 
-def reconstruct(source, output, *, donor, pages, patch, repeat, append=False):
+def reconstruct(source, output, *, donor, pages, patch, repeat, append=False, omit_shared_tail=None):
     """No discovery or interpolation. Verify the saved rendering of each mapped page."""
     with ExitStack() as stack:
         original = stack.enter_context(pdf.open(source))
@@ -122,7 +122,14 @@ def reconstruct(source, output, *, donor, pages, patch, repeat, append=False):
             _simple(other)
         if append and (other is None or pages or patch is not None or repeat):
             raise ValueError("--append requires a whole donor without other page operations")
-        omit = set() if append else _plan(len(original), other, pages, patch, repeat)
+        if omit_shared_tail is not None:
+            if (other is None or append or pages or patch is not None or repeat
+                    or type(omit_shared_tail) is not int or not 1 < omit_shared_tail <= len(original)
+                    or len(other) != len(original)):
+                raise ValueError("Shared tail requires a matching donor, a retained prefix and no other edits")
+            omit = set(range(omit_shared_tail, len(original) + 1))
+        else:
+            omit = set() if append else _plan(len(original), other, pages, patch, repeat)
         tmp = stack.enter_context(TemporaryDirectory(dir=output.parent))
         result = Path(tmp) / "reader.pdf"
         book = stack.enter_context(pdf.open(source))
@@ -136,7 +143,8 @@ def reconstruct(source, output, *, donor, pages, patch, repeat, append=False):
                 book.insert_pdf(other, from_page=n - 1, to_page=n - 1, start_at=n - 1)
         if omit:
             for n in sorted(omit):
-                _check_alignment(original[n - 1], original[n - 1 - len(omit)])
+                match = other[n - 1] if omit_shared_tail is not None else original[n - 1 - len(omit)]
+                _check_alignment(original[n - 1], match)
             book.delete_pages([n - 1 for n in sorted(omit)])
         if append:
             book.insert_pdf(other)

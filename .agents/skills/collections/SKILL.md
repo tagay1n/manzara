@@ -47,7 +47,9 @@ Use the [current catalog](references/progress.md#check-catalog-membership) for a
 
 ## Keep these boundaries
 
-**Never edit `catalog_documents.complete` in this skill.** Yandex Disk sync uses this flag to identify limited previews. A scan that passes the eligibility checks can still lack pages. Keep it in the library, record its [content coverage as partial](references/relationships.md#maintain-two-completeness-assessments) and add the missing span to the [search list](references/progress.md#keep-supporting-artifacts-small). A gap alone never changes inclusion or selection.
+**Keep identifiable issues with confirmed or suspected page gaps accessible without individual approval.** Preserve their metadata, collection role, issue number, inclusion and selection. Record page gaps and confidence only in [private collections evidence](references/progress.md#keep-supporting-artifacts-small). Keep this information out of the database and public export. Follow the [coverage rules](references/relationships.md#maintain-two-completeness-assessments) when comparing new copies. Do not reopen an unchanged gap for discussion.
+
+**Never edit `catalog_documents.complete` in this skill.** Yandex Disk sync uses this flag to identify limited previews. Keep the existing eligibility checks for every file.
 
 - Follow the repository [instructions](../../../AGENTS.md) and [ownership map](../../../docs/architecture.md). Read the catalog in read-only transactions. Keep status reports and explicitly read-only investigations free of database writes. Never run upstream tasks or alter eligibility or editorial judgments to qualify a file.
 - Save public review checkpoints only in `catalog_collection_reviews`. Use the guarded [ISBN commands](../../../docs/document-cleanup.md#review-commands) to refresh `library_isbn_duplicate_reviews` and save verified keep-all decisions. Keep supporting evidence and missing lists under the configured `artifacts_root`. Keep credentials, private locations, source files and review data out of Git. Separate correction recommendations from catalog changes. Require separate authorization for all other database mutations.

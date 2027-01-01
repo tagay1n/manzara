@@ -67,7 +67,10 @@ def register(commands, md5, positive):
     repair.add_argument("source", type=md5)
     mode = repair.add_mutually_exclusive_group(required=True)
     mode.add_argument("--donor", type=md5)
-    repair.add_argument("--append", action="store_true", help="Append the entire donor as a continuation")
+    structure = repair.add_mutually_exclusive_group()
+    structure.add_argument("--append", action="store_true", help="Append the entire donor as a continuation")
+    structure.add_argument("--omit-shared-tail", type=positive, metavar="FIRST",
+                           help="Omit trailing pages duplicated at the same positions in the donor")
     repair.add_argument(
         "--donor-scope", type=UUID, help="Borrow an untouched donor from this open supervised scan scope"
     )
