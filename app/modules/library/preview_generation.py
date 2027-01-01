@@ -17,7 +17,7 @@ from botocore.exceptions import (
 )
 from PIL import Image
 
-from app.catalog.preview_policy import PERIODICAL_PREVIEW_RECIPE
+from app.catalog.preview_policy import COMPATIBLE_IMAGE_RECIPES
 from app.document_storage import (
     find_valid_cache_file,
     materialize_cached_document,
@@ -193,11 +193,9 @@ def _expected_metadata(
     md5: str,
     page_number: int,
     variant: str,
-    recipe: str,
 ) -> dict[str, str]:
     return {
         "source-md5": md5,
-        "recipe-version": recipe,
         "page-number": str(int(page_number)),
         "variant": variant,
     }
@@ -217,6 +215,8 @@ def _matching_remote(
     if not isinstance(remote_metadata, dict):
         return None
     normalized = {str(key).lower(): str(value) for key, value in remote_metadata.items()}
+    if normalized.get("recipe-version") not in COMPATIBLE_IMAGE_RECIPES:
+        return None
     if any(normalized.get(key) != value for key, value in metadata.items()):
         return None
     if int(head.get("ContentLength") or 0) <= 0:
@@ -248,7 +248,6 @@ def _select_detected_pages(
     pdf_path: Path,
     *,
     load_detector: Callable[[], Any],
-    periodical: bool,
     boundary: Callable[[], None],
 ) -> tuple[int, list[PreviewPage], dict[int, PageAssessment]]:
     assessments: dict[int, PageAssessment] = {}
@@ -264,7 +263,7 @@ def _select_detected_pages(
                 assessments[page_number] = assessment
             return assessment.useful
 
-        selected = select_preview_pages(page_count, is_useful=is_useful, periodical=periodical)
+        selected = select_preview_pages(page_count, is_useful=is_useful)
     return page_count, selected, assessments
 
 
@@ -289,9 +288,8 @@ def process_book(
         s3=source_s3, cache_max_bytes=settings.cache_max_bytes,
     )
     boundary()
-    periodical = recipe == PERIODICAL_PREVIEW_RECIPE
     page_count, selected_pages, assessments = _select_detected_pages(
-        pdf_path, load_detector=load_detector, periodical=periodical, boundary=boundary,
+        pdf_path, load_detector=load_detector, boundary=boundary,
     )
     for page_number, assessment in assessments.items():
         log(
@@ -314,7 +312,7 @@ def process_book(
                 key = preview_object_key(md5, page.page_number, variant)
                 keys[variant] = key
                 metadata = _expected_metadata(
-                    md5=md5, page_number=page.page_number, variant=variant, recipe=recipe,
+                    md5=md5, page_number=page.page_number, variant=variant,
                 )
                 if _matching_remote(target_s3, bucket=settings.target_bucket, key=key, metadata=metadata):
                     reused += 1
@@ -331,7 +329,7 @@ def process_book(
                     publication_boundary()
                     pending[variant] = uploads.submit(
                         _upload_preview, target_s3, settings.target_bucket, keys[variant],
-                        rendered[variant], metadata, cache_control,
+                        rendered[variant], {**metadata, "recipe-version": recipe}, cache_control,
                     )
                 wait(pending.values())
                 errors = [error for future in pending.values() if (error := future.exception()) is not None]

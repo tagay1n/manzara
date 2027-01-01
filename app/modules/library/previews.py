@@ -24,30 +24,29 @@ def select_preview_pages(
     page_count: int,
     *,
     is_useful: Callable[[int], bool],
-    periodical: bool,
 ) -> list[PreviewPage]:
     """Keep the cover and select distinct supplemental pages from the edges."""
     if page_count < 1:
         raise ValueError("PDF must contain at least one page")
-    if page_count == 1:
-        return [PreviewPage("first", 1)]
+    if page_count <= 2:
+        pages = [PreviewPage("first", 1)]
+        if page_count == 2 and is_useful(2):
+            pages.append(PreviewPage("second", 2))
+        return pages
 
     edge_limit = config_integer("previews", "edge_search_limit")
     selected = {"first": 1}
-    if periodical:
-        selected["second"] = 2
-    last_fixed_page = selected.get("second", 1)
-    back = range(page_count, max(last_fixed_page, page_count - edge_limit), -1)
+    for page_number in range(2, min(page_count, edge_limit) + 1):
+        if is_useful(page_number):
+            selected["second"] = page_number
+            break
+
+    last_front_page = selected.get("second", 1)
+    back = range(page_count, max(last_front_page, page_count - edge_limit), -1)
     for page_number in back:
         if is_useful(page_number):
             selected["last"] = page_number
             break
-
-    if not periodical:
-        for page_number in range(2, min(page_count, edge_limit) + 1):
-            if page_number != selected.get("last") and is_useful(page_number):
-                selected["second"] = page_number
-                break
 
     return [
         PreviewPage(role, selected[role])

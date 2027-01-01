@@ -10,35 +10,24 @@ from sqlalchemy import text
 from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.contracts import boolean, document_md5, integer, nonblank
 from app.catalog.preflight import VERSION_TABLE
-from app.catalog.preview_policy import (
-    PERIODICAL_PREVIEW_RECIPE,
-    STANDARD_PREVIEW_RECIPE,
-    SHORT_KEY_PREVIEW_SQL,
-    matching_preview_sql,
-    periodical_preview_sql,
-)
+from app.catalog.preview_policy import PREVIEW_RECIPE, periodical_preview_sql
 from app.catalog.previews import preview_command, validate_pages
 from app.postgres_engine import configured_timeout_sql
 from app.settings import configured_schema
 
 PREVIEW_BATCH_SIZE = 200
-PERIODICAL_POLICY = f"policy.recipe='{PERIODICAL_PREVIEW_RECIPE}'"
 
 SOURCES = f"""
     SELECT d.md5, d.publication_id, d.revision AS document_revision,
            p.revision AS publication_revision, s.location_id,
            s.revision AS primary_revision, s.locator, s.size, s.etag, s.verified_at,
-           policy.recipe, latest.request_id, latest.status AS request_status, latest.lease_until
+           '{PREVIEW_RECIPE}' AS recipe, latest.request_id, latest.status AS request_status, latest.lease_until
     FROM catalog_documents d
     JOIN catalog_publications p USING(publication_id)
     JOIN catalog_locations s ON s.md5=d.md5 AND s.provider='s3' AND s.purpose='primary'
-    CROSS JOIN LATERAL (
-        SELECT CASE WHEN {periodical_preview_sql()} THEN '{PERIODICAL_PREVIEW_RECIPE}'
-                    ELSE '{STANDARD_PREVIEW_RECIPE}' END AS recipe
-    ) policy
     LEFT JOIN LATERAL (
         SELECT r.request_id, r.status, r.lease_until
-        FROM catalog_preview_requests r WHERE r.md5=d.md5 AND r.recipe=policy.recipe
+        FROM catalog_preview_requests r WHERE r.md5=d.md5 AND r.recipe='{PREVIEW_RECIPE}'
         ORDER BY r.request_id DESC LIMIT 1
     ) latest ON TRUE
     WHERE d.inclusion='included' AND p.merged_into_id IS NULL
@@ -51,12 +40,11 @@ PENDING = f"""
       AND NOT EXISTS (
           SELECT 1 FROM catalog_preview_requests r WHERE r.md5=d.md5
           AND r.status='ready' AND r.private IS FALSE
-          AND {SHORT_KEY_PREVIEW_SQL}
-          AND {matching_preview_sql(periodical=PERIODICAL_POLICY)})
+          AND r.recipe='{PREVIEW_RECIPE}')
       AND NOT EXISTS (
           SELECT 1 FROM catalog_preview_requests r WHERE r.md5=d.md5
           AND r.status='processing' AND r.lease_until>CURRENT_TIMESTAMP)
-      AND (NOT ({PERIODICAL_POLICY}) OR :retry OR latest.status IS DISTINCT FROM 'failed')
+      AND (:retry OR latest.status IS DISTINCT FROM 'failed' OR NOT {periodical_preview_sql()})
 """
 SNAPSHOT_FIELDS = (
     "publication_id", "document_revision", "publication_revision", "location_id",

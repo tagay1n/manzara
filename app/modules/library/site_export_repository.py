@@ -12,11 +12,7 @@ from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.preflight import check_catalog_schema
 from app.catalog.metadata import SCALARS
 from app.catalog.personality_candidates import compact_text
-from app.catalog.preview_policy import (
-    THREE_SIZE_PREVIEW_SQL,
-    matching_preview_sql,
-    periodical_preview_sql,
-)
+from app.catalog.preview_policy import PREVIEW_RECIPE, THREE_SIZE_PREVIEW_SQL
 from app.catalog.metadata_projection import (
     compose_audience, compose_export_metadata, compose_reference,
     compose_reference_author, compose_subject, compose_sufficient_modes,
@@ -218,17 +214,12 @@ class _SnapshotReader:
     def previews(self):
         previews = {}
         for row in self.rows(f"""
-            , preview_publications AS (
-                SELECT p.publication_id, {periodical_preview_sql(catalog="{catalog}")} AS periodical
-                FROM export_publications p
-            ), latest_preview AS (
+            , latest_preview AS (
                 SELECT DISTINCT ON(r.md5) r.md5,r.request_id,r.source_page_count,r.private
                 FROM {{catalog}}catalog_preview_requests r JOIN export_documents d USING(md5)
-                JOIN preview_publications p USING(publication_id)
                 WHERE r.status='ready' AND r.private IS FALSE AND {THREE_SIZE_PREVIEW_SQL}
                 ORDER BY r.md5,
-                    CASE WHEN {matching_preview_sql(periodical="p.periodical", catalog="{catalog}")}
-                         THEN 0 ELSE 1 END,
+                    (r.recipe='{PREVIEW_RECIPE}') DESC,
                     r.request_id DESC
             )
             SELECT r.*,page.role,page.page_number,page.small_key,page.large_key

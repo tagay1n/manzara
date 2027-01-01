@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.catalog.book_previews import PREVIEW_BATCH_SIZE
 from app.catalog.contracts import CatalogConflict, CatalogNotFound, integer
-from app.catalog.preview_policy import PERIODICAL_PREVIEW_RECIPE, STANDARD_PREVIEW_RECIPE
+from app.catalog.preview_policy import PREVIEW_RECIPE
 from app.catalog.previews import PreviewPolicyChanged
 from app.document_operation_lock import DocumentOperationBusy, check_document_operation, document_operation
 from app.document_storage import verify_primary_document_object
@@ -117,8 +117,7 @@ def run_previews(store, *, context, load_resources):
     if limit is not None:
         integer(limit, "limit")
     summary = {
-        "kind": "library.catalog_preview_summary", "recipe_version": STANDARD_PREVIEW_RECIPE,
-        "periodical_recipe_version": PERIODICAL_PREVIEW_RECIPE,
+        "kind": "library.catalog_preview_summary", "recipe_version": PREVIEW_RECIPE,
         "total": 0, "processed": 0, "ready": 0, "failed": 0, "skipped": 0,
         "uploaded_objects": 0, "reused_objects": 0, "selected_pages": 0,
         "inspected_pages": 0, "rejected_pages": 0, "downloaded_sources": 0, "inference_seconds": 0.0,
