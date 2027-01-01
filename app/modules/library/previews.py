@@ -9,7 +9,6 @@ from app.catalog.contracts import integer
 from app.runtime_config import config_integer
 
 PREVIEW_ROLE_ORDER = ("first", "second", "last")
-_FRONT_ROLE_STEMS = {"first": "1", "second": "2"}
 PREVIEW_SUFFIXES = {"small": "s", "medium": "m", "large": "l"}
 
 
@@ -56,18 +55,16 @@ def select_preview_pages(
     ]
 
 
-def preview_object_key(md5: str, role: str, variant: str, *, page_number: int) -> str:
-    """Build one deterministic compact preview object key."""
+def preview_object_key(md5: str, page_number: int, variant: str) -> str:
+    """Build an object key from the physical PDF page and image size."""
     digest = str(md5 or "").strip().lower()
     if len(digest) != 32 or any(char not in "0123456789abcdef" for char in digest):
         raise ValueError("md5 must be a 32-character lowercase hexadecimal digest")
-    if role not in PREVIEW_ROLE_ORDER:
-        raise ValueError(f"Unsupported preview role: {role!r}")
+    number = integer(page_number, "page_number")
     normalized_variant = str(variant or "").strip().lower()
     if normalized_variant not in PREVIEW_SUFFIXES:
         raise ValueError(f"Unsupported preview variant: {normalized_variant!r}")
-    stem = str(integer(page_number, "last preview page", minimum=3)) if role == "last" else _FRONT_ROLE_STEMS[role]
-    filename = f"{stem}{PREVIEW_SUFFIXES[normalized_variant]}.webp"
+    filename = f"{number}{PREVIEW_SUFFIXES[normalized_variant]}.webp"
     return f"{digest}/{filename}"
 
 
