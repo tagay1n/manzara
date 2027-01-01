@@ -1,6 +1,7 @@
 """Generate previews from SQL-filtered batches through the operations CLI."""
 
 from contextlib import contextmanager
+from functools import cache
 
 from app.task_runtime.contracts import RunContext
 
@@ -25,10 +26,13 @@ def _resources(context):
         if context.should_stop():
             yield None
             return
-        context.log("library previews: loading pinned CPU page detector")
-        detector = DocLayNetPageDetector.from_huggingface(cache_dir=settings.model_cache_dir)
+        @cache
+        def load_detector():
+            context.log("library previews: loading pinned CPU page detector")
+            return DocLayNetPageDetector.from_huggingface(cache_dir=settings.model_cache_dir)
+
         yield dict(runtime=OperationalStateStore(context.db.local_state_path), storage=storage,
-                   settings=settings, s3=s3, detector=detector)
+                   settings=settings, s3=s3, load_detector=load_detector)
     finally:
         s3.close()
 
@@ -38,13 +42,12 @@ def execute(context: RunContext) -> dict:
         return {"kind": "library.catalog_preview_summary", "outcome": "stopped"}
     from app.catalog.book_previews import BookPreviewCatalogStore
     from app.modules.library.catalog_preview_worker import run_previews
-    from app.modules.library.previews import PREVIEW_RECIPE_VERSION
     from app.postgres_engine import acquire_postgres_engine, release_postgres_engine
 
     engine = acquire_postgres_engine(context.db.database_url, schema=context.db.schema)
     try:
         store = BookPreviewCatalogStore(engine, schema=context.db.schema)
-        store.preflight(recipe=PREVIEW_RECIPE_VERSION)
+        store.preflight()
         return run_previews(store, context=context, load_resources=lambda: _resources(context))
     finally:
         release_postgres_engine(engine)

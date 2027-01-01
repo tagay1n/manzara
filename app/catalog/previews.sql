@@ -32,6 +32,9 @@ BEGIN
         PERFORM location_id FROM catalog_locations
             WHERE location_id=(snapshot->>'location_id')::bigint FOR UPDATE;
         SELECT to_jsonb(source) INTO fresh FROM ({{source_query}}) source;
+        IF fresh IS NOT NULL AND fresh->>'recipe' IS DISTINCT FROM recipe_key THEN
+            RAISE EXCEPTION USING ERRCODE='MZ004', MESSAGE='Preview policy changed; resume with a fresh batch';
+        END IF;
         IF fresh IS NULL
                 OR fresh - ARRAY['request_id','request_status','lease_until','verified_at']
                     IS DISTINCT FROM snapshot - 'verified_at'

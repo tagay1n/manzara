@@ -16,16 +16,17 @@ from botocore.exceptions import (
 )
 from PIL import Image, ImageStat
 
+from app.catalog.preview_policy import PERIODICAL_PREVIEW_RECIPE
 from app.document_storage import (
     find_valid_cache_file,
     materialize_cached_document,
 )
 from app.modules.library.preview_detection import PageAssessment
 from app.modules.library.previews import (
-    PREVIEW_RECIPE_VERSION,
     PreviewPage,
     preview_object_key,
     select_informative_preview_pages,
+    select_periodical_preview_pages,
 )
 from app.runtime_config import config_integer, config_text
 from app.s3_transfer import sequential_transfer_config
@@ -197,10 +198,11 @@ def _expected_metadata(
     page_number: int,
     role: str,
     variant: str,
+    recipe: str,
 ) -> dict[str, str]:
     return {
         "source-md5": md5,
-        "recipe-version": PREVIEW_RECIPE_VERSION,
+        "recipe-version": recipe,
         "page-number": str(int(page_number)),
         "role": role,
         "variant": variant,
@@ -237,7 +239,8 @@ def _matching_remote(
 def _select_detected_pages(
     pdf_path: Path,
     *,
-    page_detector: Any,
+    load_detector: Callable[[], Any],
+    periodical: bool,
     boundary: Callable[[], None],
 ) -> tuple[int, list[PreviewPage], dict[int, PageAssessment]]:
     assessments: dict[int, PageAssessment] = {}
@@ -250,18 +253,21 @@ def _select_detected_pages(
             if assessment is None:
                 boundary()
                 image = _render_page_image(document, page_number)
-                assessment = page_detector.assess(image, page_number=page_number)
+                assessment = load_detector().assess(image, page_number=page_number)
                 assessments[page_number] = assessment
                 # Ignore nearly uniform scans while allowing illustrated covers.
-                if not assessment.useful and max(ImageStat.Stat(image).stddev) >= 5.0:
+                if not periodical and not assessment.useful and max(ImageStat.Stat(image).stddev) >= 5.0:
                     nonblank_pages.add(page_number)
             return assessment.useful
 
-        selected = select_informative_preview_pages(
-            page_count,
-            is_useful=is_useful,
-            is_nonblank=lambda page_number: page_number in nonblank_pages,
-        )
+        if periodical:
+            selected = select_periodical_preview_pages(page_count, is_useful=is_useful)
+        else:
+            selected = select_informative_preview_pages(
+                page_count,
+                is_useful=is_useful,
+                is_nonblank=lambda page_number: page_number in nonblank_pages,
+            )
     return page_count, selected, assessments
 
 
@@ -273,7 +279,8 @@ def process_book(
     settings: PreviewGenerationSettings,
     source_s3: Any,
     target_s3: Any,
-    page_detector: Any,
+    load_detector: Callable[[], Any],
+    recipe: str,
     boundary: Callable[[], None],
     publication_boundary: Callable[[], None],
     log: Callable[[str], None],
@@ -286,8 +293,9 @@ def process_book(
         s3=source_s3, cache_max_bytes=settings.cache_max_bytes,
     )
     boundary()
+    periodical = recipe == PERIODICAL_PREVIEW_RECIPE
     page_count, selected_pages, assessments = _select_detected_pages(
-        pdf_path, page_detector=page_detector, boundary=boundary,
+        pdf_path, load_detector=load_detector, periodical=periodical, boundary=boundary,
     )
     for page_number, assessment in assessments.items():
         log(
@@ -296,7 +304,7 @@ def process_book(
             f"classes={list(assessment.detected_classes)} "
             f"seconds={assessment.inference_seconds:.3f}"
         )
-    if selected_pages and not any(assessment.useful for assessment in assessments.values()):
+    if not periodical and selected_pages and not any(assessment.useful for assessment in assessments.values()):
         log(f"library previews: fallback md5={md5} page={selected_pages[0].page_number}")
     log(f"library previews: process md5={md5} pages={page_count} expected_previews={len(selected_pages)}")
     uploaded = reused = 0
@@ -310,7 +318,7 @@ def process_book(
             key = object_prefix + preview_object_key(md5, page.object_alias, variant)
             keys[f"{variant}_key"] = key
             metadata = _expected_metadata(
-                md5=md5, page_number=page.page_number, role=page.role, variant=variant,
+                md5=md5, page_number=page.page_number, role=page.role, variant=variant, recipe=recipe,
             )
             head = _matching_remote(target_s3, bucket=settings.target_bucket, key=key, metadata=metadata)
             if head is not None:

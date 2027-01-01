@@ -7,7 +7,6 @@ from typing import Callable
 
 from app.runtime_config import config_integer
 
-PREVIEW_RECIPE_VERSION = "webp-v2"
 PREVIEW_ROLE_ORDER = ("first", "second", "last")
 _ROLE_ALIASES = {"first": "1", "second": "2", "last": "l"}
 
@@ -89,10 +88,30 @@ def preview_object_key(md5: str, object_alias: str, variant: str) -> str:
     return f"{digest}/{filename}"
 
 
+def select_periodical_preview_pages(
+    page_count: int,
+    *,
+    is_useful: Callable[[int], bool],
+) -> list[PreviewPage]:
+    """Keep the first two pages and look for a useful page near the back."""
+    if page_count < 1:
+        raise ValueError("PDF must contain at least one page")
+    selected = [PreviewPage("first", 1, _ROLE_ALIASES["first"])]
+    if page_count == 1:
+        return selected
+    selected.append(PreviewPage("second", 2, _ROLE_ALIASES["second"]))
+    edge_limit = config_integer("previews", "edge_search_limit")
+    for page_number in range(page_count, max(2, page_count - edge_limit), -1):
+        if is_useful(page_number):
+            selected.append(PreviewPage("last", page_number, _ROLE_ALIASES["last"]))
+            break
+    return selected
+
+
 __all__ = [
-    "PREVIEW_RECIPE_VERSION",
     "PREVIEW_ROLE_ORDER",
     "PreviewPage",
     "preview_object_key",
     "select_informative_preview_pages",
+    "select_periodical_preview_pages",
 ]

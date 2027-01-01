@@ -12,6 +12,11 @@ from app.catalog.cleanup_eligibility import active_document_cleanup_sql
 from app.catalog.preflight import check_catalog_schema
 from app.catalog.metadata import SCALARS
 from app.catalog.personality_candidates import compact_text
+from app.catalog.preview_policy import (
+    PERIODICAL_PREVIEW_RECIPE,
+    matching_periodical_preview_sql,
+    periodical_preview_sql,
+)
 from app.catalog.metadata_projection import (
     compose_audience, compose_export_metadata, compose_reference,
     compose_reference_author, compose_subject, compose_sufficient_modes,
@@ -81,7 +86,7 @@ _REQUIRED = {
     "catalog_publication_hosts": {"publication_id", "work_type", "name"},
     "catalog_reference_urls": {"publication_id", "position", "url"},
     "catalog_reference_authors": {"publication_id", "position", "kind", "name"},
-    "catalog_preview_requests": {"request_id", "md5", "status", "private", "source_page_count"},
+    "catalog_preview_requests": {"request_id", "md5", "status", "private", "source_page_count", "recipe"},
     "catalog_preview_pages": {"request_id", "role", "page_number", "small_key", "large_key"},
     "document_cleanup_queue": {"md5", "scope", "status"},
 }
@@ -210,19 +215,32 @@ class _SnapshotReader:
         """))
 
     def previews(self):
-        previews = {row["md5"]: {**row, "pages": []} for row in self.rows("""
-            SELECT DISTINCT ON(r.md5) r.md5,r.request_id,r.source_page_count,r.private
-            FROM {catalog}catalog_preview_requests r JOIN export_documents d USING(md5)
-            WHERE r.status='ready' AND r.private IS FALSE ORDER BY r.md5,r.request_id DESC
-        """)}
-        by_request = {row["request_id"]: row for row in previews.values()}
-        for row in self.rows("""
-            SELECT page.* FROM {catalog}catalog_preview_pages page
-            JOIN {catalog}catalog_preview_requests r USING(request_id) JOIN export_documents d USING(md5)
-            WHERE r.status='ready' AND r.private IS FALSE ORDER BY page.request_id,page.page_number
+        previews = {}
+        for row in self.rows(f"""
+            , preview_publications AS (
+                SELECT p.publication_id, {periodical_preview_sql(catalog="{catalog}")} AS periodical
+                FROM export_publications p
+            ), latest_preview AS (
+                SELECT DISTINCT ON(r.md5) r.md5,r.request_id,r.source_page_count,r.private
+                FROM {{catalog}}catalog_preview_requests r JOIN export_documents d USING(md5)
+                JOIN preview_publications p USING(publication_id)
+                WHERE r.status='ready' AND r.private IS FALSE
+                    AND (p.periodical OR r.recipe<>'{PERIODICAL_PREVIEW_RECIPE}')
+                ORDER BY r.md5,
+                    CASE WHEN p.periodical AND {matching_periodical_preview_sql(catalog="{catalog}")}
+                         THEN 0 ELSE 1 END,
+                    r.request_id DESC
+            )
+            SELECT r.*,page.role,page.page_number,page.small_key,page.large_key
+            FROM latest_preview r LEFT JOIN {{catalog}}catalog_preview_pages page USING(request_id)
+            ORDER BY r.md5,page.page_number
         """):
-            if row["request_id"] in by_request:
-                by_request[row["request_id"]]["pages"].append(row)
+            preview = previews.setdefault(row["md5"], {
+                "request_id": row["request_id"], "source_page_count": row["source_page_count"],
+                "private": row["private"], "pages": [],
+            })
+            if row["role"] is not None:
+                preview["pages"].append(row)
         return previews
 
     def bibliographic_lists(self):

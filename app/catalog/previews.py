@@ -15,6 +15,10 @@ from app.runtime_config import config_integer
 _BATCH = Path(__file__).with_suffix('.sql').read_text(encoding='utf-8')
 
 
+class PreviewPolicyChanged(CatalogConflict):
+    """The source now belongs to a different preview recipe."""
+
+
 def validate_pages(pages, source_page_count):
     integer(source_page_count, 'source_page_count', minimum=0)
     if not isinstance(pages, list):
@@ -68,7 +72,8 @@ def preview_command(engine, schema, payload, *, source_query, pending_query, ope
             })
             return cursor.fetchone()[0]
     except psycopg2.Error as exc:
-        errors = {'MZ001': CatalogConflict, 'MZ002': DocumentOperationBusy, 'MZ003': CatalogNotFound}
+        errors = {'MZ001': CatalogConflict, 'MZ002': DocumentOperationBusy, 'MZ003': CatalogNotFound,
+                  'MZ004': PreviewPolicyChanged}
         if exc.pgcode in errors:
             raise errors[exc.pgcode](exc.diag.message_primary) from None
         invalidate()
