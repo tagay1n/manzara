@@ -5,10 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
+from app.catalog.contracts import integer
 from app.runtime_config import config_integer
 
 PREVIEW_ROLE_ORDER = ("first", "second", "last")
-_ROLE_STEMS = {"first": "1", "second": "2", "last": "l"}
+_FRONT_ROLE_STEMS = {"first": "1", "second": "2"}
 PREVIEW_SUFFIXES = {"small": "s", "medium": "m", "large": "l"}
 
 
@@ -55,17 +56,18 @@ def select_preview_pages(
     ]
 
 
-def preview_object_key(md5: str, role: str, variant: str) -> str:
+def preview_object_key(md5: str, role: str, variant: str, *, page_number: int) -> str:
     """Build one deterministic compact preview object key."""
     digest = str(md5 or "").strip().lower()
     if len(digest) != 32 or any(char not in "0123456789abcdef" for char in digest):
         raise ValueError("md5 must be a 32-character lowercase hexadecimal digest")
-    if role not in _ROLE_STEMS:
+    if role not in PREVIEW_ROLE_ORDER:
         raise ValueError(f"Unsupported preview role: {role!r}")
     normalized_variant = str(variant or "").strip().lower()
     if normalized_variant not in PREVIEW_SUFFIXES:
         raise ValueError(f"Unsupported preview variant: {normalized_variant!r}")
-    filename = f"{_ROLE_STEMS[role]}{PREVIEW_SUFFIXES[normalized_variant]}.webp"
+    stem = str(integer(page_number, "last preview page", minimum=3)) if role == "last" else _FRONT_ROLE_STEMS[role]
+    filename = f"{stem}{PREVIEW_SUFFIXES[normalized_variant]}.webp"
     return f"{digest}/{filename}"
 
 
