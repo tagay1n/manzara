@@ -309,7 +309,7 @@ def process_book(
             keys = {}
             for variant in PREVIEW_SUFFIXES:
                 boundary()
-                key = preview_object_key(md5, page.page_number, variant)
+                key = preview_object_key(md5, page.role, variant)
                 keys[variant] = key
                 metadata = _expected_metadata(
                     md5=md5, page_number=page.page_number, variant=variant,

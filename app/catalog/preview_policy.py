@@ -1,9 +1,10 @@
 """Shared preview recipes and catalog predicates for generation and export."""
 
-PREVIEW_RECIPE = "webp-v6"
-COMPATIBLE_IMAGE_RECIPES = frozenset({PREVIEW_RECIPE, "webp-v5", "webp-periodical-v3"})
+PREVIEW_RECIPE = "webp-v7"
+COMPATIBLE_IMAGE_RECIPES = frozenset({PREVIEW_RECIPE, "webp-v6", "webp-v5", "webp-periodical-v3"})
 THREE_SIZE_PREVIEW_SQL = (
-    f"r.recipe IN ('{PREVIEW_RECIPE}', 'webp-v5', 'webp-periodical-v3', 'webp-v4', 'webp-periodical-v2')"
+    f"r.recipe IN ('{PREVIEW_RECIPE}', 'webp-v6', 'webp-v5', 'webp-periodical-v3', "
+    "'webp-v4', 'webp-periodical-v2')"
 )
 
 
