@@ -13,7 +13,8 @@ from app.catalog.preflight import VERSION_TABLE
 from app.catalog.preview_policy import (
     PERIODICAL_PREVIEW_RECIPE,
     STANDARD_PREVIEW_RECIPE,
-    matching_periodical_preview_sql,
+    SHORT_KEY_PREVIEW_SQL,
+    matching_preview_sql,
     periodical_preview_sql,
 )
 from app.catalog.previews import preview_command, validate_pages
@@ -21,6 +22,7 @@ from app.postgres_engine import configured_timeout_sql
 from app.settings import configured_schema
 
 PREVIEW_BATCH_SIZE = 200
+PERIODICAL_POLICY = f"policy.recipe='{PERIODICAL_PREVIEW_RECIPE}'"
 
 SOURCES = f"""
     SELECT d.md5, d.publication_id, d.revision AS document_revision,
@@ -49,13 +51,12 @@ PENDING = f"""
       AND NOT EXISTS (
           SELECT 1 FROM catalog_preview_requests r WHERE r.md5=d.md5
           AND r.status='ready' AND r.private IS FALSE
-          AND CASE WHEN policy.recipe='{PERIODICAL_PREVIEW_RECIPE}'
-                   THEN {matching_periodical_preview_sql()}
-                   ELSE r.recipe=policy.recipe END)
+          AND {SHORT_KEY_PREVIEW_SQL}
+          AND {matching_preview_sql(periodical=PERIODICAL_POLICY)})
       AND NOT EXISTS (
           SELECT 1 FROM catalog_preview_requests r WHERE r.md5=d.md5
           AND r.status='processing' AND r.lease_until>CURRENT_TIMESTAMP)
-      AND (:retry OR latest.status IS DISTINCT FROM 'failed')
+      AND (NOT ({PERIODICAL_POLICY}) OR :retry OR latest.status IS DISTINCT FROM 'failed')
 """
 SNAPSHOT_FIELDS = (
     "publication_id", "document_revision", "publication_revision", "location_id",

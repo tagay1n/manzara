@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -14,7 +15,7 @@ from botocore.exceptions import (
     EndpointConnectionError,
     ReadTimeoutError,
 )
-from PIL import Image, ImageStat
+from PIL import Image
 
 from app.catalog.preview_policy import PERIODICAL_PREVIEW_RECIPE
 from app.document_storage import (
@@ -23,10 +24,10 @@ from app.document_storage import (
 )
 from app.modules.library.preview_detection import PageAssessment
 from app.modules.library.previews import (
+    PREVIEW_SUFFIXES,
     PreviewPage,
     preview_object_key,
-    select_informative_preview_pages,
-    select_periodical_preview_pages,
+    select_preview_pages,
 )
 from app.runtime_config import config_integer, config_text
 from app.s3_transfer import sequential_transfer_config
@@ -99,34 +100,29 @@ def render_page_variants(
     pdf_path: Path,
     *,
     page_number: int,
-    object_alias: str,
     output_dir: Path,
+    variants: tuple[str, ...] = tuple(PREVIEW_SUFFIXES),
 ) -> dict[str, RenderedVariant]:
-    """Render one 1-based PDF page into the versioned small/large recipe."""
+    """Render the requested sizes from a single raster of a PDF page."""
     output_dir.mkdir(parents=True, exist_ok=True)
     with fitz.open(pdf_path) as document:
-        large_image = _render_page_image(document, page_number)
+        image = _render_page_image(document, page_number)
 
-    small_size = _target_size(large_image.width, large_image.height, config_integer("previews", "small", "max_width"), config_integer("previews", "small", "max_height"))
-    small_image = large_image.resize(small_size, Image.Resampling.LANCZOS)
-    small_path = output_dir / f"{object_alias}s.webp"
-    large_path = output_dir / f"{object_alias}l.webp"
-    small_image.save(small_path, format="WEBP", quality=config_integer("previews", "small", "quality", maximum=100), method=config_integer("previews", "webp_method", minimum=0, maximum=6))
-    large_image.save(large_path, format="WEBP", quality=config_integer("previews", "large", "quality", maximum=100), method=config_integer("previews", "webp_method", minimum=0, maximum=6))
-    return {
-        "small": RenderedVariant(
-            path=small_path,
-            width=small_image.width,
-            height=small_image.height,
-            quality=config_integer("previews", "small", "quality", maximum=100),
-        ),
-        "large": RenderedVariant(
-            path=large_path,
-            width=large_image.width,
-            height=large_image.height,
-            quality=config_integer("previews", "large", "quality", maximum=100),
-        ),
-    }
+    outputs = {}
+    for variant in variants:
+        max_width = config_integer("previews", variant, "max_width")
+        max_height = config_integer("previews", variant, "max_height")
+        if variant != "large" or image.width > max_width or image.height > max_height:
+            size = _target_size(image.width, image.height, max_width, max_height)
+            resized = image.resize(size, Image.Resampling.LANCZOS)
+        else:
+            resized = image
+        path = output_dir / f"{page_number}{PREVIEW_SUFFIXES[variant]}.webp"
+        quality = config_integer("previews", variant, "quality", maximum=100)
+        resized.save(path, format="WEBP", quality=quality,
+                     method=config_integer("previews", "webp_method", minimum=0, maximum=6))
+        outputs[variant] = RenderedVariant(path, resized.width, resized.height, quality)
+    return outputs
 
 
 def ensure_cached_pdf(
@@ -196,7 +192,6 @@ def _expected_metadata(
     *,
     md5: str,
     page_number: int,
-    role: str,
     variant: str,
     recipe: str,
 ) -> dict[str, str]:
@@ -204,7 +199,6 @@ def _expected_metadata(
         "source-md5": md5,
         "recipe-version": recipe,
         "page-number": str(int(page_number)),
-        "role": role,
         "variant": variant,
     }
 
@@ -236,6 +230,20 @@ def _matching_remote(
     return head
 
 
+def _upload_preview(s3, bucket, key, output, metadata, cache_control):
+    """Write and verify one object without using the document's database session."""
+    metadata = {**metadata, "width": str(output.width), "height": str(output.height),
+                "quality": str(output.quality)}
+    length = output.path.stat().st_size
+    with output.path.open("rb") as body:
+        s3.put_object(Bucket=bucket, Key=key, Body=body, ContentLength=length,
+                      ContentType="image/webp", CacheControl=cache_control, Metadata=metadata)
+    head = _matching_remote(s3, bucket=bucket, key=key, metadata=metadata)
+    if head is None or head.get("ContentLength") != length:
+        raise RuntimeError(f"S3 verification failed after upload: {key}")
+    return length
+
+
 def _select_detected_pages(
     pdf_path: Path,
     *,
@@ -244,7 +252,6 @@ def _select_detected_pages(
     boundary: Callable[[], None],
 ) -> tuple[int, list[PreviewPage], dict[int, PageAssessment]]:
     assessments: dict[int, PageAssessment] = {}
-    nonblank_pages: set[int] = set()
     with fitz.open(pdf_path) as document:
         page_count = int(document.page_count)
 
@@ -255,19 +262,9 @@ def _select_detected_pages(
                 image = _render_page_image(document, page_number)
                 assessment = load_detector().assess(image, page_number=page_number)
                 assessments[page_number] = assessment
-                # Ignore nearly uniform scans while allowing illustrated covers.
-                if not periodical and not assessment.useful and max(ImageStat.Stat(image).stddev) >= 5.0:
-                    nonblank_pages.add(page_number)
             return assessment.useful
 
-        if periodical:
-            selected = select_periodical_preview_pages(page_count, is_useful=is_useful)
-        else:
-            selected = select_informative_preview_pages(
-                page_count,
-                is_useful=is_useful,
-                is_nonblank=lambda page_number: page_number in nonblank_pages,
-            )
+        selected = select_preview_pages(page_count, is_useful=is_useful, periodical=periodical)
     return page_count, selected, assessments
 
 
@@ -275,7 +272,6 @@ def process_book(
     md5: str,
     *,
     source_location: tuple[str, str],
-    object_prefix: str,
     settings: PreviewGenerationSettings,
     source_s3: Any,
     target_s3: Any,
@@ -304,51 +300,51 @@ def process_book(
             f"classes={list(assessment.detected_classes)} "
             f"seconds={assessment.inference_seconds:.3f}"
         )
-    if not periodical and selected_pages and not any(assessment.useful for assessment in assessments.values()):
-        log(f"library previews: fallback md5={md5} page={selected_pages[0].page_number}")
     log(f"library previews: process md5={md5} pages={page_count} expected_previews={len(selected_pages)}")
     uploaded = reused = 0
     pages = []
     book_workspace = settings.workspace / md5
-    for page in selected_pages:
-        rendered = None
-        keys = {}
-        for variant in ("small", "large"):
-            boundary()
-            key = object_prefix + preview_object_key(md5, page.object_alias, variant)
-            keys[f"{variant}_key"] = key
-            metadata = _expected_metadata(
-                md5=md5, page_number=page.page_number, role=page.role, variant=variant, recipe=recipe,
-            )
-            head = _matching_remote(target_s3, bucket=settings.target_bucket, key=key, metadata=metadata)
-            if head is not None:
-                reused += 1
-                log(f"library previews: reuse md5={md5} role={page.role} variant={variant} key={key}")
-                continue
-            if rendered is None:
-                rendered = render_page_variants(
-                    pdf_path, page_number=page.page_number,
-                    object_alias=page.object_alias, output_dir=book_workspace,
+    cache_control = config_text("previews", "cache_control")
+    with ThreadPoolExecutor(max_workers=3, thread_name_prefix="preview-upload") as uploads:
+        for page in selected_pages:
+            missing = {}
+            keys = {}
+            for variant in PREVIEW_SUFFIXES:
+                boundary()
+                key = preview_object_key(md5, page.page_number, variant)
+                keys[variant] = key
+                metadata = _expected_metadata(
+                    md5=md5, page_number=page.page_number, variant=variant, recipe=recipe,
                 )
-            output = rendered[variant]
-            publication_boundary()
-            target_s3.upload_file(
-                str(output.path), settings.target_bucket, key,
-                ExtraArgs={
-                    "ContentType": "image/webp",
-                    "CacheControl": config_text("previews", "cache_control"),
-                    "Metadata": {**metadata, "width": str(output.width),
-                                 "height": str(output.height), "quality": str(output.quality)},
-                },
-                Config=sequential_transfer_config(),
-            )
-            head = _matching_remote(target_s3, bucket=settings.target_bucket, key=key, metadata=metadata)
-            if head is None:
-                raise RuntimeError(f"S3 verification failed after upload: {key}")
-            uploaded += 1
-            log(f"library previews: uploaded md5={md5} role={page.role} page={page.page_number} "
-                f"variant={variant} key={key} bytes={head.get('ContentLength') or 0}")
-        pages.append({"role": page.role, "page_number": page.page_number, **keys})
+                if _matching_remote(target_s3, bucket=settings.target_bucket, key=key, metadata=metadata):
+                    reused += 1
+                    log(f"library previews: reuse md5={md5} role={page.role} variant={variant} key={key}")
+                else:
+                    missing[variant] = metadata
+            if missing:
+                rendered = render_page_variants(
+                    pdf_path, page_number=page.page_number, output_dir=book_workspace, variants=tuple(missing),
+                )
+                pending = {}
+                for variant, metadata in missing.items():
+                    # Check the lease and source on the lock-owning thread before each upload.
+                    publication_boundary()
+                    pending[variant] = uploads.submit(
+                        _upload_preview, target_s3, settings.target_bucket, keys[variant],
+                        rendered[variant], metadata, cache_control,
+                    )
+                wait(pending.values())
+                errors = [error for future in pending.values() if (error := future.exception()) is not None]
+                if errors:
+                    raise next((error for error in errors if _is_storage_fatal(error)), errors[0])
+                for variant, future in pending.items():
+                    uploaded += 1
+                    log(f"library previews: uploaded md5={md5} role={page.role} page={page.page_number} "
+                        f"variant={variant} key={keys[variant]} bytes={future.result()}")
+            pages.append({
+                "role": page.role, "page_number": page.page_number,
+                "small_key": keys["small"], "large_key": keys["large"],
+            })
     boundary()
     return BookPreviewResult(
         md5=md5, source_page_count=page_count, pages=tuple(pages),

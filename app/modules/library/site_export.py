@@ -19,6 +19,7 @@ from app.catalog.metadata_projection import read_publication_year
 from app.catalog.schema_org import (
     metadata_contract_issues,
 )
+from app.modules.library.previews import medium_preview_key
 
 
 _MD5_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -295,6 +296,8 @@ def _preview(row: Mapping[str, Any], storage: ExportStorage) -> dict[str, Any] |
                     or "\\" in key or any(part in {".", "..", ""} for part in key.split("/"))):
                 raise ValueError(f"Invalid preview object key for {row['md5']}")
             urls[f"{variant}_url"] = object_url(storage.endpoint_url, storage.public_preview_bucket, key)
+        medium_key = medium_preview_key(page["small_key"], page["large_key"])
+        urls["medium_url"] = object_url(storage.endpoint_url, storage.public_preview_bucket, medium_key)
         pages.append({"role": role, "page_number": number, **urls})
         roles.add(role)
         numbers.add(number)

@@ -13,8 +13,8 @@ from app.catalog.preflight import check_catalog_schema
 from app.catalog.metadata import SCALARS
 from app.catalog.personality_candidates import compact_text
 from app.catalog.preview_policy import (
-    PERIODICAL_PREVIEW_RECIPE,
-    matching_periodical_preview_sql,
+    THREE_SIZE_PREVIEW_SQL,
+    matching_preview_sql,
     periodical_preview_sql,
 )
 from app.catalog.metadata_projection import (
@@ -225,10 +225,9 @@ class _SnapshotReader:
                 SELECT DISTINCT ON(r.md5) r.md5,r.request_id,r.source_page_count,r.private
                 FROM {{catalog}}catalog_preview_requests r JOIN export_documents d USING(md5)
                 JOIN preview_publications p USING(publication_id)
-                WHERE r.status='ready' AND r.private IS FALSE
-                    AND (p.periodical OR r.recipe<>'{PERIODICAL_PREVIEW_RECIPE}')
+                WHERE r.status='ready' AND r.private IS FALSE AND {THREE_SIZE_PREVIEW_SQL}
                 ORDER BY r.md5,
-                    CASE WHEN p.periodical AND {matching_periodical_preview_sql(catalog="{catalog}")}
+                    CASE WHEN {matching_preview_sql(periodical="p.periodical", catalog="{catalog}")}
                          THEN 0 ELSE 1 END,
                     r.request_id DESC
             )

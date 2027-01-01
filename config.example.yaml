@@ -192,7 +192,8 @@ previews:
   lease_seconds: 3600
   webp_method: 6
   cache_control: "public, max-age=31536000, immutable"
-  small: {max_width: 400, max_height: 600, quality: 80}
+  small: {max_width: 200, max_height: 300, quality: 80}
+  medium: {max_width: 400, max_height: 600, quality: 80}
   large: {max_width: 1000, max_height: 1500, quality: 85}
   detector:
     repo_id: hantian/yolo-doclaynet

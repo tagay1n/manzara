@@ -65,7 +65,7 @@ def _process_preview(store, source, *, summary, context, runtime, storage, setti
                 settings=storage, s3=s3, document_url=source["locator"], expected_size=source["size"],
             )
             result = process_book(
-                md5, source_location=location, object_prefix=f"catalog/{request_id}/{request['claim_token']}/",
+                md5, source_location=location,
                 settings=replace(settings, workspace=settings.workspace / str(request_id) / request["claim_token"]),
                 source_s3=s3, target_s3=s3, load_detector=load_detector, recipe=request["recipe"],
                 boundary=boundary,
