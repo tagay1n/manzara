@@ -320,7 +320,8 @@ def build_metadata(schema: str) -> MetaData:
     Index("idx_catalog_preview_queue", previews.c.status, previews.c.request_id)
     table("preview_pages", foreign("request_id", "preview_requests.request_id", ondelete="CASCADE"),
           Column("role", Text, nullable=False), Column("page_number", Integer, nullable=False),
-          Column("small_key", Text), Column("large_key", Text), PrimaryKeyConstraint("request_id", "role"))
+          Column("small_key", Text), Column("large_key", Text), Column("dimensions", JSONB),
+          PrimaryKeyConstraint("request_id", "role"))
     table("imports", identifier("import_id"), Column("source_fingerprint", Text, nullable=False, unique=True),
           Column("manifest", JSONB, nullable=False), Column("state", Text, nullable=False),
           Column("created_at", DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP")))

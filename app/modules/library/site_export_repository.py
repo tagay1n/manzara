@@ -84,7 +84,7 @@ _REQUIRED = {
     "catalog_reference_urls": {"publication_id", "position", "url"},
     "catalog_reference_authors": {"publication_id", "position", "kind", "name"},
     "catalog_preview_requests": {"request_id", "md5", "status", "private", "source_page_count", "recipe"},
-    "catalog_preview_pages": {"request_id", "role", "page_number", "small_key", "large_key"},
+    "catalog_preview_pages": {"request_id", "role", "page_number", "small_key", "large_key", "dimensions"},
     "document_cleanup_queue": {"md5", "scope", "status"},
 }
 _CANDIDATES = """
@@ -222,7 +222,7 @@ class _SnapshotReader:
                     (r.recipe='{PREVIEW_RECIPE}') DESC,
                     r.request_id DESC
             )
-            SELECT r.*,page.role,page.page_number,page.small_key,page.large_key
+            SELECT r.*,page.role,page.page_number,page.small_key,page.large_key,page.dimensions
             FROM latest_preview r LEFT JOIN {{catalog}}catalog_preview_pages page USING(request_id)
             ORDER BY r.md5,page.page_number
         """):
@@ -304,7 +304,7 @@ class LibrarySiteExportRepository:
 
     def _preflight(self, conn):
         check_catalog_schema(conn, schema=self.schema, required=_REQUIRED,
-                             minimum_revision="20261229_0089", operation="Static Library export")
+                             minimum_revision="20270101_0090", operation="Static Library export")
 
     @contextmanager
     def publication_session(self):

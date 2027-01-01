@@ -15,6 +15,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
+from app.catalog.preview_policy import validate_preview_dimensions
 from app.catalog.schema_org import CONTRACT_VERSION, metadata_contract_issues
 from app.modules.library.site_export import (
     PERSON_COMPONENT_FIELDS, ExportStopped, LibraryExport, measure_export_stage, require_category_translations,
@@ -373,6 +374,10 @@ def _verify_record(name, record, identifiers, references, paths, contract):
         _verify_publisher_history(record)
     if name == "documents.jsonl":
         _verify_work(record["work"], contract, identifier)
+        if "preview" in record:
+            for page in record["preview"]["pages"]:
+                if "dimensions" in page:
+                    validate_preview_dimensions(page["dimensions"])
         if "periodical_issue" in record:
             _verify_periodical_issue(record)
         relations = record["relations"]

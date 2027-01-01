@@ -9,6 +9,7 @@ from psycopg2.extensions import TRANSACTION_STATUS_IDLE
 from psycopg2.extras import Json
 
 from app.catalog.contracts import CatalogConflict, CatalogNotFound, integer, nonblank
+from app.catalog.preview_policy import validate_preview_dimensions
 from app.document_operation_lock import DocumentOperationBusy, check_document_operation
 from app.runtime_config import config_integer
 
@@ -25,7 +26,7 @@ def validate_pages(pages, source_page_count):
         raise ValueError('preview pages must be an array')
     roles, numbers = set(), set()
     for page in pages:
-        if not isinstance(page, dict) or set(page) != {'role', 'page_number', 'small_key', 'large_key'}:
+        if not isinstance(page, dict) or set(page) != {'role', 'page_number', 'small_key', 'large_key', 'dimensions'}:
             raise ValueError('unsupported preview page')
         if page['role'] not in {'first', 'second', 'last'} or page['role'] in roles:
             raise ValueError('preview roles must be distinct')
@@ -36,6 +37,7 @@ def validate_pages(pages, source_page_count):
         numbers.add(number)
         nonblank(page['small_key'], 'small_key')
         nonblank(page['large_key'], 'large_key')
+        validate_preview_dimensions(page['dimensions'])
 
 
 def preview_command(engine, schema, payload, *, source_query, pending_query, operation=None):

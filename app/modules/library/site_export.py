@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 from app.document_storage import object_url, parse_object_url
 from app.catalog.metadata_projection import read_publication_year
+from app.catalog.preview_policy import validate_preview_dimensions
 from app.catalog.schema_org import (
     metadata_contract_issues,
 )
@@ -298,7 +299,12 @@ def _preview(row: Mapping[str, Any], storage: ExportStorage) -> dict[str, Any] |
             urls[f"{variant}_url"] = object_url(storage.endpoint_url, storage.public_preview_bucket, key)
         medium_key = medium_preview_key(page["small_key"], page["large_key"])
         urls["medium_url"] = object_url(storage.endpoint_url, storage.public_preview_bucket, medium_key)
-        pages.append({"role": role, "page_number": number, **urls})
+        preview_page = {"role": role, "page_number": number, **urls}
+        dimensions = page.get("dimensions")
+        if dimensions is not None:
+            validate_preview_dimensions(dimensions)
+            preview_page["dimensions"] = dimensions
+        pages.append(preview_page)
         roles.add(role)
         numbers.add(number)
     return {"source_page_count": count, "pages": pages} if pages else None

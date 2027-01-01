@@ -84,10 +84,10 @@ BEGIN
                 IF (old_request->>'private')::boolean IS DISTINCT FROM false THEN
                     RAISE EXCEPTION USING ERRCODE='MZ001', MESSAGE='Preview request access changed; public save rolled back';
                 END IF;
-                INSERT INTO catalog_preview_pages(request_id,role,page_number,small_key,large_key)
-                    SELECT request_key,role,page_number,small_key,large_key
+                INSERT INTO catalog_preview_pages(request_id,role,page_number,small_key,large_key,dimensions)
+                    SELECT request_key,role,page_number,small_key,large_key,dimensions
                     FROM jsonb_to_recordset(command->'pages')
-                        AS page(role text,page_number integer,small_key text,large_key text);
+                        AS page(role text,page_number integer,small_key text,large_key text,dimensions jsonb);
             END IF;
             UPDATE catalog_preview_requests SET status=CASE WHEN action='fail' THEN 'failed' ELSE 'ready' END,
                 lease_until=NULL,source_page_count=(command->>'source_page_count')::integer

@@ -179,7 +179,7 @@ File inclusion does not override `restricted`, `complete`, `selected`, or collec
 | `catalog_separations` / `(left_key, right_key)` | Explicit identity pairs that must remain separate, with `actor`; ordered keys satisfy `left_key < right_key`. |
 | `catalog_imports` / `import_id` | Import provenance: unique `source_fingerprint`, JSONB `manifest`, `state`, creation timestamp. |
 | `catalog_preview_requests` / `request_id` | Durable generation intent: `md5`, `idempotency_key`, `recipe`, `status`, `private`, `actor`, `claim_token`, `lease_until`, `source_page_count`, creation timestamp. Unique `(md5, idempotency_key)`. |
-| `catalog_preview_pages` / `(request_id, role)` | Selected page number and `small_key`/`large_key` assets for roles `first`, `second`, `last`. Page numbers are one-based. |
+| `catalog_preview_pages` / `(request_id, role)` | Selected page number, `small_key`/`large_key` assets, and optional verified pixel `dimensions` for the small, medium, and large variants. Roles are `first`, `second`, and `last`. Page numbers are one-based. |
 
 Preview handlers use `pending`, `processing`, `ready`, and `failed`. Claims have tokens and leases; expired work is recoverable. Read `catalog_selected_previews` to choose the latest successful privacy-compatible generation, then join its `request_id` to pages for asset keys. A newer failed regeneration does not erase prior success. This projection does not itself establish public eligibility; apply the document/publication rules as well.
 

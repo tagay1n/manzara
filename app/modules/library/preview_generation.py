@@ -227,7 +227,7 @@ def _matching_remote(
                 return None
         except ValueError:
             return None
-    return head
+    return {**head, "Metadata": normalized}
 
 
 def _upload_preview(s3, bucket, key, output, metadata, cache_control):
@@ -307,6 +307,7 @@ def process_book(
         for page in selected_pages:
             missing = {}
             keys = {}
+            dimensions = {}
             for variant in PREVIEW_SUFFIXES:
                 boundary()
                 key = preview_object_key(md5, page.role, variant)
@@ -314,7 +315,9 @@ def process_book(
                 metadata = _expected_metadata(
                     md5=md5, page_number=page.page_number, variant=variant,
                 )
-                if _matching_remote(target_s3, bucket=settings.target_bucket, key=key, metadata=metadata):
+                head = _matching_remote(target_s3, bucket=settings.target_bucket, key=key, metadata=metadata)
+                if head is not None:
+                    dimensions[variant] = {axis: int(head["Metadata"][axis]) for axis in ("width", "height")}
                     reused += 1
                     log(f"library previews: reuse md5={md5} role={page.role} variant={variant} key={key}")
                 else:
@@ -336,12 +339,16 @@ def process_book(
                 if errors:
                     raise next((error for error in errors if _is_storage_fatal(error)), errors[0])
                 for variant, future in pending.items():
+                    length = future.result()
+                    output = rendered[variant]
+                    dimensions[variant] = {"width": output.width, "height": output.height}
                     uploaded += 1
                     log(f"library previews: uploaded md5={md5} role={page.role} page={page.page_number} "
-                        f"variant={variant} key={keys[variant]} bytes={future.result()}")
+                        f"variant={variant} key={keys[variant]} bytes={length}")
             pages.append({
                 "role": page.role, "page_number": page.page_number,
                 "small_key": keys["small"], "large_key": keys["large"],
+                "dimensions": dimensions,
             })
     boundary()
     return BookPreviewResult(
