@@ -50,7 +50,11 @@ Record whether the imprint is a historical name, another variant, an unrelated i
 
 ## Apply requested changes
 
-Recommendations stay in private evidence until explicitly selected. Progress authorization covers only publisher reviews. A request to review, continue, discuss or show a recommendation never authorizes catalog edits.
+The owner authorizes automatic application of verified publisher and printer recommendations in current and future periodical groups. Apply edition-specific corrections without asking about each group, including confirmed credits and protected role corrections. Keep status, discussion and other read-only requests read-only.
+
+Verify the issuer and printer independently against the issue and the [credit rules](../../metadata-audit/references/corrections.md#printers-credited-as-publishers). Preserve each correct identity, credit ID, resolution, source spelling and protection when moving a press to Printer or an office to Editorial office. Reuse an existing production credit where possible. Record a supported publisher separately. Preserve unrelated roles, including editor and founder. Save prior values, locators and a verified receipt privately.
+
+Defer uncertain attribution, duplicate consolidation that would lose a credit, conflicting protections and pending reviews. This grant does not authorize removing protections, merging identities or rewriting shared aliases or name history. Keep other recommendations private until explicitly selected.
 
 1. Recheck the selected recommendations against the current gate, observed values, revisions and prior decisions. Follow [save and verification](../../../../docs/document-normalization.md#save-and-verify) and [administration writes](../../../../docs/database-reference.md#implementing-administration-writes). Check protections, pending work, separations and all references for wider impact. Inspect out-of-scope dependencies only as aggregate safety checks. Never review or edit ineligible files. Defer a shared or global change that would affect them. Prefer a scoped occurrence correction where supported and requested.
 2. Keep downloads and investigation outside locks. Use the catalog identity review lock for shared changes, ordered document operation locks for affected files, and stable row locks. Revalidate under lock and apply only the approved facts together. Preserve unrelated credits, aliases, protection and order. A conflict requires a fresh decision.

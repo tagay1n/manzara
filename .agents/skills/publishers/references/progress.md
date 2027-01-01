@@ -12,7 +12,7 @@ Use [PostgreSQL revision 0086](../../../../docs/database-reference.md#primary-ta
 | Status | Read saved scope counts, ledger commitments and batch references. Report the date. No discovery, source reads or writes. |
 | Uncertain / recommendations | Show saved questions or proposed changes read-only. Recheck eligibility and proposed values for selected cases. Omit withdrawn cases and flag conflicting facts without reopening the decision. |
 | Reassess | Freeze only selected cases or specific new evidence. Include the prior batch UUID and reason for each selected subject. |
-| Apply | Follow the [correction rules](methodology.md#apply-requested-changes) for explicitly selected current recommendations. |
+| Apply | Follow the [correction rules](methodology.md#apply-requested-changes) for current recommendations covered by standing or explicit approval. |
 
 With no mode, resume an open scope, otherwise check for new work. Finish or report an open pass before taking another snapshot. A queue-specific request leaves other queues untouched. Keep their outstanding targets separately, never advance their baseline from a partial scope.
 
