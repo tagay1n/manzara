@@ -24,6 +24,12 @@ During authorized editorial work, automatically confirm an existing isolated per
 
 Follow the [application safeguards](#apply). Record each identity, spelling and credit judgment with its evidence and prior review reference. Verify the personal-credit export conditions and save a private receipt. Keep normalization checkpoints unchanged. Status, discussion and normalization alone remain outside the grant. Do not reopen completed decisions solely because this rule changed.
 
+## Standing decision for independent creative credits
+
+The owner authorizes automatic confirmation of an existing profile and individually verified creative credits even when other uses of the same name remain unresolved. Require independent evidence identifying the person, work and role on each selected eligible occurrence. A coherent run of signed newspaper articles may qualify while a same-name poetry collection remains unattributed. Defer any selected occurrence whose own attribution is ambiguous.
+
+Check all dependencies and the [application safeguards](#apply). Preserve unresolved credits, existing tentative links, shared aliases, spelling judgments and normalization checkpoints. Do not confirm an alias under this rule. Verify that only the selected credits become visible and record the excluded uses privately. If confirming the profile would change another attribution or expose an unverified credit, defer the change. Never rely on ineligible holdings as evidence. This decision grants no authority to merge, split or redirect identities, expand initials, remove credits or override protections.
+
 ## Standing spelling decision
 
 For this and subsequent review groups, the owner authorizes confirming an existing unambiguous full-name spelling for an existing verified person after checking every occurrence across collections. Require eligible holdings, independent signature and role evidence, one compatible person, no conflicting use and all application guards below. Defer shared names with ineligible, inaccessible or unresolved uses. Preserve raw names and credit links. Approval covers the spelling alone and grants no automatic credit reassignment, profile edit or merge. Status, discussion and normalization alone do not invoke this rule.
