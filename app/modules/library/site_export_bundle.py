@@ -381,8 +381,8 @@ def _verify_record(name, record, identifiers, references, paths, contract):
             if not relations.get("collection_id") or not isinstance(role, str) or not role.strip():
                 raise ValueError(f"Invalid collection role: {identifier}")
             if "periodical_issue" in record:
-                expected = "fragment" if record["periodical_issue"].get("completeness") else "issue"
-                if role != expected:
+                legacy_fragment = "completeness" in record["periodical_issue"]
+                if role not in ("issue", "fragment") or (legacy_fragment and role != "fragment"):
                     raise ValueError(f"Inconsistent periodical role: {identifier}")
         entities = {credit["entity_id"] for credit in relations["contributors"] if credit["entity_id"]}
         if relations["publisher_id"]:

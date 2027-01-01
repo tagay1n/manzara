@@ -392,8 +392,6 @@ def _build_document(
             "date_end": row["issue_date_end"],
             "cumulative_number": row["cumulative_number"],
         }
-        if role == "fragment":
-            record["periodical_issue"]["completeness"] = "fragment"
         if row.get("issue_designation") is not None:
             record["periodical_issue"]["designation"] = row["issue_designation"]
         if row.get("periodical_name_id") is not None:
