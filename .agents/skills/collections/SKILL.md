@@ -11,6 +11,8 @@ Review the owner's library as a bibliographer. Give the owner traceable findings
 
 Maintain collections that help readers navigate, including documented incomplete sets that would do so with further holdings. [Publish verified periodicals from the first issue](references/relationships.md#single-file-collections). Skip incidental relationships and direct book links. Keep file checkpoints, duplicate screening and edition identification independent of collection membership. For new arrivals, retrieve matching evidence only.
 
+Apply the [language significance rules](../../../app/modules/library/guidance/metadata.md#extraction-evidence-and-validation) independently to each issue, supplement and edition. Do not copy a neighboring issue’s language or infer it from a historical title. Record smaller contributions privately with page locators. Refer disputed tags to metadata audit and [cultural relevance](../library-review/references/editorial.md#language-and-cultural-relevance) to library review. Retain membership and numbering when correcting language alone.
+
 ## Choose the task
 
 Read [progress](references/progress.md) first. **Require `complete = true` on every MD5, including supporting files, private duplicate comparisons and ISBN candidates.** For public collection work also require inclusion, `sharing_restricted = false`, extracted publication metadata, recorded file evaluation and a completed [$library-review](../library-review/SKILL.md) judgment on that same MD5. Apply [file eligibility](references/eligibility.md) before use and immediately before saving. For “continue”, resume the open review. For a status request, report saved coverage without starting a review.

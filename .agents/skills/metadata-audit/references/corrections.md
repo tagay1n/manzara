@@ -70,7 +70,7 @@ Correct only the affected unprotected, unconfirmed editor occurrence. Keep its I
 
 ## Owner decisions
 
-**No substantive Tatar content** requires a separate question for each MD5, even if another exclusion rule applies. Correct supported language facts within the grant, leave inclusion and evaluation method unchanged, and present the title, publication ID, MD5, languages, evidence and keep/exclude recommendation. Save each question for discussion and continue the pass. On explicit resolution verify the saved facts, record the decision and link its receipt without reopening the audit.
+Apply [language and cultural relevance](../../library-review/references/editorial.md#language-and-cultural-relevance) independently. Absence of a Tatar tag alone never triggers an exclusion or a question. Correct supported language facts within the grant. For disputed relevance or a proposed exclusion, preserve inclusion and evaluation method, record the title, publication ID, MD5, languages, evidence and recommendation, then continue the pass. On explicit resolution verify the saved facts, record the decision and link its receipt without reopening the audit.
 
 Defer ambiguous readings, conflicting sources, explicit prior owner choices, protected or admin-validated changes, pending proposals, confirmed credit rewrites and wider effects. Propose new identities, shared aliases, merges, splits, taxonomy or collection creation and disputed membership changes separately. Report MIME discrepancies to the storage owner and duplicate leads to collections. No file cleanup, selection change, archival or removal.
 

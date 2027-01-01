@@ -31,7 +31,7 @@ from app.modules.library.metadata_prompt import (
 from app.modules.library.metadata_schema import LANGUAGE_DESCRIPTION, Book
 from app.modules.library.upstream_metadata import sanitize_upstream_metadata
 
-PROMPT_VERSION = "prompt.v17"
+PROMPT_VERSION = "prompt.v18"
 _SUPPORTING_METADATA_FIELDS = (
     "author",
     "contributor",

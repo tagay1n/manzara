@@ -4,6 +4,12 @@
 
 Select works for a general Tatar public library serving readers of all ages and interests. Give included and excluded files equal scrutiny. Decide what the file offers a reader before comparing your judgment with the stored decision. Length, prestige and commercial publication are never prerequisites.
 
+## Language and cultural relevance
+
+Apply the [language significance rules](../../../../app/modules/library/guidance/metadata.md#extraction-evidence-and-validation) to the specific edition. Never infer language from the intended audience, alphabet, series, subject or library scope. Record valuable smaller contributions and their page locations privately.
+
+Evaluate relevance separately under the selection rules below. A translation of Tatar literature or research on Tatar language, history or culture can qualify in another language. For historical publications consider documented links to Tatar authors, readership, institutions, intellectual history or a significant individual contribution. A related language alone does not establish a connection. Respect existing explicit exclusions. Preserve current inclusion where relevance is uncertain and refer the specific case to the owner. Propose unrelated material for exclusion only with evidence. Never change inclusion as a side effect of correcting language tags.
+
 ## Selection criteria
 
 Follow the [Gemini selection prompt](../../../../app/modules/library/runtime/prompts/metadata_evaluation.py) and the [backend decision order](../../../../app/modules/library/runtime/metadata/evaluation_response.py) documented in the [metadata contract](../../../../app/modules/library/guidance/metadata.md#evaluation-evidence-and-validation). Establish identity first, then use the first decisive rule. Check the owner exclusion for [Bible for Children publications and Edward Hughes’s works](#bible-for-children-publications) before applying ordinary inclusion criteria. Resolve material uncertainty under rule 11 before recommending exclusion.

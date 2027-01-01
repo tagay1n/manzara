@@ -10,7 +10,7 @@ from app.catalog.metadata_vocabulary import (
 )
 
 LANGUAGE_DESCRIPTION = (
-    "All substantive languages of this work as comma-separated BCP 47 tags in one string, "
+    "Reading languages meeting the significance rules as comma-separated BCP 47 tags in one string, "
     "primary first. Include each evidenced script. Never assume Tatar. "
     "Tatar requires an explicit script. "
     f"Use {ZAMANALIF_LANGUAGE_TAG} for Zamanalif or tt-Latn-x-yanalif for Yanalif. "

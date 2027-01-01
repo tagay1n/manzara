@@ -119,7 +119,7 @@ Choose the top-level `@type` for the item itself. The host has its own type in `
 - `contributor`: Secondary contributors without an inline `role` property. Use standard
   schema.org properties `editor` and `translator` for explicit roles. Use `illustrator` for
   books and a contributor Role with roleName "Illustrator" for issue illustrators.
-- `inLanguage`: Give every substantive language in one comma-separated BCP 47 string, primary first.
+- `inLanguage`: Apply the language significance rules below. Give one comma-separated BCP 47 string, primary first.
 - Identify each date independently for the work being described. Omit unsupported or ambiguous
   dates. Give four-digit years as strings, discarding months and days.
   - `dateCreated`: original composition year or explicit span of writing as `YYYY-YYYY`.
@@ -187,15 +187,35 @@ when present. Identify languages from the text and explicit edition evidence.
 Never assume Tatar is present or primary. A shared alphabet, topic, personal name,
 filename or upstream label alone cannot establish a language.
 
-Include substantive introductions, separate articles, parallel translations and
-both sides of a bilingual dictionary. Ignore isolated quotations, imprint details,
-translated titles alone and languages mentioned only in citations. Assess a source
-work's `isBasedOn.inLanguage` independently from the current edition.
+Assess this edition or individual issue independently of its series and library
+eligibility. Always include the main reading language. Estimate each additional
+language's share of the whole work's substantive reading text, allowing for
+columns, text density and illustrations. Never extrapolate percentages from the
+supplied slice alone. Use contents and edition evidence to establish scope.
+With incomplete evidence avoid guessing extra languages or precise shares.
+
+- Include a language with at least 20% of substantive text. From 10% to below
+  20%, include it only for meaningful independent reading such as an article
+  or chapter. Below 10%, normally omit it. A single isolated page usually
+  does not qualify. One article page of a four-page newspaper can qualify.
+- Always include the intended languages of parallel texts, translations printed
+  alongside originals, bilingual dictionaries, phrasebooks, language instruction
+  and intentionally multilingual reference works, regardless of proportions.
+  Apply this exception to the work as a whole. A short glossary or translated
+  insert inside a general-interest issue still follows the share rules.
+- Disregard ads, imprints, ISBN and copyright matter, titles, summaries, abstracts,
+  tables of contents, references, isolated quotations, individual foreign words
+  and short editorial notices when counting languages. A translated abstract
+  is not a parallel edition. A subject language alone does not qualify.
+- Distinguish languages sharing a script and scripts of the same language.
+  Assess a source work's `isBasedOn.inLanguage` independently of this edition.
 
 Use one string with distinct tags separated by commas. Put the main reading
 language first, then others in order of appearance. For equal parallel texts
 follow the edition's printed order. Identify scripts where supported.
 Examples of `inLanguage` values
+- Tatar Cyrillic journal, one three-page Russian article out of 100 pages → "tt-Cyrl"
+- Tatar Cyrillic newspaper, one of four equally dense pages in Russian → "tt-Cyrl, ru-Cyrl"
 - English monograph about Tatar literature with only short quotations → "en"
 - Russian text with substantial Tatar Cyrillic chapters → "ru-Cyrl, tt-Cyrl"
 - Tatar Cyrillic articles with a full English translation → "tt-Cyrl, en"
