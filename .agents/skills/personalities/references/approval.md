@@ -11,7 +11,17 @@ Group recommendations by person. Show the proposed public name, full biographica
 | Resolve one occurrence | Publication, role, observed spelling, current association and proposed person |
 | Correct a source discrepancy | Stored reading, verified document reading, precise page or section and smallest correction |
 
-Review, saving progress, agreement with an analysis or approval of one operation grants no other edits. Require explicit selection of the concrete changes. Record owner decisions in new private evidence linked to the prior batch. Preserve rejected alternatives so they do not recur.
+Review, saving progress, agreement with an analysis or approval of one operation grants no other edits. Require explicit selection of concrete changes outside the standing decisions. Record owner decisions in new private evidence linked to the prior batch. Preserve rejected alternatives so they do not recur.
+
+## Standing isolated profile decision
+
+During authorized editorial work, automatically confirm an existing isolated personal profile and its verified signed credits without asking again. Apply only when all of the following hold.
+
+- The active unconfirmed profile matches the verified full given name and surname. Check [identity evidence](identity.md#confirm-a-signed-contribution), including fuller names, alternative spellings and competing profiles. Require independent source evidence of the work, signature and relevant role for every occurrence.
+- Check every catalog use of the profile and all its spellings, including compact equivalents, normalization references, aliases, alias reviews, publisher roles and unlinked credits. All uses must be eligible, examined and part of the same supported group. Defer outside uses, an alternative target, conflicting names or roles, unresolved judgments, protected changes and pending proposals.
+- Confirm only the unchanged profile, existing verified full-name spellings and listed unconfirmed contributions that are unassigned or already point to it. Preserve raw names, roles and ordering. Never infer identity from normalization alone. This grant excludes creating, expanding, merging, splitting or redirecting profiles and reassigning credits from another person.
+
+Follow the [application safeguards](#apply). Record each identity, spelling and credit judgment with its evidence and prior review reference. Verify the personal-credit export conditions and save a private receipt. Keep normalization checkpoints unchanged. Status, discussion and normalization alone remain outside the grant. Do not reopen completed decisions solely because this rule changed.
 
 ## Standing spelling decision
 

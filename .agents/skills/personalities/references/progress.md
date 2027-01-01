@@ -14,7 +14,7 @@ Use [eligible subjects](eligibility.md), a single sequential worker and one open
 | Status | Read saved manifests and committed references only. Date the counts. No discovery, source inspection or writes. |
 | Recommendations or uncertain | Read existing evidence. Recheck selected cases for eligibility and changed facts. Omit withdrawn recommendations and flag stale ones without rewriting decisions. |
 | Reassess | Freeze only requested cases or specific contradictory evidence. Include the reason and prior evidence UUID. |
-| Apply | Follow [owner approval](approval.md) for the expressly selected proposals. |
+| Apply | Follow [owner approval](approval.md) for the expressly selected proposals and applicable standing decisions. |
 
 Default to continue, otherwise new. Respect explicit read-only requests in every mode. A read-only investigation never advances coverage or modifies knowledge.
 
